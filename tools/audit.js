@@ -1,0 +1,16 @@
+global.window={};global.document={};
+require('/home/claude/relight/resplan.js');
+const src=require('fs').readFileSync('/home/claude/relight/residency.js','utf8');
+// evaluate residency in a sandbox without running tests
+const vm=require('vm');const ctx={window:{},console};vm.createContext(ctx);ctx.window=ctx;
+try{vm.runInContext(src+';this.RES=window.RES',ctx)}catch(e){console.log('eval err',e.message)}
+const R=ctx.RES,P=window.RESPLAN;
+const strip=s=>(s||'').replace(/<[^>]+>/g,' ');
+const rows=[];
+for(const m of P.modules){const r=R[m.id];if(!r){rows.push([m.id,'MISSING']);continue}
+ const ex=r.ex||[];const code=ex.filter(e=>e.code),tests=code.reduce((a,e)=>a+e.code.tests.length,0),rub=ex.filter(e=>e.rubric).length,scr=ex.filter(e=>e.script).length,pred=ex.filter(e=>e.predict).length,none=ex.filter(e=>!e.code&&!e.rubric&&!e.script&&!e.predict).length;
+ const lw=strip(r.lesson).split(/\s+/).filter(Boolean).length;
+ const nums=(strip(r.lesson+r.example).match(/\d+(\.\d+)?\s?(ms|MB|GB|KB|s|%|bytes|pages|ns|µs)/g)||[]).length;
+ rows.push([m.level,m.id,lw,ex.length,code.length,tests,scr,pred,rub,none,nums,(r.reads||[]).join(',')]);}
+console.log('lvl id lessonWords ex code tests script predict rubric selfReport quantTokens reads');
+for(const x of rows)console.log(x.join('\t'));

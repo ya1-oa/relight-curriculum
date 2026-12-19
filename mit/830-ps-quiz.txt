@@ -1,0 +1,2146 @@
+######## 6.830 ps1
+1 
+6.830 Problem Set 1 (Fall 2010) 
+Problem Set 1: SQL 
+Assigned: 9/14/2010 
+Due: 9/21/2010 
+1 Introduction 
+The purpose of this assignment is to provide you some hands-on experience with the SQL programming language. SQL 
+is a declarative language, or a “relational calculus” in which you specify the data you are interested in in terms of logical 
+expressions. 
+We will be using the PostgreSQL open source database, which provides a fairly standard SQL implementation. In re­
+ality, there are slight variations between the SQL dialects of different vendors—especially with respect to advanced fea­
+tures, built-in functions, and so on. The SQL tutorial at http://www.postgresql.org/docs/current/static/ 
+tutorial-sql.html, included with the Postgres documentation, provides a good introduction to the basic features of SQL; 
+after following this tutorial you should be able to answer most of the problems in this problem set (the last few questions may 
+be a bit tricky). You may also wish to refer to Chapter 5 of “Database Management Systems.” This assignment mainly focuses 
+on querying data rather than modifying it, though you should read the sections of the tutorial that describe how to create tables 
+and modify records so you are familiar with these aspects of the language. 
+We have set up a Postgres database server for you to use; you will need to use the Postgres client (psql) – more details are 
+given in Section 3 below. 
+2 NSF Grants Database 
+In this problem set, you will write queries over recent research grants from the National Science Foundation (NSF) awarded to 
+professors at several major research universities. The National Science Foundation (NSF) is a signiﬁcant funder of academic 
+research in the United States. Researchers submit proposals to various programs (for example, the “INFO INTEGRATION 
+& INFORMATICS” (III) program in the the “Computer Science Engineering” (CSE) directorate is primarily responsible for 
+funding research on database systems.) Panels of peer reviewers (other academics in related ﬁelds) decide which proposals will 
+be funded. After grants are funded (typical amounts range from $50,000 to many millions of dollars), they are administered 
+by the university on behalf of the researchers. Researchers pay graduate students, postdocs, and staff, purchase equipment and 
+supplies, and pay expenses (such as travel) from these grants. 
+In this problem set, you will write a series of SQL queries using the SELECT statement over a database of all recent (since 
+the early – mid 1990’s) grants awarded to MIT, Harvard, Carnegie Mellon, Stanford, and UC Berkeley (there are approximately 
+10,000 such grants) in all ﬁelds (not just computer science.) 
+Figure 1 is a simpliﬁed “Entity-Relationship Diagram” that shows the relationships (lines) between objects (entities) stored 
+in the database. This is a popular approach for conceptualizing the schema of a database; we will not study such diagrams in 
+detail in 6.830, but you should be able to read and recognize this type of diagram. 
+Our database consists of six entities: 
+• Grants, with their associated meta-data (e.g., amount of funding, start and end date, the researchers who work on them, 
+etc.), 
+• Organizations (e.g., universities) which receive grants, 
+• Researchers who receive grants, 
+• Programs run by the NSF that award grants, 
+• Managers at NSF who run programs that award grants, and 
+2 
+6.830 Problem Set 1 (Fall 2010) 
+Organization
+Researcher
+Program
+Manager
+Field
+Grant
+name
+directorate
+name
+name
+title
+abstract
+name
+name
+address
+amount
+started
+ended
+employs
+administers
+manages
+is in
+is in
+supports
+Figure 1: An entity-relationship diagram for the NSF database. 
+• Fields (research areas) that describe high level topic-areas for grants. 
+These entities are instantiated as a collection of nine tables in SQL. The “Data Deﬁnition Language” (DDL) SQL commands 
+used to create these tables are as follows: 
+create table orgs ( 
+id int primary key, 
+name varchar(100), 
+streetaddr varchar(200), 
+city varchar(100), 
+state char(2), 
+zip char(5), 
+phone char(10) 
+); 
+create table researchers ( 
+id int primary key, 
+name varchar(100), 
+org int references orgs(id) 
+); 
+create table programs ( 
+id int primary key, 
+name varchar(200), 
+directorate char(3) 
+-- the top-level part of NSF that runs this program 
+); 
+create table managers ( 
+id int primary key, 
+name varchar(100) 
+3 
+6.830 Problem Set 1 (Fall 2010) 
+); 
+create table grants ( 
+id int primary key, 
+title varchar(300), 
+amount float, 
+org int references orgs(id), 
+pi int references researchers(id), 
+-- the principal investigator (PI) on the grant 
+manager int references managers(id), 
+started date, 
+ended date, 
+abstract text 
+); 
+create table grant_researchers ( 
+researcherid int references researchers(id), 
+grantid int references grants(id) 
+); 
+create table fields ( 
+id int primary key, 
+name varchar(100) 
+); 
+create table grant_fields ( 
+grantid int references grants(id), 
+fieldid int references fields(id) 
+); 
+create table grant_programs( 
+grantid int references grants(id), 
+programid int references programs(id) 
+); 
+CREATE TABLE name deﬁnes a new table called name in SQL. Within each command is a list of ﬁeld names and types 
+(e.g., id INTEGER indicates that the table contains a ﬁeld named id with type INTEGER). Each ﬁeld deﬁnition may also be 
+followed by one or more modiﬁers, such as: 
+• PRIMARY KEY: Indicates this is a part of the primary key (i.e., is a unique identiﬁer for the row). Implies NOT NULL. 
+• NOT NULL: Indicates that this ﬁeld may not have the special value NULL. 
+• REFERENCES: Indicates that this is a foreign key which references an attribute (i.e., column) in another table. Values of 
+this ﬁeld must match (join) with a value in the referenced attribute. 
+Phrases following the “--” in the above table deﬁnitions are comments. 
+Notice that the above tables reference each other via several foreign-key relationships. For example, grants are administered 
+by an organization, as denoted by the line org int REFERENCES orgs(id). 
+Note that there are three “many-to-many” relationships (between grants and researchers, grants and ﬁelds, and grants and 
+programs). In SQL, these many-to-many relationships are represented by additional tables (e.g., grant researchers), 
+which is why there are six distinct entities, but nine SQL tables. 
+4 
+6.830 Problem Set 1 (Fall 2010) 
+3 Connecting to the Database 
+We have set up a database server for you to use on hancock.csail.mit.edu. To connect to the database on hancock, you will 
+need the psql Postgres client. Type the following (assuming psql is in your PATH): 
+psql -h hancock.csail.mit.edu -p 5432 6830-2010 username 
+username is your Athena * username that you signed up with on our signup sheet, or if you don’t have an Athena * username, the 
+part of the email address that you gave us prior to the @ sign. If you are unable to log in, please let us know. Currently, the 
+database only permits incoming connections from an MIT or CSAIL machine, and we would prefer you use a machine within 
+MIT (e.g., an Athena machine) to connect to the database and run queries, if possible. If you need to use a machine that’s not 
+* 
+within MIT, you can use MIT’s VPN software, at http://ist.mit.edu/services/network/vpn, or you can use an 
+SSH client to log into linux.mit.edu and run the psql client from there. 
+3.1 psql Clients 
+* 
+* 
+• Athena Cluster: The psql client is installed on the linux.mit.edu Athena dialup server, which you can SSH 
+* 
+* 
+into. It can also be installed on cluster computers running DebAthena, the new version of Linux Athena, by running the 
+following command at an Athena prompt1: 
+sudo aptitude install postgresql-client
+* 
+Follow the prompts (and type your Athena password again if prompted). After running this command, you’ll be able to 
+use psql until you log out. 
+• Your computer: You may also connect to the database using psql installed on your local computer. In general, it can 
+be installed through the “postgresql” or “postgresql-client” package in a package manager program, such as apt or yum 
+for Linux, MacPorts for Mac, or Cygwin for Windows. Self-installation can be somewhat involved on some platforms; 
+* 
+note that you can always use Athena if you run into trouble. 
+3.2 Running locally 
+Finally, if you wish to install a postgres server locally to run the queries on, please email the staff and we will provide you with 
+a gzipped ﬁle that will load the tables into your server. 
+4 Using the Database 
+Once connected, you should be able to type SQL queries directly. All queries in Postgres must be terminated with a semi-colon. 
+For example, to get a list of all records in the grants table, you would type (note that running this query may take a long time, 
+since it will yield thousands of answers, so please don’t do it – keep reading instead!): 
+SELECT * FROM grants; 
+A less expensive way to sample the contents of a table (which you may ﬁnd useful) is to use the LIMIT SQL extension which 
+speciﬁes a limit to the number of records the database should return as an answer to a query. This is not part of the SQL 
+standard, but is supported by many relational DBMSes, including Postgres. For example, to view 20 rows from the grants 
+table, use the following query in Postgres: 
+SELECT * FROM grants LIMIT 20; 
+The LIMIT clause above returns only the ﬁrst 20 rows of the result for the query SELECT * FROM grants. However, 
+keep in mind that the relational model does not specify an ordering for rows in a relation. Therefore, there is no guarantee on 
+which 20 rows from the result are returned, unless the query itself includes an ORDER BY clause, which sorts results by some 
+expression. Nevertheless, LIMIT is very useful for playing around with a large database and sampling data from tables in it. 
+You can use the \h and \? commands for help on SQL syntax and Postgres speciﬁc commands, respectively. For example, 
+\h SELECT will give the syntax of the SELECT command. 
+You may ﬁnd the \dt command particularly useful; it allows you to see the names of the tables that are available and (when 
+invoked with a particular table name) their schemas. This may not work for psql clients that are not version 7.4, thus we have 
+1If you are familiar with the Linux “sudo” command but are new to DebAthena, you may have concerns about running “sudo” on a public workstation. 
+Fear not; its use is fully supported, and any changes you make to the ﬁlesystem will be reverted on logout. 
+*Athena is MIT's UNIX-based computing environment. OCW does not provide access to it. 
+6.830 Problem Set 1 (Fall 2010) 
+5 
+provided a 7.4 version of psql, compiled for the linux.dialup.mit.edu machines. Download and extract it using the following 
+commands: 
+wget http://db.csail.mit.edu/6.830/psql-7.4.tar.gz 
+gzip -d psql-7.4.tar.gz 
+tar -xf psql-7.4.tar 
+A note on good database behavior: No correctly written query for this problem set should require more than about 2 
+minutes to execute, although incorrect queries (that, for example, join large tables without a join condition) can run for much 
+longer. Please kill queries (by typing Ctrl-C in psql) that have been running for a long time – such queries consume valuable 
+resources on the database server and decrease the performance of every other user’s queries. We will kill connections to the 
+database that run for longer than 2 minutes if server performance starts to become a problem. 
+5 Places to Look for More Help on SQL 
+The Postgres manual provides a good introduction to the basic features of SQL. There are a number of other online guides 
+available; in particular, http://sqlzoo.net provides a “Gentle Introduction to SQL” which is quite thorough and includes 
+many examples. 
+6 Questions 
+For each of the following eight questions, please include both the SQL query and the result in your answer. None of the 
+queries should take more than a couple minutes. 
+Q1. Write a query to ﬁnd the title and amount of the grants for which Professor Stonebraker is the principal investigator 
+(PI). (Note: Take a look at the researchers table to understand the format of researcher names. In general, it’s helpful to 
+explore the tables when encountering a new database. When doing so, please use the LIMIT clause to avoid exploding 
+the database). 
+Q2. Write a query that ﬁnds the number of times an MIT researcher has recieved (not necessarily a PI) a grant over $1 million 
+since 1/1/2008. Retrieve the name of the researcher and the number of such grants awarded. 
+6.1 Additional features of SQL you should know: 
+For the remainder of the queries, you will need to use some more advanced SQL features, which we brieﬂy describe here. 
+Subqueries and nesting: In SQL, a subquery is a query over the results of another query. You can use subqueries in the 
+SELECT list, the FROM list, or as a part of the WHERE clause. For example, suppose we want to ﬁnd the name of the grant 
+with the smallest id. To ﬁnd the smallest id, we would write the query SELECT min(id) FROM grants, but SQL doesn’t 
+provide a way to get the other attributes of that minimum-id grant without using a nested query. We can do this either with 
+nesting in the FROM list or in the WHERE clause. Using the nesting FROM list, we would write: 
+SELECT title 
+FROM grants, 
+(SELECT min(id) AS minid 
+FROM grants) AS nested 
+WHERE grants.id = nested.minid; 
+6.830 Problem Set 1 (Fall 2010) 
+6 
+Using nesting in the WHERE clause, we would write: 
+SELECT title 
+FROM grants 
+WHERE grants.id = (SELECT min(id) FROM grants); 
+As we discussed in class, there are usually several possible ways to write a given query, and some of those ways may provide 
+different performance (despite the best efforts of database system designers to build optimizers that yield query performance 
+that is independent of the query’s formulation). 
+Note that if you were interested in ﬁnding grants with researchers that matched a list of ids, you could replace the “=” sign 
+in the query above with the IN keyword; e.g.: 
+SELECT grants.title 
+FROM grants,grant_researchers 
+WHERE grants.id = grant_researchers.grantid 
+AND grant_researchers.reseacherid IN (SELECT id FROM researchers WHERE PREDICATE) 
+It is usually the case that when confronted with a subquery of this form, it is possible to un-nest the query by rewriting it as a 
+join. 
+Q3. Show what the SELECT ...WHERE ...IN query above would look like when the IN portion of the query is “un­
+nested” by rewriting it as a join that does not contain a subquery. Use PREDICATE in your query to denote the conditions 
+in the WHERE predicate of the original subquery. 
+Temporary Tables: In addition to allowing you to nest queries, SQL supports saving the results of a query as temporary 
+table. This table can be queried just like a normal table, providing similar functionality to nested queries, with the ability to 
+reuse the results of a query. The command to create a temporary table is: 
+CREATE LOCAL TEMP TABLE name AS SELECT ... 
+where “. . . ” are the typical SELECT arguments. This creates a table called name. LOCAL makes the table only visible to the 
+current session. TEMP causes the table to automatically be deleted (or “dropped” in SQL nomenclature) when the session is 
+over, such as when you quit psql. 
+Temporary tables can be useful when interactively developing a SQL query, since you can explore or build on previous 
+results. It is usually possible to use nesting in place of temporary tables and vice versa; nesting will (generally) lead to better 
+performance as query optimizers include special optimizations to “de-nest” queries that cannot be easily applied on temporary 
+tables. 
+In addition to nesting (or temporary tables), to answer some of the following questions, you must learn two concepts: 
+self-joins and aggregates. 
+Self joins: A self-join is a join of a table with itself. This is often useful when exploring a transitive relationship. For example, 
+the following query: 
+SELECT gr2.grantid 
+FROM grant_researchers AS gr1, grant_researchers AS gr2 
+WHERE gr1.researcherid = 0 
+AND gr1.researcherid = gr2.researcherid; 
+would return the list of the ids all grants written by the researcher with id 0. 
+6.2 Advanced Questions 
+Q4. Write a query that ﬁnds the organizations that have recieved the same number of grants for 3 years in a row, with at least 
+10 grants per year. Report the name of the organization, the number of grants and the years they recieved the grants. 
+(Hint: you can use the expression extract(’year’ from date) to get the year from a date column.) 
+7 
+6.830 Problem Set 1 (Fall 2010) 
+Q5. There are a total of 9 distinct directorates in our NSF database (though there are several hundred programs). Find the 
+researchers that have recieved grants from 6 or more directorates. Retreive the researcher’s name and the number of 
+directorates he/she has received grants from. Order the results in descending order by the number of directorates, and 
+return the ﬁrst 10. (Hint: use the HAVING, ORDER BY and LIMIT operators.) 
+Q6. Find the managers who have given the most amount of money to a single organization. For the 5 highest amounts, retrieve 
+the manager name, organization name and total amount given. 
+Q7. It turns out that many grants are multidisciplinary (i.e., spans multiple ﬁelds). Among the many pairs of ﬁelds (e.g., 
+computer science and biology) that have shared grants, ﬁnd the 5 pairs that have historically shared the most grants. 
+Report the number of all grants shared by each pair, and the names of the ﬁelds. 
+Q8. Hard! Find the MIT researchers that received more than $1 million in grants one year, did not recieve any grants 
+the subsequent year, then received more than $1 million in grants the 3rd year. (Note: this is a fairly difﬁcult and 
+computationally intensive query. Poorly written queries may run very long and will be killed. We suggest using multiple 
+temporary tables. We used one to represent a query that ﬁnds the researchers that received more than $1 million in the 
+1st and 3rd years. Our queries took a total of 10 to 15 sec to run.) 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 ps2
+1 
+6.830 Problem Set 2 
+6.830 Problem Set 2 (2010) 
+Assigned: September 28, 2010 
+Due: October 12, 2010, 11:59 PM 
+The purpose of this problem set is to give you some practice with concepts related to schema design, query planning, and query 
+processing. Start early as this assignment is long. 
+Part 1 - Query Plans 
+We show two SQL queries over the NSF database used in Problem Set 1 below. For these two queries, you will examine the 
+query plan that Postgres uses to answer the query, and try to understand why it produces the plan it does. 
+To understand what query plan is being used, PostgreSQL includes the EXPLAIN command. It prints the plan for a query, 
+including all of the physical operators and access methods being used. For example, the following SQL command displays the 
+query plan for the SELECT: 
+EXPLAIN SELECT name FROM researchers WHERE researchers.name like ’%Stonebraker%’ ; 
+In this problem set, you will ﬁnd \di and \d tablename useful. In order to use these, you must install Postgres 7.4 and cd 
+into the directory in order to use Postgres 7.4. Make sure you use Postgres 7.4 so that your results are consistent with the 
+solutions. 
+* 
+If you did not acquire Postgres 7.4 in the previous problem set, you can do so by doing the following commands in athena. 
+wget http://db.csail.mit.edu/6.830/psql-7.4.tar.gz 
+tar xvzf psql-7.4.tar.gz psql-7.4 
+cd psql-7.4/ 
+You can run the explain command by ﬁrst connecting to hancock’s PostgreSQL server with 
+./psql -h hancock.csail.mit.edu -p 5432 6830-2010 username 
+To understand the output of EXPLAIN, you will probably want to read the performance tips chapter of the PostgreSQL docu­
+mentation: 
+http://www.postgresql.org/docs/8.3/static/performance-tips.html 
+We have run VACUUM FULL ANALYZE on all of the tables in the database, which means that all of the statistics used by 
+PostgreSQL should be up to date. 
+For the following two queries, answer these questions: 
+a. What physical plan does Postgres use? Your answer should consist of a drawing of a query tree annotated with the access 
+method types and join algorithms. 
+*Athena is MIT's UNIX-based computing environment. OCW does not provide access to it.t 
+2 
+6.830 Problem Set 2 
+b. Why do you think Postgres selected this particular plan? 
+c. What does Postgres estimate the size of the result set to be? 
+d. When you actually run the query, how big is the result set? 
+e. Run some queries to compute the sizes of the intermediate results in the query. Where do Postgres’s estimates differ from 
+the actual intermediate result cardinalities? 
+f. Given the tables and indices we have created, do you think Postgres has selected the best plan? You can list all indices 
+with \di, or list the indices for a particular table with \d tablename. If not, what would be a better plan? Why? 
+1. [10 points]: Query 1: 
+SELECT r.name as researcher_name, o1.name as researcher_org, o2.name as grant_org 
+FROM researchers as r, grants as g, grant_researchers as gr, orgs as o1, orgs as o2 
+WHERE r.id = gr.researcherid 
+AND gr.grantid = g.id 
+AND r.org = 8 
+AND g.org = 0 
+AND r.org = o1.id 
+AND g.org = o2.id; 
+2. [10 points]: Query 2: 
+SELECT f.name as field_name, g.title as title 
+FROM fields as f, grants as g, grant_programs as gp, grant_fields gf, researchers r 
+WHERE g.id = gf.grantid 
+AND g.pi = r.id 
+AND r.org != 4 
+AND gf.fieldid = f.id 
+AND gp.grantid = g.id 
+AND gp.programid > 400; 
+3. [15 points]: 
+Use EXPLAIN to ﬁnd the query plans (including access methods types and join algorithms) for the following four queries, 
+draw the query tree for each of them, and answer the questions below. 
+1. SELECT managers.name 
+FROM managers, grants 
+WHERE grants.manager = managers.id 
+AND grants.started > ’1980-01-01’; 
+2. SELECT managers.name 
+FROM managers, grants 
+WHERE grants.manager = managers.id 
+AND grants.started > ’2009-01-01’; 
+3. SELECT managers.name 
+FROM managers, grants 
+WHERE grants.manager = managers.id 
+AND grants.started > ’2009-11-01’; 
+3 
+6.830 Problem Set 2 
+4. SELECT managers.name 
+FROM managers, grants 
+WHERE grants.manager = managers.id 
+AND grants.started > ’2010-01-01’; 
+a. Draw the query plans. 
+b. You may notice that the query plans for the four queries above are different, even though they all have the same 
+general form. Explain in a sentence or two for each transition why the query plan changes. 
+c. More generally, if we’re running the queries above where we vary the date d after the ’>’, for what value of d does 
+Postgres switch between queries 1 and 2? Note: Please write the last date that query 1 executes. This means that 
+query 2 will execute in the following day of the year. The format is ’yyyy-mm-dd’. 
+d. Why does it decide to switch plans at that value? Please be as quantitative as possible in your explanation. 
+e. Suppose the crossover point (from the previous question) between queries 1 and 2 is d0. Compare the actual 
+running times corresponding to the two alternative query plans at the crossover point. How much do they differ? 
+Inside psql, you can measure the query time by using the \timing command to turn timing on for all queries. To 
+get accurate timing, you may also wish to redirect output to /dev/null, using the command \o /dev/null; 
+you can stop redirection just by issuing the \o command without a ﬁle name. You may also wish to run each query 
+several times, throwing out the ﬁrst time (which may be longer as data is loaded into the buffer pool) and averaging 
+the remaining runs. 
+f. Based on your answers to the previous two problems, is d0 actually the best place to switch plans, or is it an 
+overestimate/underestimate of the best crossover point? If d0 is not the actual crossover point, can you estimate 
+the actual best crossover point without running queries against the database? State assumptions underlying your 
+answer, if any. 
+6.830 Problem Set 2 
+4 
+Part 2 - Access Methods 
+Ben Bitdiddle is building a database to catatog the sport he invented, Y2K-Ball. Ben created this sport at the start of the new 
+millennium. The rules are awfully confusing so he is not going to describe them to you. He has been writing information about 
+players, teams, and matchups throughout the years in his database, but needs your help. 
+Ben has four tables: 
+• A table of matchups that describe a game between two teams M, with schema <hometeamid int, awayteamid int, home-
+score int, awayscore int, description char(100), t timestamp, num injuries int> and |M| records in it, 
+• A table with metadata about teams in it T, with schema <id int, name char(30), city char(30), mascot char(20), captainid 
+int> and |T| records in it, and 
+• A many-to-many mapping table specifying which players are in a particular team PT, with schema <pid int, tid int>, 
+and 
+• A table containing a list of players and the metadata about a player P, with schema <id int, name char(50), nickname 
+char(20), favorite food char(30), background char(200)> and |P| records in it. 
+You may assume ints, ﬂoats, and timestamps are 4 bytes, and characters are 1 byte. Disk pages are 10 kilobytes. In the following 
+three questions, we provide you with a physical database design and a query workload, and ask you to explain why the database 
+system chooses a particular plan or what plan you think the database would select. 
+Ben’s database supports heap ﬁles and B+Trees (clustered and unclustered.) 
+Assume that you can have at most one clustered index per ﬁle, and that the database system has up-to-date statistics on the 
+cardinality of the tables, and can accurately estimate the selectivity of every predicate. Assume B+Tree pages are 50% full, on 
+average. Assume disk seeks take 10 ms, and the disk can sequentially read 100 MB/sec. In your calculations, you can assume 
+that I/O time dominates over CPU time. 
+For each query, assume that no pages are already in memory. Assume that during the query, any page that has been read remains 
+in the buffer pool until the end of the query (no pages are evicted). 
+For the queries below, you are given the following statistics: 
+Statistic 
+Value 
+Number of Players |P| 
+Number of Teams |T| 
+2 × 105 
+104 
+Number of Matchups |M| 
+First Matchup 
+2 × 106 
+1/1/2000 
+Distinct Favorite Foods 
+20 
+Distinct Cities 
+200 
+In the absence of other information, assume that attribute values are uniformly distributed (e.g., that there are approximately 
+the same number of each favorite food type, etc.) 
+Ben creates an unclustered B+Tree over P.favorite food. He then runs the query SELECT * FROM P WHERE favorite food 
+= ’candy’. He ﬁnds that when he runs this query using the EXPLAIN command, the database does not use the B+Tree he 
+just created. 
+4. [5 points]: Why not? What does the database probably do instead? How much time is devoted in I/O in the plan the 
+database takes? How much time is devoted to I/O if the database used the unclustered B+ Tree? 
+5. [5 points]: Would the results change if he used a clustered B+ Tree rather than unclustered? Justify your answer. 
+5 
+6.830 Problem Set 2 
+Ben hates when his favorite team, The Rumblers, loses at home. He wants to ﬁnd out which players contributed to beating his 
+team at home, so he can seek vengeance. (Note: multiple players can show up more than once). You can also assume that The 
+Rumblers win at home about 50% of the time. The Rumblers have been his favorite team since January 1st, 2005, so he only 
+cares about matchups after then. 
+SELECT P.name FROM P, T, PT, M 
+WHERE T.name = ’The Rumblers’ 
+AND M.hometeamid = T.id 
+AND M.awayteamid = PT.tid 
+AND M.awayscore > M.homescore 
+AND M.t > ’2005-01-01’ 
+AND P.id = PT.pid . 
+For the following questions, limit your plans to left-deep joins. 
+6. [5 points]: Draw the query plan you think the database would use for this query, supposing that only heap ﬁles were 
+available. 
+7. [5 points]: Draw the query plan you think the database would use for this query given that Ben had created a clustered 
+B+Tree over P.id, a clustered B+Tree over M.hometeamid, a clustered B+Tree over T.name, and a clustered B+Tree 
+over PT.tid. 
+8. [5 points]: Estimate the cost difference between the above two plans. 
+9. [5 points]: Now suppose that the indices were not clustered (assume the keys are randomly distributed throughout 
+the heap ﬁle.) Estimate the cost of the plan from Q7 if the indices are not clustered. 
+6 
+6.830 Problem Set 2 
+Part 3 – Schema Design and Query Execution 
+Mary Monster has been creating a game with monsters. Sometimes monsters attack one another. Mary wants to keep track of 
+which monsters ﬁght and the place they fought. She wants to store the following information in her database. 
+1. It must record the name, type, birthday, and meanness of a monster. 
+2. It must record the place an attack occurs and who participates in the attack. An attack can happen only in one place. 
+Many monsters can participate in an attack, but only 1 monster can win. 
+3. It must record the name of the place where the attack occurred and the latitude/longitude pair of the location 
+Mary also knows that the meanness of a monster is based on the type of the monster. Also, a monster can have only one type, 
+but there may be many monsters of a speciﬁc type. 
+Not having taken 6.830, Mary isn’t sure how to use this information to generate a schema, so she decides to make something 
+up. Speciﬁcally, she represents her database with two tables; a “monsters” table which includes information about a monster 
+such as name, type etc., and a table of “attacks” in which the ﬁghts occurred and there was a winner. 
+monsters : {m id | m name | m type | m bday | m meanness } 
+attacks : {a id | place name | time | participant id REFS monsters.m id| winner id REFS monsters.m id | place lat 
+| place long } 
+The attacks table includes one row for each monster that participates in an attack and a monster may appear multiple times 
+if it was in multiple ﬁghts. Additionally, an attack record may be removed (due to diplomatic reasons), or updated (if an error 
+is discovered). 
+This representation works ﬁne for a few months, but as Mary’s database grows, she ﬁnds it is very hard to maintain, particularly 
+as the monsters have more and more attacks. 
+10. [5 points]: Based on the information about Mary’s database, list three problems that Mary’s schema may cause as 
+her database grows and is subject to lots of inserts and deletes. (Please state any assumptions you made about the data to 
+come to these conclusions). 
+11. [5 points]: Draw an Entity Relationship (ER) diagram for the data Mary wants to store. 
+12. [6 points]: Use your ER diagram to derive good schema for Mary’s database that addresses the problems you 
+mentioned above. You may want to introduce different or additional attributes (e.g., id ﬁelds) than those Mary chose to 
+use in her initial schema. Justify your answer based on how this new schema addresses the problems related to insertions 
+and deletions and other factors such as overall size. 
+13. [4 points]: Explain the tradeoffs between the schema Mary suggested and the one you designed. In what kinds of 
+scenarios is Mary’s schema better/worse than your schema? (You may want to think about reading/analyzing data versus 
+updating/adding data. What if monsters stopped attacking each other and wanted to learn about the history of attacks?) 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 ps3
+1 
+6.830 Problem Set 3 
+6.830 Problem Set 3 
+Assigned: 10/28 
+Due: 11/30 
+The purpose of this problem set is to give you some practice with concepts related to query optimization and concurrency 
+control and recovery. 
+1 Parallel Query Processing 
+Recall that the standard way to execute a query in a shared-nothing parallel database is to horizontally partition all tables across 
+all nodes in the database. Recall also that hashing can be used to repartition one or both tables as needed to compute joins in a 
+distributed fashion. Suppose you are trying to compute the following query: 
+SELECT * 
+FROM R,S 
+WHERE R.a > v1 
+AND S.b > v2 
+AND R.c = S.d 
+You are given the following: 
+• Both tables are 5,000 MB, 
+• The disk can read at 50 MB/sec (for the purposes of this problem, you may ignore differences between sequential and 
+random I/O), 
+• The network on each node can transmit data at 40 MB/sec, regardless of the number or rate at which other nodes are 
+simultaneously transmitting, 
+• A computer cannot send over the network and read or write from its disk at the same time, 
+• The selectivity of both selection predicates is 0.2, 
+• Each tuple in R joins with exactly one tuple in S, 
+• Each machine in your distributed database has 500 MB of memory. 
+Question 1: Suppose both tables are stored on a single node. Describe the best query plan for executing this query on 
+that node. 
+Question 2: Ignoring CPU costs, estimate the time to answer this query on a single node. 
+Question 3: Now, suppose that the tables are hash-partitioned on R.a and S.b across a 4 node distributed database. 
+Describe the best distributed query plan for executing this query. 
+Question 4: Ignoring CPU costs, estimate the time to answer this query on the distributed database. 
+Question 5: Now, suppose that the tables are hash-partitioned on R.c and S.d across a 4 node distributed database. 
+Describe the best distributed query plan for executing this query. 
+Question 6: Ignoring CPU costs, estimate the time to answer this query on the distributed database. 
+6.830 Problem Set 3 
+2 
+2 Locking 
+Below are 3 simpliﬁed tables from the Wikipedia database. 
+page: 
+(id int auto_increment, title char(100), latest int) 
+revision: (id int auto_increment, comment char(100), pageid int, textid int) 
+text: 
+(id int auto_increment, content char(5000)) 
+page.latest references revision.id, revision.pageid references page.id, and revision.textid ref­
+erences text.id. Each id ﬁeld starts at 0 and are ordered contiguously. 
+There are clustered B+Trees on page.id, revision.id, and text.id, as well as a secondary B+Tree index on 
+page.title. 
+There are 10M pages, 200M revisions, and each revision has one text tuple (200M text tuples). Integers occupy 4 bytes. 
+Data pages hold 8,000 bytes, and each index page holds 500 pointers and key values. 
+You can assume that each page has the same number of revisions. 
+For each of the following queries: 
+• Indicate the query plan that the database would most likely use to answer the query. 
+• Estimate the number of read (S) and write (X) locks that would be acquired by the execution of your plan assuming the 
+use of page level locking. Assume that locks must be acquired on both index and data pages before they are read or 
+written. 
+• Estimate the the number of read and write locks that would be required by your plan assuming row locking? Suppose 
+that locks must be acquired for each distinct value read from an index (e.g., if the actor with id “10” is read from the 
+database, a single index lock is acquired.) 
+Question 7: 
+a. SELECT * FROM pages WHERE id > 5,000,000 
+b. INSERT INTO revision 
+VALUES (default, ’some comment’, 1000, 10000) 
+c. UPDATE revision 
+SET comment = ’new comment’ 
+WHERE pageid =25000 
+Question 8: 
+Describe a workload where using table level locking will out perform page or row level locking. Please explicitly write 
+down an example of the types of queries you have in mind and provide a quick explaination of your reasoning. 
+6.830 Problem Set 3 
+3 
+3 ARIES 
+Question 9: 
+Suppose an ARIES-based database system (using page-level logging) runs the following transaction over a single-table 
+database of gradstud with the schema <studid int, name char(100), area char(100), officeid 
+int>. Assume that the table is stored in a heap ﬁle on disk but that records were inserted in ofﬁceid order, such 
+that records in the ﬁle are sorted by ofﬁceid (but the database system does not maintain this sorted order as additional 
+updates happen.) Each disk page is 2000 bytes. Due to the recession, the students are packed like sardines. Students 0-4 
+are in ofﬁce 1, students 5-9 are in ofﬁce 2, and students 10-14 are in ofﬁce 3. To make room for a particularly bright new 
+student, existing students need to be shufﬂed around... transactionally. 
+BEGIN TRANSACTION 
+SELECT name 
+FROM gradstud 
+WHERE officeid = 1; 
+UPDATE gradstud 
+SET officeid = 2 
+WHERE studid = 1; 
+ABORT; 
+BEGIN TRANSACTION 
+UPDATE gradstud 
+SET officeid = 2 
+WHERE officeid = 3; 
+INSERT INTO gradstud 
+VALUES (15, ’Billy’, ’Quizboy’, 3) 
+COMMIT 
+If these are the only transactions that have ever run on the system, what will the contents of the log look like after they 
+complete? Show the log records, indicating their type, the transaction they apply to, and any additional data needed to 
+describe the state of the records. You don’t need to write out the contents of the before and after images in detail, but you 
+should describe what they consist of. 
+The ARIES paper mentions that CLRs allow it to avoid performing an UNDO more than once if there is a crash during 
+recovery: “... ARIES will rollback only those actions that had not already been undone. This is possible since history is 
+repeated for such transactions and since the last CLR written for each transaction points (directly or indirectly) to the next 
+non-CLR record that is to be undone.” (p. 112). 
+Question 10: You might think that it would be enough to have each CLR record just point to the next record that is to 
+be undone – that, is, to omit the redo information in the PageID and Data ﬁelds of the log record (p. 113), so that a CLR 
+contained only the ﬁelds LSN, Type, TransID, and UndoNxtLSN. Explain why this would be a bad idea. 
+4 
+6.830 Problem Set 3 
+Question 11: 
+Suppose an ARIES-based database crashes. When it comes back online, you ﬁnd the log and disk pages look as follows 
+(here, the notation UPDATE T1, X means that transaction T1 updated page X.) Assume that update data pages are only 
+ﬂushed to disk when a CHECKPOINT is taken. 
+0 BEGIN 
+T1 
+1 BEGIN 
+T2 
+2 UPDATE T1 A 
+3 UPDATE T2 B 
+4 UPDATE T1 C 
+5 CHECKPOINT 
+6 ABORT 
+T1 
+7 CLR 
+LSN=4 
+8 BEGIN 
+T3 
+9 COMMIT T2 
+10 UPDATE T3 B 
+11 CHECKPOINT 
+12 UPDATE T3 D 
+*crash* 
+a. What transactions were running at the time of the crash? 
+b. What transactions will the system UNDO? 
+c. What data pages will the system modify during the REDO pass of recovery? 
+d. What data pages will the system modify during the UNDO pass of recovery? 
+6.830 Problem Set 3 
+5 
+4 Two phase commit 
+Coordinator
+Node 1
+Node 2
+Prepare
+Prepare
+Yes
+Yes
+Commit
+Commit
+Force prepare log
+Force prepare log
+Force commit log
+Force commit log
+ACK
+ACK
+Force END log
+Force commit log
+UPDATE
+Alice.balance -= 100
+UPDATE
+Bob.balance += 100
+Figure 1: Diagram of a 2PC protocol that successfully commits 
+Two-phase commit is a protocol that ensures atomic commits in the face of temporary system failures. Figure 1 shows 
+a diagram of a balance transfer of $100 from Alice to Bob followed by a normal execution that successfully commits. The 
+following questions will insert failures or slightly change the protocol and ask you to reason through the consequences. 
+Question 12: 
+Ben BitDiddle forgets to ﬂush the COMMIT log record on the Coordinator node before sending the 
+COMMIT messages. Suppose the Coordinator crashes after sending the messages and Node 1 crashes prior to recieving 
+the commit message. Describe why the state may be inconsistent when both machines are brought back up. 
+Question 13: Suppose Node 1 writes a PREPARE log (that is buffered in memory) but does not ﬂush the log record 
+to persistant storage. Describe a failure that will lead to inconsistent state and report Alice and Bob’s resulting account 
+balances. 
+Question 14: Suppose Node 1 writes a COMMIT log (that is buffered in memory) but does not ﬂush the log record 
+to persistant storage. Describe a failure that will lead to inconsistent state and report Alice and Bob’s resulting account 
+balances. 
+Question 15: Suppose Node 1, Node 2, and the Coordinator are geographically far apart and network roundtrips are 
+slow. How does that impact the performance of this protocol? 
+Question 16: Recall that 2PC requires 2 log writes and 2 network messages from each participant. Describe a workload 
+for which 2PC may not be the best choice. Describe a workload where this overhead is acceptable. 
+6.830 Problem Set 3 
+6 
+5 Column Stores 
+Ben BitDiddle has a large database where each table consists of hundreds of Integer columns. Ben reads the C-Store paper 
+during 6.814 and is convinced that moving his data into a column-oriented database will dramatically reduce the amount of 
+storage space his data uses, and also speed up his queries. Short on time, he installs a traditional row-store database (e.g., 
+PostgreSQL) and stores each column as a separate table. 
+Question 17: Contrary to his expectations, the storage size of his data in his new database has actually grown! Why 
+may this be the case? 
+Question 18: In general, what types of SELECT queries would perform faster on row-oriented databases than on column 
+oriented databases? 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 quiz01
+Department of Electrical Engineering and Computer Science 
+MASSACHUSETTS INSTITUTE OF TECHNOLOGY 
+6.830 Database Systems: Fall 2008 Quiz I 
+There are 17 questions and 10 pages in this quiz booklet. To receive credit for a question, answer 
+it according to the instructions given. You can receive partial credit on questions. You have 80 
+minutes to answer the questions. 
+Write your name on this cover sheet AND at the bottom of each page of this booklet. 
+Some questions may be harder than others. Attack them in the order that allows you to make 
+the most progress. If you ﬁnd a question ambiguous, be sure to write down any assumptions you 
+make. Be neat. If we can’t understand your answer, we can’t give you credit! 
+THIS IS AN OPEN BOOK, OPEN NOTES QUIZ. 
+NO PHONES, NO LAPTOPS, NO PDAS, ETC. 
+Do not write in the boxes below 
+1-4 (xx/20) 
+5-7 (xx/16) 
+8-10 (xx/20) 
+11-13 (xx/21) 
+14-17 (xx/23) 
+Total (xx/100) 
+Name: 
+I 
+6.830 Fall 2008, Quiz 1 
+Page 2 of 10 
+Short Answer 
+1. [6 points]: To reduce the number of plans the query optimizer must consider, the Selinger Opti­
+mizer employs a number of heuristics to reduce the search space. List three: 
+(Fill in the blanks below.) 
+A. 
+B. 
+C. 
+2. [4 points]: Give one reason why the REDO pass of ARIES must use physical logging. 
+(Write your answer in the space below.) 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 3 of 10 
+II Optimistic Concurrency Control 
+For the following transaction schedules, indicate which transactions would commit and which would abort 
+when run using the parallel validation scheme described in the Kung and Robinson paper on Optimistic 
+Concurrency Control. Also give a brief justiﬁcation for your answer. You may assume that if a transaction 
+aborts, it does not execute its write phase, rolling back instantly at the end of the validation phase. 
+3. [4 points]: 
+Read
+Validate
+Write
+Read set: {A,B}    Write set: {B,C}
+T1
+Read set: {A,D}    Write set: {A,B}
+T2
+Time
+(Write your answer in the spaces below.) 
+Transactions that commit: 
+Transactions that abort: 
+Justiﬁcation: 
+4. [6 points]: 
+Read set: {D}    Write set: {D}
+T3
+Read
+Validate
+Write
+Read set: {A,B}    Write set: {B,C}
+T1
+Read set: {A,B}    Write set: {B,D}
+T2
+(Write your answer in the spaces below.) 
+Transactions that commit: 
+Transactions that abort: 
+Justiﬁcation: 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 4 of 10 
+III Schema Design 
+Consider a relational table: 
+Professor( 
+professor name, professor id, 
+professor office id, student id, 
+student name, student office id, 
+student designated refrigerator id, refrigerator owner id, 
+refrigerator id, refrigerator size, secretary name, 
+secretary id, secretary office ) 
+Suppose the data has the following properties: 
+A. Professors and secretaries have individual oﬃces, students share oﬃces. 
+B. Students can work for multiple professors. 
+C. Refrigerators are owned by one professor. 
+D. Professors can own multiple refrigerators. 
+E. Students can only use one refrigerator. 
+F. The refrigerator the student uses must be owned by one of the professors they work for. 
+G. Secretaries can work for multiple professors. 
+H. Professors only have a single secretary. 
+5. [10 points]: Put this table into 3rd normal form by writing out the decomposed tables; designate 
+keys in your tables by underlining them. Designate foreign keys by drawing an arrow from a foreign 
+key to the primary key it refers to (see example below.) Note that some of the properties listed above 
+may not be enforced (i.e., guaranteed to be true) by a 3NF decomposition. 
+(Write your answer in the space below.) 
+emp : eid, name, dno
+dept : did, bldg, name
+Example decomposition of 
+emp/dept tables showing 
+primary and foreign keys. 
+Name: 
+l 
+m 
+6.830 Fall 2008, Quiz 1 
+Page 5 of 10 
+6. [3 points]: Which of the eight properties (A–H) of the data are enforced (i.e., guaranteed to be true) 
+by the 3NF decomposition and primary and foreign keys you gave above? 
+(Write your answer in the space below.) 
+7. [3 points]: What could a database administrator do to make sure the properties not explicitly en­
+forced by your schema are enforced by the database? 
+(Write your answer in the space below.) 
+IV External Aggregation 
+Suppose you are implementing an aggregation operator for a database system, and you need to support aggre­
+gation over very large data sets with more groups than can ﬁt into memory. 
+Your friend Johnny Join begins writing out how he would implement the algorithm. Unfortunately, he stayed 
+up all night working on Lab 3 and so trails oﬀ in an incoherent stream of obscenities and drool before ﬁnishing 
+his code. His algorithm begins as follows: 
+input : Table T, aggregation function fname, aggregation ﬁeld aggf , group by ﬁeld gbyf 
+/* Assume T has |T | pages and your system has |M| pages of memory 
+*/ 
+/* Partition phase 
+*/ 
+n 
+|T | ;
+←
+|M|
+Allocate bu f s, n pages of memory for output buﬀers ; 
+Allocate files, an array of n ﬁles for partitions ; 
+foreach record r ∈ T do 
+h ← hash(r.gby f ) ; 
+/* h ∈ [1 . . . n] */ 
+Write r into page bu f s[h] ; 
+if page bu f s[h] is full then 
+Add bu f s[h] to ﬁle files[h], and set the contents of buf s[h] to empty ; 
+end 
+end 
+/* Aggregate phase 
+*/ 
+foreach f ∈ files do 
+/* Your code goes here. 
+*/ 
+end 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 6 of 10 
+8. [6 points]: Relative to |T|, how big must |M| be for the algorithm to function correctly? Justify your 
+answer with a sentence or brief analytical argument. 
+(Write your answer in the space below.) 
+9. 
+[8 points]: Assuming the aggregate phase does only one pass over the data, and that fname 
+= ’AVG’, describe brieﬂy what should go in the body of the for loop (in place of “Your code goes 
+here”). You may write pseudocode or a few short sentences. Suppose the system provides a function 
+emit(group,val) to output the value of a group. 
+(Write your answer in the space below.) 
+10. [6 points]: Describe an alternative to this hashing-based algorithm. Your answer shouldn’t require 
+more than a sentence or two. 
+(Write your answer in the space below.) 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 7 of 10 
+V Cost Estimation 
+Suppose you are given a database with the following tables and sizes, and that each data page holds 100 
+tuples, that both leaf and non-leaf B+Tree pages are dense-packed and hold 100 keys, and that you have 102 
+pages of memory. Assume that the buﬀer pool is managed as described in the DBMIN Paper (“An Evaluation 
+of Buﬀer Management Strategies for Relational Database Systems.”, VLDB 1985.) 
+Table 
+Size, in pages 
+T1 
+100 
+T2 
+1000 
+T3 
+5000 
+11. [15 points]: Estimate the minimum number of I/Os required for the following join operations. Ig­
+nore the diﬀerence between random and sequential I/O. Assume that B+Trees store pointers to records 
+in heap ﬁles in their leaves (i.e., B+Tree pages only store keys, not tuples.)
+(Write your answers in the spaces below. Justify each answer 
+with a short analytical argument.) 
+Nested loops join between T1 and T2, no indices. 
+• 
+Grace hash join between T2 and T3, no indices. 
+• 
+Index nested loops join between a foreign key of T2 and the primary key of T3, with a B+Tree index on 
+• 
+T3 and no index on T2. 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 8 of 10 
+VI ARIES with CLRs 
+Suppose you are given the following log ﬁle. 
+LSN 
+TID 
+PrevLsn 
+Type 
+Data 
+1 
+1 
+-
+SOT 
+-
+2 
+1 
+1 
+UP 
+A 
+3 
+1 
+2 
+UP 
+B 
+4 
+2 
+-
+SOT 
+-
+5 
+2 
+4 
+UP 
+C 
+6 
+-
+-
+CP 
+dirty, trans 
+7 
+3 
+-
+SOT 
+-
+8 
+2 
+5 
+UP 
+D 
+9 
+3 
+7 
+UP 
+E 
+10 
+1 
+3 
+COMMIT 
+-
+11 
+2 
+8 
+UP 
+B 
+12 
+2 
+8 
+CLR 
+B 
+13 
+3 
+7 
+CLR 
+E 
+12. [2 points]: After recovery, which transactions will be committed and which will be aborted? 
+(Write your answers in the spaces below) 
+Committed: 
+Aborted: 
+13. [4 points]: Suppose the dirty page table in the CP record has only page A in it. At what LSN will 
+the REDO pass of recovery begin? 
+(Write your answer in the space below) 
+LSN: 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 9 of 10 
+14. [4 points]: Again, suppose the dirty page table in the CP record has only page A in it. What pages 
+may be written during the REDO pass of recovery? 
+(Write your answer in the space below) 
+Pages: 
+15. [4 points]: Once again, suppose the dirty page table in the CP record has only page A in it. What 
+pages may be written during the UNDO pass of recovery? 
+(Write your answer in the space below) 
+Pages: 
+VII Snapshot Isolation 
+Oracle and Postgres both use a form of transaction isolation called snapshot isolation. One possible imple­
+mentation of snapshot isolation is as follows: 
+• Every object (e.g., tuple or page) in the database has a timestamp; multiple copies (“versions”) of 
+objects with old timestamps are kept until no transaction needs to read them again. (For this question, 
+you don’t need to worry about how such old versions are maintained or discarded.) 
+• When a transaction begins, the system records the transaction’s start time stamp, tss. Timestamps are 
+monotonically increasing, such that no two transactions have the same timestamp value. 
+• When a transaction T writes an object O, it adds the new version of the O to T ’s local write set. Versions 
+in the local write set are not read by other transactions until after T has committed. 
+• When a transaction T reads an object O, it reads the most recent committed version with timestamp 
+≤ tss, reading O from T’s own local write set if O has been previously written by T . 
+• When a transaction T commits, a new timestamp, tsc is taken. For every object O in T’s local write set, 
+if the most recent version of O in the database has timestamp ≤ tss, then O is written into the database 
+with timestamp tsc. Otherwise, T aborts. Only one transaction commits at a time. 
+Name: 
+6.830 Fall 2008, Quiz 1 
+Page 10 of 10 
+For example, consider the following schedule: 
+Initial database: objects A and B, both version 0 (denoted A0 and B0) 
+T 1(tss = 1) 
+T 2(tss = 2) 
+Read(A0) 
+Write(A) 
+Read(A0) 
+Write(A) 
+commit (tsc = 3) 
+install A3 
+attempt to commit with tsc = 4, 
+but abort, because last version of A (3) > tss = 2 
+Here, T2 aborts because it tried to write A concurrently with T1. 
+16. [10 points]: Is snapshot isolation conﬂict serializable? If yes, state brieﬂy why. If not, give an 
+example of a non-serializable schedule. 
+(Write your answer in the space below.) 
+17. [5 points]: Oracle claims that snapshot isolation is much faster than traditional concurrency con­
+trol. Why? 
+(Write your answer in the space below.) 
+End of Quiz I 
+Name: 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 quiz01_sol
+Department of Electrical Engineering and Computer Science 
+MASSACHUSETTS INSTITUTE OF TECHNOLOGY 
+6.830 Database Systems: Fall 2008 Quiz I Solutions 
+There are 17 questions and 13 pages in this quiz booklet. To receive credit for a question, answer 
+it according to the instructions given. You can receive partial credit on questions. You have 80 
+minutes to answer the questions. 
+Write your name on this cover sheet AND at the bottom of each page of this booklet. 
+Some questions may be harder than others. Attack them in the order that allows you to make 
+the most progress. If you ﬁnd a question ambiguous, be sure to write down any assumptions you 
+make. Be neat. If we can’t understand your answer, we can’t give you credit! 
+THIS IS AN OPEN BOOK, OPEN NOTES QUIZ. 
+NO PHONES, NO LAPTOPS, NO PDAS, ETC. 
+Do not write in the boxes below 
+1-4 (xx/20) 
+5-7 (xx/16) 
+8-10 (xx/20) 
+11-13 (xx/21) 
+14-17 (xx/23) 
+Total (xx/100) 
+Name: Solutions 
+I 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 2 of 13 
+Short Answer 
+1. [6 points]: To reduce the number of plans the query optimizer must consider, the Selinger Opti­
+mizer employs a number of heuristics to reduce the search space. List three: 
+(Fill in the blanks below.) 
+– Push selections down to the leaves. 
+– Push projections down. 
+– Consider only left deep plans. 
+– Join tables without join predicates (cross product joins) as late as possible. 
+2. [4 points]: Give one reason why the REDO pass of ARIES must use physical logging. 
+(Write your answer in the space below.) 
+The pages on disk may be in any state between “no updates applied” and “all updates applied.” 
+Logical redo cannot be used on an indeterminate state, whereas physically redo logging just over­
+writes the data on disk with the logged values. In other words, physical logging is idempotent 
+whereas logical logging is not. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 3 of 13 
+II Optimistic Concurrency Control 
+For the following transaction schedules, indicate which transactions would commit and which would abort 
+when run using the parallel validation scheme described in the Kung and Robinson paper on Optimistic 
+Concurrency Control. Also give a brief justiﬁcation for your answer. You may assume that if a transaction 
+aborts, it does not execute its write phase, rolling back instantly at the end of the validation phase. 
+3. [4 points]: 
+Read
+Validate
+Write
+Read set: {A,B}    Write set: {B,C}
+T1
+Read set: {A,D}    Write set: {A,B}
+T2
+Time
+(Write your answer in the spaces below.) 
+Transactions that commit: T1,T2 or T1 
+Transactions that abort: {} or T2 
+Justiﬁcation: 
+There are two correct solutions: 
+T1 and T2 both commit. T1 commits because it validates ﬁrst. T2 will also commit because while 
+its write set intersects T1’s write set, T1 ﬁnishes its write phase before T2 starts its write phase 
+(condition 2 in section 3.1 of the paper). 
+T1 commits, T2 aborts. T1 commits because it validates ﬁrst. In the pseudocode from the paper 
+(section 5), T1 is executing the line marked “write phase” when T2 starts its validation phase. T2 
+ﬁnds T1 in the “ﬁnish active” set, and aborts due to a write/write conﬂict. This is sort of a “false” 
+conﬂict, since it would be safe for T2 to commit. However, the parallel algorithm assumes that T1 
+is still writing at the time that T2 detects the conﬂict, so it must abort. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 4 of 13 
+4. [6 points]: 
+Read set: {D}    Write set: {D}
+T3
+Read
+Validate
+Write
+Read set: {A,B}    Write set: {B,C}
+T1
+Read set: {A,B}    Write set: {B,D}
+T2
+(Write your answer in the spaces below.) 
+Transactions that commit: T1,T3 
+Transactions that abort:T2 
+Justiﬁcation: 
+T1 and T3 commit, T2 aborts. T1 commits because it validates ﬁrst. T2 must abort because T1’s 
+write set intersects T2’s read set, and T2 was started reading before T1 ﬁnished writing. T3 then 
+commit because although it has a conﬂict with T2, when it begins the validation algorithm, T2 has 
+already aborted (it ﬁnishes aborting at the end of the validation phase). 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 5 of 13 
+III Schema Design 
+Consider a relational table: 
+Professor( 
+professor name, professor id, 
+professor office id, student id, 
+student name, student office id, 
+student designated refrigerator id, refrigerator owner id, 
+refrigerator id, refrigerator size, secretary name, 
+secretary id, secretary office ) 
+Suppose the data has the following properties: 
+A. Professors and secretaries have individual oﬃces, students share oﬃces. 
+B. Students can work for multiple professors. 
+C. Refrigerators are owned by one professor. 
+D. Professors can own multiple refrigerators. 
+E. Students can only use one refrigerator. 
+F. The refrigerator the student uses must be owned by one of the professors they work for. 
+G. Secretaries can work for multiple professors. 
+H. Professors only have a single secretary. 
+5. [10 points]: Put this table into 3rd normal form by writing out the decomposed tables; designate 
+keys in your tables by underlining them. Designate foreign keys by drawing an arrow from a foreign 
+key to the primary key it refers to. Note that some of the properties listed above may not be enforced 
+(i.e., guaranteed to be true) by a 3NF decomposition. 
+(Write your answer in the space below.) 
+prof: pid  pname poffice psec
+student: sid  sname soffice sfridge
+sec: secid  secname secoffice
+fridge: fridgeid  fridgesize fridgeowner
+sworksfor: sid  profid
+Name: 
+l 
+m 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 6 of 13 
+6. [3 points]: Which of the eight properties (A–H) of the data are enforced (i.e., guaranteed to be true) 
+by the 3NF decomposition and primary and foreign keys you gave above? 
+(Write your answer in the space below.) 
+B,C,D,E,G,H; the schema does not enfore that profs/secretaries have individual ofﬁces or that stu­
+dents use the fridge of the professor they work for. 
+7. [3 points]: What could a database administrator do to make sure the properties not explicitly en­
+forced by your schema are enforced by the database? 
+(Write your answer in the space below.) 
+Use triggers or stored procedures to ensure that these constraints are checked when data is in­
+serted or updated. 
+IV External Aggregation 
+Suppose you are implementing an aggregation operator for a database system, and you need to support aggre­
+gation over very large data sets with more groups than can ﬁt into memory. 
+Your friend Johnny Join begins writing out how he would implement the algorithm. Unfortunately, he stayed 
+up all night working on Lab 3 and so trails oﬀ in an incoherent stream of obscenities and drool before ﬁnishing 
+his code. His algorithm begins as follows: 
+input : Table T, aggregation function fname, aggregation ﬁeld aggf , group by ﬁeld gbyf 
+/* Assume T has |T | pages and your system has |M| pages of memory 
+*/ 
+/* Partition phase 
+*/ 
+n 
+|T | ;
+←
+|M|
+Allocate bu f s, n pages of memory for output buﬀers ; 
+Allocate files, an array of n ﬁles for partitions ; 
+foreach record r ∈ T do 
+h ← hash(r.gby f ) ; 
+/* h ∈ [1 . . . n] */ 
+Write r into page bu f s[h] ; 
+if page bu f s[h] is full then 
+Add bu f s[h] to ﬁle files[h], and set the contents of buf s[h] to empty ; 
+end 
+end 
+/* Aggregate phase 
+*/ 
+foreach f ∈ files do 
+/* Your code goes here. 
+*/ 
+end 
+Name: 
+l 
+m 
+l 
+m 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 7 of 13 
+8. [6 points]: Relative to |T|, how big must |M| be for the algorithm to function correctly? Justify your 
+answer with a sentence or brief analytical argument. 
+(Write your answer in the space below.) 
+Because buf s should ﬁt in memory, n ≤|M|. 
+T
+The number of hash buckets is computed as n = 
+|
+M
+| .
+|
+| 
+T
+Plugging in for n, we get that 
+|
+|
+M
+|
+| ≤|M|. 
+Therefore, |T | ≤|M|2 . 
+It follows that |M| ≥ √|T|. 
+9. 
+[8 points]: Assuming the aggregate phase does only one pass over the data, and that fname 
+= ’AVG’, describe brieﬂy what should go in the body of the for loop (in place of “Your code goes 
+here”). You may write pseudocode or a few short sentences. Suppose the system provides a function 
+emit(group,val) to output the value of a group. 
+(Write your answer in the space below.) 
+All tuples with the same gby f will end up in the same partition, but there may (very likely will) be multiple 
+gbyf values per partition. 
+The basic algorithm should be something like: 
+H = new HashTable // stores (gbyf, <sum,cnt>) pairs 
+for tuple t in f: 
+if ((<sum,cnt> = H.get(t.gbyf)) == null) 
+<sum,cnt> = <0,0> 
+sum = sum + t.aggf 
+cnt = cnt + 1 
+T.put(t.gbyf,<sum,cnt>) 
+for (group, <sum,cnt>) in T: 
+emit(group,sum/cnt) 
+Any in-memory aggregation would work here, so if you prefer to sort the values in memory and then 
+bucket them as is done in the next question, that is also an acceptable answer. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 8 of 13 
+10. [6 points]: Describe an alternative to this hashing-based algorithm. Your answer shouldn’t require 
+more than a sentence or two. 
+(Write your answer in the space below.) 
+Remember that the tuples do not ﬁt in memory. 
+One solution would be to use an external memory sort on the table, where the sort key for each tuple is 
+the gbyf ﬁeld. 
+After sorting, sequentially scan the sorted ﬁle’s tuples, keeping a running average for each gbyf grouping 
+(they will appear in contiguous chunks in the ﬁle). The average should be calculated on each aggf ﬁeld. 
+Other solutions included using external memory indices, such as B+Trees, on gbyf to group the tuples on 
+which to calculate an average. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 9 of 13 
+V Cost Estimation 
+Suppose you are given a database with the following tables and sizes, and that each data page holds 100 
+tuples, that both leaf and non-leaf B+Tree pages are dense-packed and hold 100 keys, and that you have 102 
+pages of memory. Assume that the buﬀer pool is managed as described in the DBMIN Paper (“An Evaluation 
+of Buﬀer Management Strategies for Relational Database Systems.”, VLDB 1985.) 
+Table 
+Size, in pages 
+T1 
+100 
+T2 
+1000 
+T3 
+5000 
+11. [15 points]: Estimate the minimum number of I/Os required for the following join operations. Ig­
+nore the diﬀerence between random and sequential I/O. Assume that B+Trees store pointers to records 
+in heap ﬁles in their leaves (i.e., B+Tree pages only store keys, not tuples.)
+(Write your answers in the spaces below. Justify each answer 
+with a short analytical argument.) 
+• Nested loops join between T1 and T2, no indices. 
+T1 ﬁts in memory. Put it as the inner and read all of T1 once. Then scan through T2 as the outer. 
+Total: |T 1| + |T2| = 1100 I/Os. 
+• Grace hash join between T2 and T3, no indices. 
+Grace join hashes all of T2, T3 in one pass, outputting records as it goes. It then scans through 
+the hashed output to do the join. Therefore it reads all tuples twice and writes them once for a total 
+cost of: 3(|T 2| + |T 3|) = 18000 I/Os. 
+• Index nested loops join between a foreign key of T2 and the primary key of T3, with a B+Tree index on 
+T3 and no index on T2. 
+Put T2 as the outer and T3 as the inner. Assume the matching tuples are always on a single 
+B+Tree page and that selectivity is 1 due to foreign-key primary-key join. Cache the upper levels 
+of the B+Tree. T3 is 500,000 tuples, so it needs 3 levels (top level = 100 pointers, second level = 
+1002 = 10, 000, third level 1003 = 1, 000, 000 pointers). Cache the root plus all but one of the level 2 
+pages (100 pages). Read all of T2 once (one page at a time). For each tuple in T2, we do a lookup 
+in the B+Tree and read one B+Tree leaf page (at level 3), then follow the pointer to fetch the actual 
+tuple from the heap ﬁle (using the other page of memory). 
+Total cost is: 1000(|T 2|) + 100(top o f B + Tree) + {T 2} × No.BTree lookups 
+For 99/100 of the B+Tree lookups, two levels will be cached, so {T2} × No.BTree lookups is: 
+99/100 ∗ (2 × |T2|) = 99/100 ∗ 2 × 100000 = 198000 pages. 
+For 1/100 of the B+Tree lookups, only the root level will be cached: 
+1/100 ∗ (3 × |T 2|) = 1/100 ∗ 3 × 100000 = 3000 pages. 
+So the total is : 
+1000 + 100 + 198000 + 3000 = 202100 I/Os 
+We were ﬂexible with the exact calculation here due to the complexity introduced by not being able 
+to completely cache both levels of the B+Tree. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 10 of 13 
+VI ARIES with CLRs 
+Suppose you are given the following log ﬁle. 
+LSN 
+TID 
+PrevLsn 
+Type 
+Data 
+1 
+1 
+-
+SOT 
+-
+2 
+1 
+1 
+UP 
+A 
+3 
+1 
+2 
+UP 
+B 
+4 
+2 
+-
+SOT 
+-
+5 
+2 
+4 
+UP 
+C 
+6 
+-
+-
+CP 
+dirty, trans 
+7 
+3 
+-
+SOT 
+-
+8 
+2 
+5 
+UP 
+D 
+9 
+3 
+7 
+UP 
+E 
+10 
+1 
+3 
+COMMIT 
+-
+11 
+2 
+8 
+UP 
+B 
+12 
+2 
+8 
+CLR 
+B 
+13 
+3 
+7 
+CLR 
+E 
+12. [2 points]: After recovery, which transactions will be committed and which will be aborted? 
+(Write your answers in the spaces below) 
+Committed: 
+Aborted: 
+T1 commits, while T2 and T3 abort, since T1 is the only transaction that has a COMMIT record in 
+the log. 
+13. [4 points]: Suppose the dirty page table in the CP record has only page A in it. At what LSN will 
+the REDO pass of recovery begin? 
+(Write your answer in the space below) 
+LSN: 
+The LSN that the REDO pass will start at is 2. 
+The LSN selected is the earliest recoveryLSN in the dirty page table for any dirty page. Since only 
+page A is in the dirty page table, and the ﬁrst log record in which it was modiﬁed (its recoveryLSN) 
+is 2, the REDO pass will begin at LSN 2. Pages B and C might have been stolen (STEAL) by some 
+background ﬂush process before the checkpoint was written out, and so they do not appear in the 
+dirty page table. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 11 of 13 
+14. [4 points]: Again, suppose the dirty page table in the CP record has only page A in it. What pages 
+may be written during the REDO pass of recovery? 
+(Write your answer in the space below) 
+Pages: 
+Pages A, B, D, E. REDO will start at LSN 2, and re-apply any UP record in the log. Since B and C 
+are not in the dirty page table, any change to them before the checkpoint must already be on disk, 
+so they are not written by REDO before the checkpoint. Since B is updated after the checkpoint, it 
+will be written at that point. 
+15. [4 points]: Once again, suppose the dirty page table in the CP record has only page A in it. What 
+pages may be written during the UNDO pass of recovery? 
+(Write your answer in the space below) 
+Pages: 
+Pages C and D. The UNDO stage starts at the last LSN for the last transaction to be aborted, and 
+proceeds backward through the log. LSN 13 is read ﬁrst, but since it is a CLR (previous recovery 
+handled it), E was correctly updated on disk, and is not rewritten. LSN 12 is also a CLR, so 
+we skip the update to B for the same reason. Following LSN 13’s prevLSN pointer, we see that 
+LSN 7 was the start of transaction 3, so we are done undoing transaction 3. Following LSN 12’s 
+prevLSN pointer leads us to LSN 8, and so we undo the update to D (overwriting D). Following LSN 
+8’s prevLSN pointer to LSN 5, we again undo the update to C (overwriting C). Following LSN 5’s 
+prevLSN, we go to LSN 4, which is the start of transaction 2, and thus the end of the UNDO pass. 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 12 of 13 
+VII Snapshot Isolation 
+Oracle and Postgres both use a form of transaction isolation called snapshot isolation. One possible imple­
+mentation of snapshot isolation is as follows: 
+• Every object (e.g., tuple or page) in the database has a timestamp; multiple copies (“versions”) of 
+objects with old timestamps are kept until no transaction needs to read them again. (For this question, 
+you don’t need to worry about how such old versions are maintained or discarded.) 
+• When a transaction begins, the system records the transaction’s start time stamp, tss. Timestamps are 
+monotonically increasing, such that no two transactions have the same timestamp value. 
+• When a transaction T writes an object O, it adds the new version of the O to T ’s local write set. Versions 
+in the local write set are not read by other transactions until after T has committed. 
+• When a transaction T reads an object O, it reads the most recent committed version with timestamp 
+≤ tss, reading O from T’s own local write set if O has been previously written by T . 
+• When a transaction T commits, a new timestamp, tsc is taken. For every object O in T’s local write set, 
+if the most recent version of O in the database has timestamp ≤ tss, then O is written into the database 
+with timestamp tsc. Otherwise, T aborts. Only one transaction commits at a time. 
+For example, consider the following schedule: 
+Initial database: objects A and B, both version 0 (denoted A0 and B0) 
+T 1(tss = 1) 
+T 2(tss = 2) 
+Read(A0) 
+Write(A) 
+Read(A0) 
+Write(A) 
+commit (tsc = 3) 
+install A3 
+attempt to commit with tsc = 4, 
+but abort, because last version of A (3) > tss = 2 
+Here, T2 aborts because it tried to write A concurrently with T1. 
+16. [10 points]: Is snapshot isolation conﬂict serializable? If yes, state brieﬂy why. If not, give an 
+example of a non-serializable schedule. 
+(Write your answer in the space below.) 
+No. Snapshot isolation ignores read/write conﬂicts. Consider T1: (RA, WB) and T2: (RB, WA). 
+These execute in the following order: 
+RA0 (T1), RB0 (T2), WB1 (T1), WA2 (T2) 
+Under snapshot isolation, this order is acceptable and both transactions can commit. However, this 
+is neither serial orders T1, T2 (where T2 would RB1) or T2, T1 (where T1 would RA2). 
+Name: 
+6.830 Fall 2008, Quiz 1 Solutions 
+Page 13 of 13 
+17. [5 points]: Oracle claims that snapshot isolation is much faster than traditional concurrency con­
+trol. Why? 
+(Write your answer in the space below.) 
+Writes never block readers. For example, if a long running transaction has written value A, with 
+traditional concurrency control any transaction that wants to read A will need to wait to acquire 
+a lock on A. With snapshot isolation, the reading transactions will read the previous version and 
+continue. 
+This is similar to optimistic concurrency control in that there are no locks and transactions do not 
+block each other. However, with snapshot isolation, a transaction sees a consistent snapshot of 
+the database, determined when it begins. With optimistic concurrency control, a transaction can 
+see values from transactions that commit after it begins. 
+End of Quiz I 
+Name: 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 quiz02
+Department of Electrical Engineering and Computer Science 
+MASSACHUSETTS INSTITUTE OF TECHNOLOGY 
+6.830 Database Systems: Fall 2008 Quiz II 
+There are 14 questions and 11 pages in this quiz booklet. To receive credit for a question, answer 
+it according to the instructions given. You can receive partial credit on questions. You have 80 
+minutes to answer the questions. 
+Write your name on this cover sheet AND at the bottom of each page of this booklet. 
+Some questions may be harder than others. Attack them in the order that allows you to make 
+the most progress. If you ﬁnd a question ambiguous, be sure to write down any assumptions you 
+make. Be neat. If we can’t understand your answer, we can’t give you credit! 
+THIS IS AN OPEN BOOK, OPEN NOTES QUIZ. 
+NO PHONES, NO LAPTOPS, NO PDAS, ETC. 
+YOU MAY USE A CALCULATOR. 
+Do not write in the boxes below 
+1-3 (xx/14) 
+4-6 (xx/26) 
+7-8 (xx/10) 
+9-11 (xx/26) 
+12-14 (xx/24) 
+Total (xx/100) 
+Name: 2008 Quiz 2 
+I 
+6.830 Fall 2008, Quiz 2 
+Page 2 of 11 
+Short Answer 
+1. [4 points]: List two reasons why a column-oriented design is advantageous in a data warehouse 
+environment. 
+(Write your answer in the spaces below.) 
+A. 
+B. 
+2. [4 points]: 
+Which of the following statements about the MapReduce system are true: 
+(Circle T or F for each statement.) 
+T
+F
+A MapReduce job will complete even if one of the worker nodes fails. 
+T
+F
+A MapReduce job will complete even if the master node fails. 
+T 
+F 
+Map workers send their results directly to reduce workers. 
+T
+F 
+If there are M map tasks, using more than M map workers may improve MapReduce performance. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 3 of 11 
+3. [6 points]: 
+Which of the following statements about the two-phase commit (2PC) protocol are true: 
+(Circle T or F for each statement.) 
+T 
+F 
+In the “no information” case (i.e., when a subordinate asks the coordinator about the outcome of a 
+transaction that the coordinator has no information about), the coordinator running the presumed abort 
+version of 2PC returns the same response to a subordinate as it would in basic 2PC. 
+T 
+F 
+The Presumed Commit protocol reduces the number of forced writes required by the coordinator com­
+pared to basic 2PC for transactions that successfully commit. 
+T 
+F 
+The Presumed Abort protocol reduces the number of forced writes required of the coordinator compared 
+to basic 2PC for transactions that abort. 
+F 
+F 
+In basic 2PC, a subordinate that votes to abort a transaction T receives no more messages pertaining to 
+T , assuming neither T ’s coordinator nor any of T ’s subordinate nodes fail. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 4 of 11 
+II C-Store 
+Dana Bass is trying to understand the performance diﬀerence between row- and column- oriented databases. 
+Her computer’s disk can perform sequential I/O at 20 MB/sec, and takes 10 ms per seek; it has 10 MB of 
+memory. She is performing range queries on a table with 10 4-byte integer columns, and 100 million rows. 
+Data is not compressed in either system, and all columns are sorted in the same order. Assume each column 
+is laid out completely sequentially on disk, as is the row-oriented table. 
+4. [16 points]: Fill in the table below with your estimates of the minimal I/O time for each operation, 
+in a row-store and a column-store. Assume that all reads are on contiguous groups of rows, and that 
+queries output row-oriented tuples. 
+Num. Columns 
+Read 
+Num. Rows 
+Read 
+Column-Oriented System 
+Row-Oriented System 
+1 
+10 Million 
+10 
+10 Million 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 5 of 11 
+III BigTable 
+Consider an example table storing bank accounts in Google’s BigTable system: 
+Key 
+Value 
+“adam” 
+$300 
+“evan” 
+$600 
+“sam” 
+$9000 
+The bank programmer implements the deposit function as follows: 
+function deposit(account, amount): 
+currentBalance = bigtable.get(account) 
+currentBalance += amount 
+bigtable.put(account, currentBalance) 
+5. [4 points]: Given the table above, a user executes deposit(“sam”, $500). The program crashes 
+somewhere during execution. What are the possible states of the “sam” row in the table? Provide a 
+short explanation for your answer. 
+(Write your answer in the space below.) 
+6. [6 points]: Given the table above, a user executes deposit(“sam”, $500). The program completes. 
+Immediately after the program completes, the power goes out in the BigTable data center, and all the 
+machines reboot. When BigTable recovers, what are the possible states of the “sam” row in the table? 
+Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 6 of 11 
+Now consider the following pair of functions: 
+function transfer(sourceAccount, destinationAccount, amount): 
+function totalAssets(): 
+sourceBalance = bigtable.get(sourceAccount) 
+assets = 0 
+if sourceBalance < amount: 
+for account, balance in bigtable: 
+raise Exception("not enough money to transfer") 
+assets += balance 
+sourceBalance −= amount 
+return assets 
+destinationBalance = bigtable.get(destinationAccount) 
+destinationBalance += amount 
+bigtable.put(sourceAccount, sourceBalance) 
+bigtable.put(destinationAccount, destinationBalance) 
+7. [6 points]: Given the table above, a program executes transfer(“evan”, “adam”, 200). While that 
+function is executing, another program executes totalAssets(). What return values from totalAssets() 
+are possible? For the purposes of this question, assume there is only one version of each value, and that 
+the values in BigTable are stored and processed in the order given above (i.e., “adam”, “evan”, “sam”). 
+Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+8. [4 points]: If the data were stored in a traditional relational database system using strict two-phase 
+locking, and transfer() and totalAssets() were each implemented as single transactions, what would the 
+possible results of totalAssets() be? Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 7 of 11 
+IV Distributed Query Execution 
+Suppose you have a database with two tables with the following schema: 
+T1 : (A int PRIMARY KEY, B int, C varchar) 
+T2 : (D int REFERENCES T1.A, E varchar) 
+And suppose you are running the following query: 
+SELECT T1.A,COUNT(*) 
+FROM T1,T2 
+AND T1.A = T2.D 
+AND T1.B > n 
+GROUP BY T1.A 
+Your system has the following conﬁguration: 
+Parameter 
+Description 
+Value 
+|T1|
+|T2|
+|M|
+||T1||
+|int|
+T 
+Size of table T1 
+Size of table T2 
+Size of memory of a single node 
+Number of records in T 1 
+Size of integer, in bytes 
+Disk throughput, in bytes / sec 
+300 MB 
+600 MB 
+100 MB 
+10 million 
+4 
+20 MB/sec 
+N 
+Network transmit rate, in bytes / sec 
+10 MB/sec 
+f 
+Fraction of tuples selected by T1.B > n predicate 
+0.5 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 8 of 11 
+9. [9 points]: Suppose you run the query on a single node. Assuming there are no indices, and the 
+tables are not sorted, indicate what join algorithm (of the algorithms we have studied in class) would be 
+most eﬃcient, and estimate the time to process the query, ignoring disk seeks and CPU costs. Include a 
+brief justiﬁcation or calculation. 
+(Write your answers in the spaces below.) 
+Join algorithm: 
+Estimated time, in seconds: 
+10. [10 points]: Now suppose you switch to a cluster of 5 machines. If the above query is the only 
+query running in the system, describe a partitioning for the tables and join algorithm that will provide 
+the best performance, and estimate the total processing time (again, ignoring disk seeks and CPU cost). 
+You may assume about the same number of T2.D values join with each T1.A value. Include a brief 
+justiﬁcation or calculation. You can assume the coordinator can receive an aggregate 50 MB/sec over 
+the network from the ﬁve workers transmitting simultaneously at 10 MB/sec. 
+(Write your answers in the spaces below.) 
+Partitioning strategy: 
+Join algorithm: 
+Estimated time, in seconds: 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 9 of 11 
+V Adaptive Query Processing 
+Jenny Join, after hearing the lecture about adaptive query processing, decides to add several types of adaptivity 
+to her database system. 
+First, Jenny decides to add simple plan-based adaptivity in the style of the Kabra and DeWitt paper mentioned 
+in the “Adaptive Query Processing Through the Looking Glass” paper and discussed in class. 
+Jenny runs the following query: 
+D
+σ
+Grace 
+Hash
+Sort-based 
+Aggregate
+C
+Grace 
+Hash
+A
+B
+1
+2
+3
+A.f1 = B.f1
+Grace 
+Hash
+A.f2 = C.f1
+A.f3 = D.f1
+11. [6 points]: To help Jenny understand the Kabra and DeWitt approach, describe one way in which 
+it might adapt to each of the following issues that arise during execution of the query shown above: 
+(Write your answer in the space below each issue.) 
+A. After running Join 3, the system observes that many fewer tuples will be input to the sort-based aggre­
+gate than predicted by the optimizer. 
+B. After running Join 1, the system observes that many fewer tuples will be input to Join 2 than predicted 
+by the optimizer. 
+C. After running Join 1, the optimizer predicts that many more tuples will be output by Join 2 than pre­
+dicted before Join 1 ran (you may assume other optimizer estimates do not change signiﬁcantly). 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 10 of 11 
+Now Jenny decides to add even more adaptivity to her system by allowing it to adapt between using secondary 
+(unclustered) indices and sequential scans during query processing. 
+Her query optimizer uses the following simple approximate cost model to estimate the time to perform a 
+range scan of T tuples from a table A containing |A| disk pages, where the disk can read m pages per second 
+and takes s seconds per seek. Assume that a disk page (either from the index or heap ﬁle) holds t tuples and 
+that the scan is over a contiguous range of the key attribute of the index. 
+For sequential scans, each range scan requires one seek to the beginning of the heap ﬁle plus a scan of the 
+entire ﬁle: 
+Cseqscan = s + |
+m
+A|
+For a secondary (unclustered) B+Tree, each range scan involves reading t×
+T
+m leaf index pages (assuming the 
+top levels of the index are cached) plus one seek and one page read from the heap ﬁle per tuple (assuming no 
+heap ﬁle pages are cached). 
+Csecondary−btreescan = t×
+T
+m + T × (s + m 
+1 ) 
+Jenny ﬁnds that, when there are correlations between the key of an secondary B+Tree and the key of a 
+clustered B+Tree (or the sort order of a table), the performance of the secondary B+Tree is sometimes much 
+better than the cost formula given above. 
+12. [6 points]: Explain why correlations between secondary and clustered index keys might overesti­
+mate the cost of the Csecondary−btreescan model given above. 
+(Write your answer in the space below.) 
+13. [6 points]: Using the parameters given above, give a better approximation of Csecondary−btreescan in 
+the presence of correlations. 
+(Write your answer in the space below.) 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 11 of 11 
+Inspired by the idea of adaptive query processing, Jenny wants to devise a technique to exploit her observation 
+about correlations without having to maintain correlation statistics between the clustered attribute and all 
+attributes over which there is an secondary index. 
+14. [12 points]: Suggest an adaptive query processing technique that changes the plan while it is 
+running to switch between a sequential scan and a (possibly correlated) secondary index, depending 
+on which is better. Your solution should not require precomputing any additional statistics. Be sure to 
+indicate how your approach avoids producing duplicate results when it switches plans. 
+(Write your answer in the space below.) 
+End of Quiz II 
+Name: 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 
+######## 6.830 quiz02_sol
+Department of Electrical Engineering and Computer Science 
+MASSACHUSETTS INSTITUTE OF TECHNOLOGY 
+6.830 Database Systems: Fall 2008 Quiz II 
+There are 14 questions and 11 pages in this quiz booklet. To receive credit for a question, answer 
+it according to the instructions given. You can receive partial credit on questions. You have 80 
+minutes to answer the questions. 
+Write your name on this cover sheet AND at the bottom of each page of this booklet. 
+Some questions may be harder than others. Attack them in the order that allows you to make 
+the most progress. If you ﬁnd a question ambiguous, be sure to write down any assumptions you 
+make. Be neat. If we can’t understand your answer, we can’t give you credit! 
+THIS IS AN OPEN BOOK, OPEN NOTES QUIZ. 
+NO PHONES, NO LAPTOPS, NO PDAS, ETC. 
+YOU MAY USE A CALCULATOR. 
+Do not write in the boxes below 
+1-3 (xx/14) 
+4-6 (xx/26) 
+7-8 (xx/10) 
+9-11 (xx/26) 
+12-14 (xx/24) 
+Total (xx/100) 
+Name: Solutions 
+I 
+6.830 Fall 2008, Quiz 2 
+Page 2 of 11 
+Short Answer 
+1. [4 points]: List two reasons why a column-oriented design is advantageous in a data warehouse 
+environment. 
+(Write your answer in the spaces below.) 
+A. Data warehouse workloads involve large scans of a few columns, meaning that column-stores 
+read less data from disk 
+B. Columns tend to compress better than rows, which is good in a read intensive setting. 
+Other answers are possible. 
+2. [4 points]: 
+Which of the following statements about the MapReduce system are true: 
+(Circle T or F for each statement.) 
+T 
+F
+A MapReduce job will complete even if one of the worker nodes fails. 
+Worker tasks are restarted at other nodes when a failure occurs. 
+T 
+F
+A MapReduce job will complete even if the master node fails. 
+There is only a single master node, so if it fails the entire MapReduce job must be restarted. 
+T 
+F
+Map workers send their results directly to reduce workers. 
+Map workers write their results to their local disk. The reducers pull from the disks when needed. Due 
+to ambiguity about if this is “sending directly” or not, this question was excluded. 
+T 
+F 
+If there are M map tasks, using more than M map workers may improve MapReduce performance. 
+MapReduce will start multiple copies of the last few map or reduce tasks, which can avoid issues with 
+slow nodes. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 3 of 11 
+3. [6 points]: 
+Which of the following statements about the two-phase commit (2PC) protocol are true: 
+(Circle T or F for each statement.) 
+T
+F 
+In the “no information” case (i.e., when a subordinate asks the coordinator about the outcome of a 
+transaction that the coordinator has no information about), the coordinator running the presumed abort 
+version of 2PC returns the same response to a subordinate as it would in basic 2PC. 
+Both versions answer “ABORT.” 
+T 
+F
+The Presumed Commit protocol reduces the number of forced writes required by the coordinator com­
+pared to basic 2PC for transactions that successfully commit. 
+Presumed commit forces a COLLECTING record to disk (and on the root coordinator, a COMMIT 
+record), while the traditional protocol forces a COMMIT record. 
+T
+F 
+The Presumed Abort protocol reduces the number of forced writes required of the coordinator compared 
+to basic 2PC for transactions that abort. 
+With presumed abort the coordinator does not need to force write any entries in the abort case. 
+T
+F 
+In basic 2PC, a subordinate that votes to abort a transaction T receives no more messages pertaining to 
+T, assuming neither T’s coordinator nor any of T’s subordinate nodes fail. 
+The coordinator does not need to alert the aborted subordinate about the abort. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 4 of 11 
+II C-Store 
+Dana Bass is trying to understand the performance diﬀerence between row- and column- oriented databases. 
+Her computer’s disk can perform sequential I/O at 20 MB/sec, and takes 10 ms per seek; it has 10 MB of 
+memory. She is performing range queries on a table with 10 4-byte integer columns, and 100 million rows. 
+Data is not compressed in either system, and all columns are sorted in the same order. Assume each column 
+is laid out completely sequentially on disk, as is the row-oriented table. 
+4. [16 points]: Fill in the table below with your estimates of the minimal I/O time for each operation, 
+in a row-store and a column-store. Assume that all reads are on contiguous groups of rows, and that 
+queries output row-oriented tuples. 
+Solution: 
+The cost for scanning sequential rows in a row-store is a seek to the ﬁrst row, then a sequential scan of 
+the remaining rows. We assume that the data can be processed as it is scanned - one thread sequentially 
+loads tuples from disk while another applies any predicates or materialization in parallel. In this 
+scenario, having 10MB of RAM is the same as having 1GB or 1MB of RAM. 
+In a column-store, for each extra column one reads in parallel, the disk head must seek to a diﬀerent 
+ﬁle containing that column at a given oﬀset. Thus, the best strategy is to read in 
+10 
+MB of each 
+columns read 
+column in to memory (incurring one seek for each such read), materialize the row, process it in memory, 
+and move to the next sequential chunk of columns. In the special case where you only read one column, 
+treat the behavior of the datbase as you would in a row-store with one column. 
+No. Columns 
+Read 
+No. Rows 
+Read 
+Column-Oriented System 
+Row-Oriented System 
+1 
+10 Million 
+10Mrows∗4bytes∗1column 
+20MB/sec 
+= 2sec 
++ 10 ms seek 
+2.1 sec total 
+10Mrows∗4bytes∗10columns 
+20MB/sec 
+= 20sec 
++ 10 ms seek 
+20.1 sec total 
+10 
+10 Million 
+20 sec sequential read (400MB of data) 
+10MB RAM → 1 MB/column 
+read 400 MB in 1 MB chunks 
+400 seeks * 10 msec = 4 sec 
+24 sec total 
+20 sec, 10 ms seek 
+20.1 sec total 
+(same as above) 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 5 of 11 
+III BigTable 
+Consider an example table storing bank accounts in Google’s BigTable system: 
+Key 
+Value 
+“adam” 
+$300 
+“evan” 
+$600 
+“sam” 
+$9000 
+The bank programmer implements the deposit function as follows: 
+function deposit(account, amount): 
+currentBalance = bigtable.get(account) 
+currentBalance += amount 
+bigtable.put(account, currentBalance) 
+5. [4 points]: Given the table above, a user executes deposit(“sam”, $500). The program crashes 
+somewhere during execution. What are the possible states of the “sam” row in the table? Provide a 
+short explanation for your answer. 
+(Write your answer in the space below.) 
+The row could either have “sam” = $9000 or “sam” = $9500, depending on if the program crashed 
+before or after it wrote the result. 
+6. [6 points]: Given the table above, a user executes deposit(“sam”, $500). The program completes. 
+Immediately after the program completes, the power goes out in the BigTable data center, and all the 
+machines reboot. When BigTable recovers, what are the possible states of the “sam” row in the table? 
+Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+The row can only have the value $9500, since BigTable does not inform a client that a write has been 
+completed until it logs the update to disk on multiple physical machines. Thus, when BigTable recovers 
+it will ﬁnd the write in the log. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 6 of 11 
+Now consider the following pair of functions: 
+function transfer(sourceAccount, destinationAccount, amount): 
+function totalAssets(): 
+sourceBalance = bigtable.get(sourceAccount) 
+assets = 0 
+if sourceBalance < amount: 
+for account, balance in bigtable: 
+raise Exception("not enough money to transfer") 
+assets += balance 
+sourceBalance −= amount 
+return assets 
+destinationBalance = bigtable.get(destinationAccount) 
+destinationBalance += amount 
+bigtable.put(sourceAccount, sourceBalance) 
+bigtable.put(destinationAccount, destinationBalance) 
+7. [6 points]: Given the table above, a program executes transfer(“evan”, “adam”, 200). While that 
+function is executing, another program executes totalAssets(). What return values from totalAssets() 
+are possible? For the purposes of this question, assume there is only one version of each value, and that 
+the values in BigTable are stored and processed in the order given above (i.e., “adam”, “evan”, “sam”). 
+Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+$9,900 is possible if totalAssets either reads all the balances before or after the transfer modiﬁes any of 
+them. $9,700 is possible if totalAssets reads “adam” before the $200 is added, but reads “evan” after 
+$200 is deducted. 
+It might seem like $10,100 is possible, by reading “adam” after adding $200, and reading “evan” 
+before the subtract. However, this is not possible. The transfer function performs the subtract, then the 
+add. The scan in totalAssets reads the rows in order. Thus, if it sees the modiﬁed version of “adam” it 
+will see the modiﬁed version of “evan.” However, it would not be a good idea to write an application 
+that depends on this behavour, as it depends on the order of the keys and the operations in the code, 
+which could easily change. 
+8. [4 points]: If the data were stored in a traditional relational database system using strict two-phase 
+locking, and transfer() and totalAssets() were each implemented as single transactions, what would the 
+possible results of totalAssets() be? Provide a short explanation for your answer. 
+(Write your answer in the space below.) 
+$9,900 is the only possible solution because the DBMS will use concurrency control to execute the to­
+talAssets transaction either strictly before or after the transfer transaction. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 7 of 11 
+IV Distributed Query Execution 
+Suppose you have a database with two tables with the following schema: 
+T1 : (A int PRIMARY KEY, B int, C varchar) 
+T2 : (D int REFERENCES T1.A, E varchar) 
+And suppose you are running the following query: 
+SELECT T1.A,COUNT(*) 
+FROM T1,T2 
+AND T1.A = T2.D 
+AND T1.B > n 
+GROUP BY T1.A 
+Your system has the following conﬁguration: 
+Parameter 
+Description 
+Value 
+|T1|
+|T2|
+|M|
+||T1||
+|int|
+T 
+Size of table T1 
+Size of table T2 
+Size of memory of a single node 
+Number of records in T1 
+Size of integer, in bytes 
+Disk throughput, in bytes / sec 
+300 MB 
+600 MB 
+100 MB 
+10 million 
+4 
+20 MB/sec 
+N 
+Network transmit rate, in bytes / sec 
+10 MB/sec 
+f 
+Fraction of tuples selected by T1.B > n predicate 
+0.5 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 8 of 11 
+9. [9 points]: Suppose you run the query on a single node. Assuming there are no indices, and the 
+tables are not sorted, indicate what join algorithm (of the algorithms we have studied in class) would be 
+most eﬃcient, and estimate the time to process the query, ignoring disk seeks and CPU costs. Include a 
+brief justiﬁcation or calculation. 
+(Write your answers in the spaces below.) 
+Join algorithm: 
+Read all of A (300MB), applying the predicate and projecting to keep only T1.A. Build an in-memory 
+hash table with the results: 10 million tuples in T1 × 1 = 5 million output tuples × 4 bytes per tuple 
+2 
+= 20 MB of data. Sequentially scan T2 (600 MB), probing T2.D in the hash table. Emit T1.A for each 
+matching join tuple, and build a hash aggregate to count the number of times T1.A appears (5 million 
+output tuples × (4 bytes id + 4 bytes count) = 40 MB). Finally iterate over the aggregate and output the 
+results to the user. 
+Estimated time, in seconds: 
+Read T1 in 300MB = 15s. Read T2 in 600MB = 30s. 
+20MB/s 
+20MB/s 
+Total time: 45 seconds. 
+10. [10 points]: Now suppose you switch to a cluster of 5 machines. If the above query is the only 
+query running in the system, describe a partitioning for the tables and join algorithm that will provide 
+the best performance, and estimate the total processing time (again, ignoring disk seeks and CPU cost). 
+You may assume about the same number of T2.D values join with each T1.A value. Include a brief 
+justiﬁcation or calculation. You can assume the coordinator can receive an aggregate 50 MB/sec over 
+the network from the ﬁve workers transmitting simultaneously at 10 MB/sec. 
+(Write your answers in the spaces below.) 
+Partitioning strategy: 
+Hash tables on T1.A/T2.D. Each node will have approximately 60 MB of T1 and 120 MB of T2. 30 MB 
+of T1 will pass the predicate. 
+Join algorithm: 
+Same as above, but with smaller result set on each machine. Final aggregation sent to coordinator. 
+Since tables are properly partitioned, no networking is needed to process joins. 
+Estimated time, in seconds: 
+Each node has to read 180 MB from disk, which takes 9 seconds. Each node has 2 million T1 records 
+on it, which are ﬁltered to 1 million by the predicate (4 MB in-memory hash table for probing 4 byte 
+integers). The aggregation takes 8 MB in RAM, since each integer also needs a 4-byte counter. Once 
+the local aggregation is complete, the results are sent over the network to the coordinator in parallel 
+with the other nodes at 10 MB/sec, taking 0.8 seconds to send over the network. 
+Total time: 9.8 seconds. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 9 of 11 
+V Adaptive Query Processing 
+Jenny Join, after hearing the lecture about adaptive query processing, decides to add several types of adaptivity 
+to her database system. 
+First, Jenny decides to add simple plan-based adaptivity in the style of the Kabra and DeWitt paper mentioned 
+in the “Adaptive Query Processing Through the Looking Glass” paper and discussed in class. 
+Jenny runs the following query: 
+D
+σ
+Grace 
+Hash
+Sort-based 
+Aggregate
+C
+Grace 
+Hash
+A
+B
+1
+2
+3
+A.f1 = B.f1
+Grace 
+Hash
+A.f2 = C.f1
+A.f3 = D.f1
+11. [6 points]: To help Jenny understand the Kabra and DeWitt approach, describe one way in which 
+it might adapt to each of the following issues that arise during execution of the query shown above: 
+(Write your answer in the space below each issue.) 
+A. After running Join 3, the system observes that many fewer tuples will be input to the sort-based aggre­
+gate than predicted by the optimizer. 
+If suﬃcient memory has been allocated to the aggregate node, it might switch the aggregate to a hash-
+based aggregate (or in-memory sort). 
+B. After running Join 1, the system observes that many fewer tuples will be input to Join 2 than predicted 
+by the optimizer. 
+If suﬃcient memory has been allocated to the sort-merge join (Join 2), it might switch the join to an 
+in-memory hash join. Switching Join 2 and Join 3 is likely not a good idea as the cardinality of the 
+input to Join 2 has gone down, not up, so it is unlikely that Join 2 will now be more expensive than Join 
+3. 
+C. After running Join 1, the optimizer predicts that many more tuples will be output by Join 2 than pre­
+dicted before Join 1 ran (you may assume other optimizer estimates do not change signiﬁcantly). 
+If the cost of Join 2 is now predicted to be greater than Join 3, the system might switch Join 2 and Join 
+3. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 10 of 11 
+Now Jenny decides to add even more adaptivity to her system by allowing it to adapt between using secondary 
+(unclustered) indices and sequential scans during query processing. 
+Her query optimizer uses the following simple approximate cost model to estimate the time to perform a 
+range scan of T tuples from a table A containing |A| disk pages, where the disk can read m pages per second 
+and takes s seconds per seek. Assume that a disk page (either from the index or heap ﬁle) holds t tuples and 
+that the scan is over a contiguous range of the key attribute of the index. 
+For sequential scans, each range scan requires one seek to the beginning of the heap ﬁle plus a scan of the 
+entire ﬁle: 
+Cseqscan = s + |
+m
+A|
+For a secondary (unclustered) B+Tree, each range scan involves reading t×
+T
+m leaf index pages (assuming the 
+top levels of the index are cached) plus one seek and one page read from the heap ﬁle per tuple (assuming no 
+heap ﬁle pages are cached). 
+Csecondary−btreescan = t×
+T
+m + T × (s + 1 )
+m
+Jenny ﬁnds that, when there are correlations between the key of an secondary B+Tree and the key of a 
+clustered B+Tree (or the sort order of a table), the performance of the secondary B+Tree is sometimes much 
+better than the cost formula given above. 
+12. [6 points]: Explain why correlations between secondary and clustered index keys might overesti­
+mate the cost of the Csecondary−btreescan model given above. 
+(Write your answer in the space below.) 
+If there is a correlation between the secondary and clustered index, then consecutive tuples in the leaf 
+pages of the secondary index may be consecutive (or nearly consecutive) in the clustered index. This 
+will means that in reality there won’t be seeks or page reads for every tuple, as in the model. 
+13. [6 points]: Using the parameters given above, give a better approximation of Csecondary−btreescan in 
+the presence of correlations. 
+(Write your answer in the space below.) 
+If there is a perfect correlation, and assuming the cost model above for scanning the secondary index 
+leaf pages is correct, then the cost will be approximately t×
+T
+m + T
+t × (s + m
+1 ). We didvide T by t because 
+there are t tuples per page, and we only have to seek and read additional pages from the clustered index 
+every t tuples. 
+Name: 
+6.830 Fall 2008, Quiz 2 
+Page 11 of 11 
+Inspired by the idea of adaptive query processing, Jenny wants to devise a technique to exploit her observation 
+about correlations without having to maintain correlation statistics between the clustered attribute and all 
+attributes over which there is an secondary index. 
+14. [12 points]: Suggest an adaptive query processing technique that changes the plan while it is 
+running to switch between a sequential scan and a (possibly correlated) secondary index, depending 
+on which is better. Your solution should not require precomputing any additional statistics. Be sure to 
+indicate how your approach avoids producing duplicate results when it switches plans. 
+(Write your answer in the space below.) 
+Start using secondary indices, assuming correlations are present. 
+If the number of seeks performed while scanning some small fraction of the range (e.g., the ﬁrst 1%) is 
+close to what the original secondary model predicts, switch to sequential scan if the overall cost will be 
+lower. 
+Avoid duplicates by keeping a list of secondary index key values that the system has already scanned, 
+and ﬁltering out tuples in that list. Since the scan is done in order of the secondary index key, this list 
+be eﬃciently represented as a range of keys (e.g., a (lower bound, upper bound) pair). 
+End of Quiz II 
+Name: 
+MIT OpenCourseWare 
+6.830 / 6.814 Database Systems 
+Fall 2010 

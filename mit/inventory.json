@@ -1,0 +1,502 @@
+{
+ "004": {
+  "by kind": {
+   "source / other": [
+    2,
+    22
+   ],
+   "reading / other": [
+    215,
+    285017
+   ],
+   "lecture notes / slides": [
+    2,
+    1253
+   ],
+   "assignment / lab / project": [
+    6,
+    6185
+   ]
+  },
+  "pdf pages": 1123,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "adbde33502e9159816b1bd73893f95fa_interrupts_answers.pdf.md",
+    8,
+    47
+   ],
+   [
+    "778bc70f7cb2efe51582d90a1228472c_sequential_answers.pdf.md",
+    7,
+    81
+   ],
+   [
+    "f2146024a9ac6773c8a6a8d884aef113_cmos_answers.pdf.md",
+    8,
+    47
+   ],
+   [
+    "a90106bf60ae4647445e2176f1d93dc1_beta_answers.pdf.md",
+    9,
+    50
+   ],
+   [
+    "67e3d8a2266d56cf9ca5c2a496aa353b_vm_answers.pdf.md",
+    9,
+    107
+   ],
+   [
+    "fab2a7e9e7c19e93ea73d7c7241ade7f_combinational_answers.pdf.md",
+    11,
+    56
+   ],
+   [
+    "1ade70d4498dfcae44dbdf94d3bdc97c_pipelinedbeta_answers.pdf.md",
+    9,
+    215
+   ],
+   [
+    "2ad8dd9c7ad17f3801fcba36bf2bd57b_information_answers.pdf.md",
+    13,
+    62
+   ],
+   [
+    "b71446c5273c385dfcc4e50f00a26b6a_caches_answers.pdf.md",
+    12,
+    158
+   ],
+   [
+    "c675efdba53dc4ec1d1446b3d44fda1e_procedures_answers.pdf.md",
+    7,
+    206
+   ],
+   [
+    "db49e401bf3dff26f96252c672480569_pipelined_answers.pdf.md",
+    9,
+    244
+   ],
+   [
+    "560b3f7afaf7aab61c31d3763c4b6670_fsm_answers.pdf.md",
+    8,
+    139
+   ],
+   [
+    "9476106a935f9b65e095c3972990f946_digital_answers.pdf.md",
+    9,
+    29
+   ],
+   [
+    "10233e70dc351cba464fdc52a3e1a9d1_os_answers.pdf.md",
+    8,
+    61
+   ]
+  ]
+ },
+ "006": {
+  "by kind": {
+   "source / other": [
+    36,
+    8600
+   ],
+   "solutions": [
+    29,
+    102067
+   ],
+   "reading / other": [
+    70,
+    400066
+   ],
+   "lecture notes / slides": [
+    21,
+    28612
+   ],
+   "assignment / lab / project": [
+    14,
+    67077
+   ],
+   "exam": [
+    1,
+    2239
+   ]
+  },
+  "pdf pages": 1274,
+  "thin (likely scanned or diagram-only)": []
+ },
+ "033": {
+  "by kind": {
+   "source / other": [
+    2,
+    22
+   ],
+   "reading / other": [
+    8,
+    15760
+   ],
+   "video transcript": [
+    13,
+    125541
+   ],
+   "lecture notes / slides": [
+    26,
+    29419
+   ],
+   "assignment / lab / project": [
+    15,
+    35200
+   ],
+   "recitation / tutorial": [
+    1,
+    316
+   ]
+  },
+  "pdf pages": 1013,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "5d2ed67c1aa3722ee19b338c75d9b490_MIT6_033S18lec23.pdf.md",
+    39,
+    1241
+   ],
+   [
+    "aff13f0f0cef504f9e6af139d166d0b1_MIT6_033S18lec1.pdf.md",
+    23,
+    672
+   ],
+   [
+    "cba270cd1bf2b3b23e4ab00971bc9ad2_MIT6_033S18lec18.pdf.md",
+    26,
+    932
+   ],
+   [
+    "cb323c9bfd706cc4af756a5e33b7ca8c_MIT6_033S18lec13.pdf.md",
+    18,
+    602
+   ],
+   [
+    "8eb16d3628bbd77ee7e8471b9871ec09_MIT6_033S18lec14.pdf.md",
+    15,
+    463
+   ],
+   [
+    "953fdb7104378ebb0b69e49f591282f9_MIT6_033S18lec2.pdf.md",
+    14,
+    523
+   ],
+   [
+    "d2e877f5f48f5bd23165bb00019aae3c_MIT6_033S18lec20.pdf.md",
+    20,
+    582
+   ],
+   [
+    "9e5a07cbc72a01efb233c667d45854d4_MIT6_033S18lec8.pdf.md",
+    16,
+    514
+   ],
+   [
+    "d836f7cd4d239062344e1ec1e99f03c8_MIT6_033S18lec25.pdf.md",
+    29,
+    1125
+   ]
+  ]
+ },
+ "042j": {
+  "by kind": {
+   "source / other": [
+    2,
+    22
+   ],
+   "reading / other": [
+    39,
+    718316
+   ]
+  },
+  "pdf pages": 2319,
+  "thin (likely scanned or diagram-only)": []
+ },
+ "046j": {
+  "by kind": {
+   "source / other": [
+    2,
+    22
+   ],
+   "reading / other": [
+    4,
+    26189
+   ],
+   "exam": [
+    3,
+    6092
+   ],
+   "video transcript": [
+    38,
+    296573
+   ],
+   "lecture notes / slides": [
+    45,
+    44063
+   ],
+   "recitation / tutorial": [
+    11,
+    16259
+   ],
+   "assignment / lab / project": [
+    10,
+    8498
+   ],
+   "solutions": [
+    13,
+    37537
+   ]
+  },
+  "pdf pages": 1573,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "0013aa51920e6d02da1e3630bdc678b3_MIT6_046JS15_writtenlec15.pdf.md",
+    11,
+    61
+   ],
+   [
+    "c4f64b6049a576654cc89f8449b8b6ea_MIT6_046JS15_writtenlec5.pdf.md",
+    9,
+    55
+   ],
+   [
+    "38928e89ef4cd6b93b6b7989d53f8e91_MIT6_046JS15_writtenlec8.pdf.md",
+    9,
+    55
+   ],
+   [
+    "2d39b27fc7d7908c7cf7ee7eb35b0095_MIT6_046JS15_writtenlec16.pdf.md",
+    10,
+    59
+   ],
+   [
+    "d0ff6b530ccaca2642a99d93c9c3e1f2_MIT6_046JS15_writtenlec7.pdf.md",
+    11,
+    61
+   ],
+   [
+    "037c612514d1aa23393ccf55aa52252f_MIT6_046JS15_writtenlec21.pdf.md",
+    7,
+    49
+   ],
+   [
+    "a10b0c190edb4ebc21e732a62c4f3767_MIT6_046JS15_writtenlec4.pdf.md",
+    7,
+    49
+   ],
+   [
+    "6889d9a50117051ef21dc4c975567dfe_MIT6_046JS15_writtenlec22.pdf.md",
+    10,
+    58
+   ],
+   [
+    "0db7aa0b49bad5f4e2f18bf1ce0272f6_MIT6_046JS15_writtenlec9.pdf.md",
+    9,
+    55
+   ],
+   [
+    "da0bca8839760018d580ccab98f3e3e1_MIT6_046JS15_writtenlec3.pdf.md",
+    8,
+    52
+   ],
+   [
+    "67e57b7bb3f1c85b3271937e3d355030_MIT6_046JS15_writtenlec12.pdf.md",
+    10,
+    58
+   ],
+   [
+    "7d59cd5e4d6cb323739deff687ed1bff_MIT6_046JS15_writtenlec6.pdf.md",
+    11,
+    61
+   ],
+   [
+    "9559456215ef4bc97f4ead631bc29212_MIT6_046JS15_writtenlec17.pdf.md",
+    12,
+    64
+   ],
+   [
+    "fda670b38d2997bdbeb9903fc4242a3d_MIT6_046JS15_writtenlec11.pdf.md",
+    9,
+    55
+   ],
+   [
+    "f1fa7da7085e506b092df7571a78bd0f_MIT6_046JS15_writtenlec10.pdf.md",
+    11,
+    61
+   ],
+   [
+    "739d86c1a582e6b5c7c61707195d32fc_MIT6_046JS15_writtenlec23.pdf.md",
+    11,
+    61
+   ],
+   [
+    "5c6cf10a900ea288d97dce247a9a5a9d_MIT6_046JS15_writtenlec2.pdf.md",
+    11,
+    61
+   ],
+   [
+    "009c51db8900141fb181971f2bb826f3_MIT6_046JS15_writtenlec1.pdf.md",
+    10,
+    58
+   ],
+   [
+    "82e937ff849d238147402c214d79d046_MIT6_046JS15_writtenlec24.pdf.md",
+    10,
+    58
+   ],
+   [
+    "aed959d42cce7eecb98670bd7d0dd9c5_MIT6_046JS15_writtenlec18.pdf.md",
+    8,
+    52
+   ]
+  ]
+ },
+ "172": {
+  "by kind": {
+   "source / other": [
+    420,
+    166334
+   ],
+   "exam": [
+    12,
+    11873
+   ],
+   "solutions": [
+    12,
+    13531
+   ],
+   "lecture notes / slides": [
+    27,
+    105260
+   ],
+   "recitation / tutorial": [
+    7,
+    1885
+   ],
+   "reading / other": [
+    26,
+    272770
+   ],
+   "assignment / lab / project": [
+    15,
+    54896
+   ]
+  },
+  "pdf pages": 2514,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "4dd5830c2bb4e4da2a51c5baae8accb8_MIT6_172F18_lec23.pdf.md",
+    10,
+    396
+   ]
+  ]
+ },
+ "828": {
+  "by kind": {
+   "source / other": [
+    9,
+    2187
+   ],
+   "reading / other": [
+    14,
+    94335
+   ],
+   "solutions": [
+    21,
+    47855
+   ],
+   "lecture notes / slides": [
+    18,
+    20049
+   ],
+   "assignment / lab / project": [
+    20,
+    37239
+   ]
+  },
+  "pdf pages": 729,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "f68fc8018653a15b7921c9076a314ef6_MIT6_828F12_inode.pdf.md",
+    2,
+    55
+   ],
+   [
+    "680f5311fa8f42f0ca8eb6d6d9ca7853_MIT6_828F12_q04_2_sol.pdf.md",
+    18,
+    78
+   ]
+  ]
+ },
+ "830": {
+  "by kind": {
+   "source / other": [
+    2,
+    22
+   ],
+   "assignment / lab / project": [
+    9,
+    27099
+   ],
+   "reading / other": [
+    3,
+    3494
+   ],
+   "exam": [
+    2,
+    3898
+   ],
+   "lecture notes / slides": [
+    22,
+    26291
+   ],
+   "solutions": [
+    2,
+    6564
+   ]
+  },
+  "pdf pages": 316,
+  "thin (likely scanned or diagram-only)": [
+   [
+    "da9ed2580ecd2ebd249f225c2862f4a6_MIT6_830F10_overview.pdf.md",
+    12,
+    450
+   ],
+   [
+    "00a5c16425d3b905dfcd2993ffd6ab50_MIT6_830F10_lec18.pdf.md",
+    40,
+    1535
+   ]
+  ]
+ },
+ "858": {
+  "by kind": {
+   "source / other": [
+    179,
+    82319
+   ],
+   "assignment / lab / project": [
+    12,
+    26697
+   ],
+   "reading / other": [
+    37,
+    32059
+   ],
+   "video transcript": [
+    22,
+    290254
+   ],
+   "lecture notes / slides": [
+    17,
+    53816
+   ],
+   "solutions": [
+    12,
+    28640
+   ]
+  },
+  "pdf pages": 1322,
+  "thin (likely scanned or diagram-only)": []
+ }
+}

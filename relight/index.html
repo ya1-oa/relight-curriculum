@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Relight field book</title>
+<meta name="claude:search" content="A 35-case field book, with a complete C++ edition and seventeen Windows Terminal cases that build a whole terminal game, for building an ASCII 3D renderer and game engine from scratch on a phone. Drag a lamp to relight a scene drawn only in letters, study each lesson with worked maths and book pages, write JavaScript that is checked in the page, run your engine in a workshop that exports to a terminal or website, walk round a 3D person made of letters, and practise technical interview questions. Dark look with a typewriter page. Also: graphics course, code lab.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Courier+Prime:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#010507;--panel:#07130f;--line:#1c3d31;--ink:#e2efe9;--dim:#93b3a6;--green:#39ffa0;--amber:#ffb224;--pink:#ff6ba6;--paper:#ece5d3;--type:#231f19;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--pen:"Courier Prime","Courier New",monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,6vw,72px) max(5vw,16px)}.in{max-width:1040px;margin:auto}.in>p,.in>ul,.in>ol{max-width:68ch}
+h1{font:600 clamp(32px,6vw,50px)/1.06 "IBM Plex Sans",sans-serif;margin:0 0 10px}
+h2{font:600 clamp(25px,4vw,36px)/1.12 "IBM Plex Sans",sans-serif;margin:0 0 12px;text-wrap:balance}
+h3{font:600 19px/1.3 "IBM Plex Sans",sans-serif;margin:32px 0 6px}
+p{margin:0 0 14px}a{color:var(--green)}code{font:.92em var(--mono);overflow-wrap:anywhere}
+small,.src{font-size:14px;color:var(--dim)}pre,.scroll{overflow-x:auto}
+pre{font:14px/1.6 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}
+button,.file{font:500 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 15px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--amber);border-color:var(--amber);color:#1b1200;font-weight:600}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+textarea,input[type=text],select{font:16px/1.5 var(--pen);width:100%;padding:10px;border-radius:4px;border:1px solid #b9ad92;background:#f7f2e4;color:var(--type)}
+label{display:block;font-weight:500;margin:16px 0 5px}
+canvas{display:block;max-width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style id="shell">
+/* Quiet console: the breach lab's structure (HUD, dock, flat panels), without glow or scanlines.
+   Green marks state, cyan marks code and links, amber marks what's due. Reading text is a book face. */
+:root{--bg:#02070a;--panel:#061218;--panel2:#09161c;--line:rgba(57,255,160,.15);--line2:rgba(57,255,160,.32);--ink:#dce9e3;--dim:#8aa69c;--mute:#55706a;
+  --green:#39ffa0;--cyan:#2fe6ff;--amber:#ffb224;--pink:#ff6b8f;--disp:"Chakra Petch","JetBrains Mono",sans-serif;--read:"Source Serif 4",Georgia,serif;--ui:"IBM Plex Sans",system-ui,sans-serif}
+body{font:17px/1.62 var(--read);padding:52px 0 76px;background:var(--bg)}
+.in>p,.in>ul,.in>ol,.body>p,.body>ul,.body>ol{max-width:68ch}
+h1,h2{font-family:var(--disp);font-weight:600;letter-spacing:.01em}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:clamp(24px,3.6vw,32px)}
+h3{font:600 18px/1.35 var(--ui);margin:34px 0 8px;color:#f1f7f4}
+a{color:var(--cyan)}code{color:#9eeefa}
+button,.file,label,small,.src,nav,table,.row{font-family:var(--ui)}
+button,.file{border-radius:2px;background:var(--panel2);border-color:var(--line)}
+button:hover{border-color:var(--line2)}
+button.go{background:var(--green);border-color:var(--green);color:#022014}
+pre{border-radius:2px;background:#040d11;border-color:var(--line)}
+.band{padding:clamp(24px,4vw,48px) max(4vw,14px)}
+.band{background:none!important}
+.band.paperlike>.in{background:var(--paper)!important;color:var(--type);border-color:#b9ad92!important}
+.band.paperlike>.in h2,.band.paperlike>.in h3{color:var(--type)}
+.band.paperlike>.in code{color:#0b5d6b}
+#steps{margin:0;padding:0!important;max-width:760px!important}
+.band>.in{background:var(--panel);border:1px solid var(--line);padding:clamp(18px,3vw,36px);max-width:1100px}
+header.band>.in{background:none;border:0;padding:0}
+blockquote{border-left:2px solid var(--line2);margin:16px 0;padding:2px 0 2px 16px;color:var(--dim)}
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:14px;height:48px;padding:0 max(4vw,14px);background:rgba(2,7,10,.94);border-bottom:1px solid var(--line)}
+#hud .brand{font:600 15px var(--disp);letter-spacing:.12em;color:var(--green);text-decoration:none;display:flex;align-items:baseline;gap:8px}
+#hud .brand small{font:12px var(--ui);letter-spacing:0;color:var(--mute)}
+#where{font:12px var(--mono);color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hudR{margin-left:auto;display:flex;gap:8px}
+#dock{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:20;display:flex;gap:2px;padding:4px;background:rgba(6,18,24,.97);border:1px solid var(--line);border-radius:3px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;top:auto}
+#dock::-webkit-scrollbar{display:none}
+#dock a{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:5px 12px;text-decoration:none;color:var(--dim);font:600 12.5px var(--disp);letter-spacing:.06em;border-radius:2px}
+#dock a small{font:10.5px var(--ui);letter-spacing:0;color:var(--mute);font-weight:400}
+#dock a[aria-current]{background:var(--green);color:#022014;text-decoration:none}
+#dock a[aria-current] small{color:#0a4a30}
+#dock a:hover:not([aria-current]){color:var(--green)}
+html{scroll-padding-top:64px}
+.part{margin:30px 0 6px;font:600 13px var(--disp);letter-spacing:.12em;color:var(--green);text-transform:uppercase}
+.part+p{color:var(--dim);font-size:16px}
+#steps{padding-left:0;list-style:none;counter-reset:none}
+#hout{width:100%;background:#000;border:1px solid var(--line);aspect-ratio:16/9;margin:14px 0 6px}
+.hstat{font:12.5px/1.6 var(--mono);color:var(--dim);background:none;border:0;padding:0;margin:4px 0 0;white-space:pre-wrap}
+#layers{list-style:none;padding:0;margin:8px 0;max-width:780px}
+#layers li{display:grid;grid-template-columns:5.4em 1fr;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
+#layers .st{font:600 11px/1.9 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);grid-row:span 3}
+#layers li.done .st{color:var(--green)}#layers li.next .st{color:var(--amber)}
+#layers b{font:600 16px var(--ui)}#layers .see{font-size:15px;color:var(--dim)}#layers .cs{font:12.5px var(--mono);color:var(--mute)}
+#layers .cs a{color:var(--cyan)}
+#refdemo{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}#refdemo summary{cursor:pointer;font:500 15px var(--ui);color:var(--dim);min-height:44px;display:flex;align-items:center}
+#cx .ptabs{position:sticky;top:48px;z-index:6;display:flex;gap:2px;align-items:center;padding:6px max(4vw,14px);background:rgba(2,7,10,.96);border-bottom:1px solid var(--line)}
+#cx .ptabs .pid{font:600 12px var(--disp);letter-spacing:.12em;color:var(--green);margin-right:auto}
+#cx .ptabs button{min-height:36px;padding:0 12px;font:600 12.5px var(--disp);letter-spacing:.05em;background:none;border-color:transparent;color:var(--dim)}
+#cx .ptabs button:hover{color:var(--green);border-color:var(--line)}
+@media (min-width:1100px){
+ #cx.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;height:calc(100vh - 48px);overflow:hidden}
+ #cx.split>.ptabs{grid-column:1/-1;position:static}
+ #cx.split>section.cs:first-of-type{overflow:auto;height:calc(100vh - 48px - 49px);padding-right:8px}
+ #cx.split>.pane{overflow:auto;height:calc(100vh - 48px - 49px);border-left:1px solid var(--line);background:#03090c;padding-bottom:80px}
+ #cx.split>.pane>.band{padding:18px 20px}
+ #cx.split>.pane>.band:not(.paperlike)>.in{background:none;border:0;padding:0}
+ #cx.split>.pane>.band.paperlike>.in{padding:20px}
+ #cx.split>section.cs:first-of-type{padding-bottom:90px}
+ body:has(#cx.split:not([hidden])){overflow:hidden}
+}
+@media (min-width:1100px){
+ #respage.rsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+ #respage.rsplit>.rhead{grid-column:1/-1}
+ #respage.rsplit>.rles,#respage.rsplit>.rwork{position:sticky;top:60px;max-height:calc(100vh - 150px);overflow:auto;padding-right:10px}
+ #respage.rsplit>.rwork{border-left:1px solid var(--line);padding-left:22px}
+ #resv>.in{max-width:1400px}
+}
+#hudR .chip{display:grid;grid-template-columns:auto 90px;gap:0 10px;align-items:center;text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:2px;background:var(--panel)}
+#hudR .chip b{font:600 12px var(--disp);letter-spacing:.06em;color:var(--ink)}#hudR .chip small{grid-column:1/-1;font:11px var(--mono);color:var(--mute)}
+.xpbar{display:block;height:4px;background:rgba(57,255,160,.12);position:relative;overflow:hidden}.xpbar i{position:absolute;inset:0 auto 0 0;background:var(--green)}.xpbar.wide{max-width:420px;height:6px;margin:6px 0}
+#toasts{position:fixed;top:56px;right:12px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--green);padding:7px 12px;font:13px var(--ui);max-width:300px}.toast b{color:var(--green)}.toast.rank{border-left-color:var(--amber)}.toast.rank b{color:var(--amber)}.toast.bad{border-left-color:var(--pink)}
+.k{font:600 11.5px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 4px}
+.tlist{list-style:none;padding:0;margin:14px 0;max-width:820px}.tlist li{display:grid;grid-template-columns:7em 1fr auto;gap:2px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.tlist .k{margin:0}.tlist .t{font:500 15.5px var(--ui)}.tlist .s{grid-column:2;font:12.5px var(--mono);color:var(--dim)}.tlist button{grid-row:1/3;grid-column:3}
+.drillhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.clock{font:600 18px var(--mono);color:var(--green)}.clock.over{color:var(--amber)}
+.contract{background:#040d11;border:1px solid var(--line);padding:12px 14px;margin:10px 0;font-size:15.5px}
+textarea.ed,#rxbox textarea{font:14px/1.55 var(--mono)!important;background:#040d11!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.card{border:1px solid var(--line2);background:#040d11;padding:18px 20px;margin:14px 0;max-width:760px}.card .front,.front{font:500 20px/1.45 var(--read);color:#f1f7f4;margin:6px 0 12px}
+.chips button{min-height:36px;padding:0 11px;font-size:13.5px}
+#mockbox textarea{font:16px/1.55 var(--read)!important;background:#040d11!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.cal{display:grid;grid-template-columns:repeat(12,14px);grid-template-rows:repeat(7,14px);grid-auto-flow:column;gap:3px;margin:8px 0}.cal i{background:rgba(57,255,160,.07);border-radius:1px}.cal i.h1{background:rgba(57,255,160,.4)}.cal i.h2{background:var(--green)}
+.rank{font:600 26px var(--disp)!important;color:var(--green)!important;margin:0!important}
+.tb th{text-align:left;font-weight:500;padding:6px 16px 6px 0;color:var(--dim)}.tb td{font-family:var(--mono);font-size:14px}
+@media (max-width:620px){#hudR .chip{grid-template-columns:auto}#hudR .chip .xpbar{display:none}#where{display:none}.tlist li{grid-template-columns:5.5em 1fr}.tlist button{grid-column:1/-1;grid-row:auto;justify-self:start}}
+.reading{border-top:1px solid var(--line);padding:4px 0}.reading summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 0}
+.reading summary .k{margin:0;min-width:8.5em}.reading summary b{font:600 16px var(--ui)}
+.realcode{font:12.5px/1.55 var(--mono);max-height:520px;overflow:auto;color:#cfe3da;white-space:pre}
+.reading h4{font:600 14px var(--ui);margin:16px 0 4px;color:var(--dim)}.reading ul,.reading ol{max-width:70ch}
+.warn{border-left:3px solid var(--amber);padding:4px 0 4px 12px;color:var(--amber)}
+.rlinks ul{padding-left:18px}
+#steps li.parthead{display:block;border-top:0;padding:18px 0 0}
+#steps li{display:grid;grid-template-columns:2.4em 1fr;gap:0 10px;padding:9px 0;border-top:1px solid var(--line)}
+#steps li .n{font:13px/1.9 var(--mono);color:var(--mute);grid-row:span 3}
+#steps li a{font:600 16px var(--ui);text-decoration:none;color:var(--ink)}#steps li a:hover{color:var(--cyan)}
+#steps li .won{font:12px var(--mono);color:var(--green);margin-left:8px}
+#steps li .src{font-family:var(--read);font-size:15px}
+.q{font:italic 18px/1.5 var(--read)!important;color:var(--amber)!important}
+@media (max-width:620px){body{font-size:16.5px;padding-bottom:84px}#dock a{padding:5px 9px}#hud .brand small{display:none}}
+</style>
+</head><body>
+
+<style>
+#top{padding-top:22px;padding-bottom:26px}#stage{width:100%;touch-action:none;cursor:crosshair;background:#000;border-radius:4px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:2px;padding:0 max(5vw,16px)}
+[hidden]{display:none!important}nav a[aria-current]{color:var(--amber);text-decoration:underline;text-underline-offset:6px}nav a{flex:none;color:var(--ink);text-decoration:none;padding:12px 14px 12px 0;font-size:15px;min-height:44px}
+#meter{font:14px/1.5 var(--mono);color:var(--amber);min-height:3em;margin:8px 0}
+</style>
+<div id="hud"><a href="#home" class="brand">RELIGHT<small>field book</small></a><span id="where" class="mono"></span><span id="hudR"></span></div>
+<nav id="dock" aria-label="Sections"><a href="#home">HOME<small>your frame</small></a><a href="#cases">COURSE<small>contents</small></a><a href="#workshop">WORKSHOP<small>build</small></a><a href="#reflex">REFLEX<small>from memory</small></a><a href="#drills">DRILLS<small>cards</small></a><a href="#mock">MOCK<small>interview</small></a><a href="#progress">PROGRESS<small>rank · backup</small></a></nav>
+<section class="band" id="home"><div class="in">
+<p class="part">Home · your frame</p>
+<h1>TRIPLE BLACK, drawn by your engine</h1>
+<p>This frame runs your own <code>frame(s)</code> from the workshop, with the functions from every case you have solved. At first it runs the workshop’s short starter file; replace it, and everything on this screen is your own code. Each layer below is one part of the TRIPLE BLACK home page, and the case that teaches it.</p>
+<canvas id="hout" role="img" aria-label="Your home page, drawn in letters by your own code"></canvas>
+<div class="row"><button class="go" id="hrun">Run my frame</button><a href="#workshop" class="file" id="hedit">Edit in the workshop</a></div>
+<pre id="hstat" class="hstat" aria-live="polite"></pre>
+<h3>The home page, layer by layer</h3>
+<p class="src" id="hcount"></p>
+<ol id="layers"></ol>
+<details id="refdemo"><summary>Reference: what the finished lighting can look like</summary><p class="src">This is my implementation, kept for comparison. Build yours first.</p></details>
+</div></section>
+<header class="band" id="top"><div class="in">
+<h1>Relight field book</h1>
+<p>This scene is a few shapes and one point light. Drag the light. The shapes are found once and stored; only the lighting is recomputed when the light moves.</p>
+<canvas id="stage" role="img" aria-label="Scene drawn in characters: a ball, a column and a ring on a wet tiled floor, lit by a movable lamp"></canvas>
+<div id="meter" aria-live="off"></div>
+<div class="row" id="views"></div><div class="row" id="opts"></div>
+<p>Every mark is one of the 95 printable ASCII letters. Cases 1 to 9, plus 11, teach you to build this yourself. Cases 12 to 35 extend it to a TRIPLE BLACK station and a terminal game.</p><div class="row"><button class="go" onclick="location.hash='cases'">Open the cases</button><button onclick="location.hash='workshop'">Open the workshop</button><button onclick="location.hash='case-21'">How reflections work</button></div>
+<p class="src">The demo’s source is a reference implementation. Build your own version first, then compare.</p>
+</div></header>
+
+<style>
+#methods{background:#0a1a15}.meth{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px;margin:22px 0}
+.meth h3{margin-top:0}.meth p{margin:0;font-size:15px}.flow{font:15px/1.7 var(--mono);color:var(--amber)}
+</style>
+<section class="band" id="methods"><div class="in">
+<h2>Every method asks the same question</h2>
+<p>What surface does this cell see? Ray casting is one way to answer. There are others, and they can all write their answer into the same storage: depth, normal and colour for each cell. That storage is called a <b>G-buffer</b>. Lighting reads it without caring who filled it.</p>
+<div class="meth">
+<div><h3>Ray casting</h3><p>Solve an equation for where a ray meets a box or ball. Exact. This is what your site uses now.</p></div>
+<div><h3>Rasterising</h3><p>Go the other way. Project each triangle to the screen and fill the cells it covers. Best for models.</p></div>
+<div><h3>Sphere tracing</h3><p>Step along the ray by the distance to the nearest surface. Good for smooth, melted or carved shapes. The demo above uses it.</p></div>
+<div><h3>Path tracing</h3><p>Let light bounce at random and average many tries. Slowest, and the most real. Soft shadows and colour bleed come free.</p></div>
+</div>
+<p class="flow">any method → G-buffer → light → reflections → characters</p>
+<p class="src">Gregory, <i>Game Engine Architecture</i> 3rd ed., §11.3.4 describes the G-buffer and deferred rendering. He lists depth, normal and diffuse colour among the typical contents.</p>
+<h3>What your current engine does</h3>
+<p>I read <code>js/tb/engine3d.mjs</code>. It works, and these are the reasons it stops short:</p>
+<ul>
+<li><b>It can't relight.</b> <code>shade()</code> finds the surface and lights it in one go. Move a lamp and every ray is cast again.</li>
+<li><b>Light passes through walls.</b> The lamp loop checks angle and distance, never whether something is in the way. So no shadows.</li>
+<li><b>Phones lose the reflections.</b> The wet floor is skipped when the view is under 600 px wide.</li>
+<li><b>Most characters are chosen by brightness.</b> Object outlines get line characters, but shading ignores a glyph's shape, so detail blurs.</li>
+<li><b>Every ray tests every box.</b> More world means fewer frames, and the engine then makes its cells bigger.</li>
+</ul>
+</div></section>
+
+<style>
+#case .q{font-size:20px;line-height:1.45;color:var(--amber);max-width:40ch}
+.spaces{list-style:none;padding:0;margin:18px 0;display:grid;gap:2px}.spaces li{background:var(--panel);padding:10px 14px;display:grid;grid-template-columns:6.5em 1fr;gap:12px}.spaces .you{background:var(--amber);color:#1b1200}
+.mx{display:inline-grid;gap:2px 16px;padding:6px 12px;border:solid var(--ink);border-width:0 2px;border-radius:9px;text-align:center;font:15px/1.6 var(--mono);white-space:nowrap}
+.c1{grid-template-columns:auto}.c2{grid-template-columns:auto auto}.c3{grid-template-columns:auto auto auto}.eq{display:flex;align-items:center;gap:10px;padding:10px 0;font-family:var(--mono)}.eq>*{flex:none}
+#map{width:min(100%,440px);height:auto;display:block;background:#0a1a15;touch-action:none;cursor:crosshair;margin:10px 0}
+#mapout{font:15px/1.8 var(--mono);white-space:pre-wrap}
+blockquote{margin:16px 0;font:18px/1.5 var(--pen);color:var(--paper);max-width:52ch}
+</style>
+<section class="band" id="case"><div class="in">
+<h2>Case 1: Screen coordinates and aspect ratio</h2><div class="row"><button data-go="notes">Notes</button><button data-go="paper">Paper</button><button data-go="code">Code</button></div>
+<p>The first test object is a sphere. Drawn in a terminal, it usually comes out as a tall ellipse. Character cells are roughly twice as tall as they are wide, so one step down a row covers about twice the distance of one step along a column. The sphere is correct; the conversion from cell to screen coordinates is not. This case derives that conversion. The same function sits under every frame of TRIPLE BLACK: in <code>js/tb/engine3d.mjs</code>, each cell becomes a ray this way before anything is cast.</p>
+<p class="q">A cell only knows its column and row. Where is that on the screen, in units that have the same length across and down?</p>
+
+<h3>1.1 Coordinate systems</h3>
+<p>A coordinate system is an agreement about where zero is, which way is positive, and how long one unit is. An engine uses several, and most rendering bugs are two of them being mixed up.</p>
+<blockquote>“The confusion stems from having to work with multiple coordinate systems”<br><small>Eberly, <i>3D Game Engine Design</i> 2nd ed., p. 8</small></blockquote>
+<ul class="spaces">
+<li><b>Model</b><span>Measured from the object’s own centre</span></li>
+<li><b>World</b><span>Measured from one shared origin for the whole scene</span></li>
+<li><b>View</b><span>Measured from your eye: right, up, forward</span></li>
+<li><b>Normalised</b><span>The screen as a range from −1 to +1, with up positive</span></li>
+<li class="you"><b>Cell</b><span>Column and row, counted from the top left, with down positive. You start here.</span></li>
+</ul>
+
+<h3>1.2 The forward transform and its inverse</h3>
+<p>Eberly takes a normalised point (r, u) and finds its pixel (x, y) in a window W wide and H high. For the full screen:</p>
+<div class="scroll eq"><span>x = W(1 + r) / 2</span><span>&nbsp;</span><span>y = H(1 − u) / 2</span></div>
+<p>The minus sign is there because u counts up and y counts down. As one matrix:</p>
+<div class="scroll eq"><span class="mx c1"><i>x</i><i>y</i><i>1</i></span><span>=</span><span class="mx c3"><i>W/2</i><i>0</i><i>W/2</i><i>0</i><i>−H/2</i><i>H/2</i><i>0</i><i>0</i><i>1</i></span><span class="mx c1"><i>r</i><i>u</i><i>1</i></span></div>
+<p>Read a matrix by rows. Row one says: take W/2 of r, none of u, then add W/2. The first two columns <b>scale</b>. The last column <b>shifts</b>. The extra 1 in the point is what lets a multiplication do an addition.</p>
+<p class="src">Eberly §2.3.6, pp. 56–57, equations 2.71 and 2.73, simplified here to the full viewport with depth left out. Homogeneous points: §2.2.5, p. 40. Gregory §11.1.4.5 calls it “screen mapping”.</p>
+<p><b>Try it.</b> Drag the point and watch both addresses.</p>
+<svg id="map" viewBox="0 0 320 240" role="img" aria-label="A 640 by 480 window with a draggable point"><path d="M160 0V240M0 120H320" stroke="#2f6350"/><g fill="#93b3a6" font-size="11" font-family="monospace"><text x="6" y="15">x 0, y 0</text><text x="230" y="234">x 640, y 480</text><text x="166" y="15">u = +1</text><text x="166" y="234">u = −1</text><text x="4" y="114">r = −1</text><text x="272" y="114">r = +1</text></g><circle id="dot" r="9" fill="#ffb224"/></svg>
+<div id="mapout"></div>
+
+<h3>1.3 A worked example</h3>
+<p>A platform is 200 m long. A train of 10 equal carriages fills it. Where is the middle of carriage 3, counting from 0?</p>
+<p>Each carriage is 200 ÷ 10 = 20 m. Carriage 3 starts at 3 × 20 = 60 m. Its middle is half a carriage further: 70 m. Scale by 20, shift by 10:</p>
+<div class="scroll eq"><span class="mx c1"><i>70</i><i>1</i></span><span>=</span><span class="mx c2"><i>20</i><i>10</i><i>0</i><i>1</i></span><span class="mx c1"><i>3</i><i>1</i></span></div>
+<pre>function middleOfCarriage(k, count, length) {
+  const each = length / count;   // metres per carriage: the scale
+  return k * each + each / 2;    // scale, then shift
+}
+middleOfCarriage(3, 10, 200);    // 70</pre>
+<p>To go back from 70 m to carriage 3, undo the last step first: take away 10, then divide by 20. That is an <b>inverse</b>: opposite steps, in the opposite order.</p>
+</div></section>
+
+<style>
+#notes{background:#0a1a15}#notes details{border-bottom:1px solid var(--line);max-width:74ch}#notes summary{cursor:pointer;font:600 18px/1.35 "IBM Plex Sans",sans-serif;padding:14px 0;min-height:44px}#notes details[open]{padding-bottom:14px}
+#notes td,#notes th{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}#notes table{border-collapse:collapse;margin:12px 0;width:100%}#notes dt{font-weight:600;margin-top:12px}#notes dd{margin:0;max-width:68ch}#notes li{margin-bottom:6px}
+</style>
+<section class="band" id="notes"><div class="in">
+<h2>Study notes for case 1</h2>
+<p>Ten questions, explained in my words with the maths worked through. The buttons open the original pages from your own copies, so you can read the author beside the note.</p>
+<details open><summary>Which space am I in?</summary><p>Take one point on top of a lamp and follow its coordinates through each space. The lamp hangs at (3, 4, 10) in world space. The eye is at (3, 1.9, 4), looking along +z.</p>
+<ul><li><b>Model:</b> the bolt is 0.7 above the lamp’s centre, so (0, 0.7, 0).</li><li><b>World:</b> add the lamp’s position. (3, 4.7, 10).</li><li><b>View:</b> subtract the eye. 0 right, 2.8 up, 6 forward.</li><li><b>Normalised:</b> far things look smaller, so divide by the forward distance: 2.8 ÷ 6 = 0.467. If the view reaches 0.6 up at distance 1, that is 0.467 ÷ 0.6 = 0.78.</li><li><b>Window:</b> on a screen 24 rows high, (1 − 0.78) ÷ 2 × 24 = 2.7, so row 2.</li></ul>
+<p>The bolt never moved. Only the ruler changed.</p><p><b>Why it matters to you.</b> Lighting needs the lamp and the surface in the same space. Subtract a world position from a view position and you get a number that looks fine and means nothing.</p><p><b>Habit.</b> Put the space in the name: <code>lampWorld</code>, <code>hitView</code>. The bug then shows up when you read the line.</p><div class="row"><button data-p="8">Eberly p. 8</button><button data-p="9">Eberly p. 9</button><button data-s="5.3.9">Gregory §5.3.9</button></div></details>
+<details><summary>Why does a point carry an extra 1?</summary><p>A plain matrix can scale, turn and slant, but it always leaves zero at zero. It can’t move things. So we add one more number to the point, called w, and one more column to the matrix. The 1 picks up that column and adds it.</p><div class="scroll eq"><span class="mx c1"><i>8</i><i>3</i><i>1</i></span><span>=</span><span class="mx c3"><i>1</i><i>0</i><i>5</i><i>0</i><i>1</i><i>2</i><i>0</i><i>0</i><i>1</i></span><span class="mx c1"><i>3</i><i>1</i><i>1</i></span></div><p>That moved a point by (5, 2). Now set w to 0 and the last column is ignored:</p><div class="scroll eq"><span class="mx c1"><i>3</i><i>1</i><i>0</i></span><span>=</span><span class="mx c3"><i>1</i><i>0</i><i>5</i><i>0</i><i>1</i><i>2</i><i>0</i><i>0</i><i>1</i></span><span class="mx c1"><i>3</i><i>1</i><i>0</i></span></div><p>So <b>w = 1 means a place, and w = 0 means a direction</b>. “Two steps north” is the same wherever you stand.</p><p><b>Why it matters to you.</b> A surface normal is a direction. Move a wall across the room and its normal shouldn’t change.</p><p><b>The word for it.</b> Scaling, turning or slanting followed by a move is called an <b>affine</b> transformation. Straight lines stay straight and parallel lines stay parallel. Perspective is not affine: rails meet in the distance. It needs a w that is neither 0 nor 1, then a division.</p><div class="row"><button data-p="29">Eberly p. 29</button><button data-p="40">Eberly p. 40</button><button data-s="5.3.6">Gregory §5.3.6</button></div></details>
+<details><summary>How do I multiply a matrix by hand?</summary><p>One row at a time. Multiply each entry by the matching entry of the point, then add.</p><div class="scroll eq"><span class="mx c3"><i>2</i><i>0</i><i>5</i><i>0</i><i>3</i><i>1</i><i>0</i><i>0</i><i>1</i></span><span class="mx c1"><i>4</i><i>2</i><i>1</i></span><span>=</span><span class="mx c1"><i>13</i><i>7</i><i>1</i></span></div><ul><li>Row one: 2×4 + 0×2 + 5×1 = 13</li><li>Row two: 0×4 + 3×2 + 1×1 = 7</li><li>Row three: 0 + 0 + 1 = 1, so it is still a point</li></ul><p><b>Order matters.</b> Start with 4. Double it, then add 5: 13. Add 5, then double it: 18. Same two steps, different place.</p><p><b>Why bother with matrices?</b> Two matrices multiply into one that does both jobs. Ten steps collapse into a single matrix, worked out once and used on every point.</p><div class="row"><button data-s="5.3.1">Gregory §5.3.1</button></div></details>
+<details><summary>Why do my two books disagree?</summary><p>They don’t. They write the same thing in mirrored layouts.</p><ul><li><b>Eberly</b> stands points up as columns, on the right of the matrix. The shift sits in the last column. Read a chain from right to left.</li><li><b>Gregory</b> lays points down as rows, on the left. The shift sits in the last row. Read a chain from left to right.</li></ul><div class="scroll eq"><span class="mx c1"><i>x + 5</i><i>1</i></span><span>=</span><span class="mx c2"><i>1</i><i>5</i><i>0</i><i>1</i></span><span class="mx c1"><i>x</i><i>1</i></span></div><div class="scroll eq"><span class="mx c2"><i>x + 5</i><i>1</i></span><span>=</span><span class="mx c2"><i>x</i><i>1</i></span><span class="mx c2"><i>1</i><i>0</i><i>5</i><i>1</i></span></div><p>To convert, swap rows with columns. That is called the <b>transpose</b>.</p><p><b>The trap.</b> Copy a matrix from one book into code built on the other and your shift lands in the wrong place. This field book uses Eberly’s columns everywhere.</p><div class="row"><button data-p="140">Eberly p. 140</button><button data-s="5.3.2">Gregory §5.3.2</button><button data-s="5.3.5">Gregory §5.3.5</button></div></details>
+<details><summary>Where does the flip come from?</summary><p>Your maths counts up. Screens count down, because old tubes drew from the top line to the bottom. Turning one axis round makes a mirror image, and a mirror swaps left-handed with right-handed.</p><p>There’s a quick test. For a 2D matrix with entries a, b, c, d, the <b>determinant</b> is a×d − b×c. Its size says how much areas grow. A negative sign says the picture was mirrored.</p><div class="scroll eq"><span>(W/2) × (−H/2) − 0 × 0</span><span>=</span><span>−WH/4</span></div><p>Negative, so the window matrix mirrors, as it should. You have one flip. Two flips cancel, and that is how people end up with an upside-down world that “works” until they add a light.</p><p><b>In three dimensions</b> the same choice decides whether forward counts as positive or negative. Eberly tests it with a cross product: right = forward × up. You’ll need that in case 3.</p><div class="row"><button data-p="11">Eberly p. 11</button><button data-p="13">Eberly p. 13</button><button data-p="56">Eberly p. 56</button><button data-s="5.2.2">Gregory §5.2.2</button></div></details>
+<details><summary>How would I find the window matrix myself?</summary><p>You don’t need to remember it. Any scale and shift is fixed by two facts. Write x = s·r + t and say where the ends must go.</p><ul><li>Left edge: r = −1 must give 0, so −s + t = 0.</li><li>Right edge: r = +1 must give W, so s + t = W.</li></ul><p>Add the two: 2t = W. So t = W/2, and s is the same. For y, +1 must give 0 and −1 must give H. The same steps give s = −H/2 and t = H/2. There’s your minus sign.</p><p><b>Drawing in part of the screen.</b> Eberly’s full version takes the left and right limits as fractions p<sub>l</sub> and p<sub>r</sub>:</p><div class="scroll eq"><span>x = W/2 · [(p<sub>r</sub> + p<sub>l</sub>) + (p<sub>r</sub> − p<sub>l</sub>) r]</span></div><p>Left half of a 640-wide screen: limits 0 and 0.5. Then x = 320 × (0.5 + 0.5r). At r = −1 that is 0, and at r = +1 it is 320. Use it for split screen, a minimap or a mirror.</p><p><b>Keep the method.</b> Two known ends give you two equations. It works for any range to any range: volume, colour, time.</p><div class="row"><button data-p="56">Eberly p. 56</button><button data-p="57">Eberly p. 57</button></div></details>
+<details><summary>Is a pixel a dot or a box?</summary><p>This question causes more off-by-one bugs than any other. A 640-wide window runs from 0 to 640 as a length, but its columns are numbered 0 to 639. So r = +1 lands on 640, which isn’t a column. Eberly’s answer is to drop the fraction, then clamp to the last column.</p><p>His Exercise 2.10 asks what changes if you map to W − 1 instead. And his own worked example uses that version: 639/2, not 640/2. Here’s one corner of his triangle, worked both ways:</p><table><thead><tr><th>Version</th><th>x</th><th>y</th><th>Pixel</th></tr></thead><tbody><tr><td>640 and 480 (p. 57)</td><td>277.57</td><td>313.48</td><td>277, 313</td></tr><tr><td>639 and 479 (p. 60)</td><td>277.14</td><td>312.83</td><td>277, 312</td></tr></tbody></table><p>One row apart, from the same point. Neither is a misprint. The first treats pixels as boxes that fill the window. The second treats them as dots with the first and last on the edges.</p><p><b>Why it matters to you.</b> Mix the two and seams open between shapes that should touch. Pick one and write it down. Our contract has already picked: read it again and work out which.</p><div class="row"><button data-p="57">Eberly p. 57</button><button data-p="60">Eberly p. 60</button></div></details>
+<details><summary>What does undoing a matrix mean?</summary><p>The <b>inverse</b> of a matrix takes every result back to where it started. Put the two together and nothing happens, which is written as the <b>identity</b> matrix: ones on the diagonal, zeros elsewhere.</p><p>From the train: multiply by 20, then add 10. Undone: subtract 10, then divide by 20. As a matrix:</p><div class="scroll eq"><span class="mx c2"><i>1/20</i><i>−1/2</i><i>0</i><i>1</i></span><span class="mx c1"><i>70</i><i>1</i></span><span>=</span><span class="mx c1"><i>3</i><i>1</i></span></div><p>The shift is −1/2, not −10, because the division also shrinks the shift. That’s the mistake nearly everyone makes once.</p><p><b>Chains reverse.</b> Socks then shoes; shoes off, then socks. In symbols, (AB)⁻¹ = B⁻¹A⁻¹.</p><p><b>When it can’t be done.</b> If a scale is 0, everything was squashed flat and the information is gone. No matrix brings it back.</p><p><b>Check yourself.</b> Send a number through, then back. If it doesn’t return, one of them is wrong. Exercise 2.11 asks for the inverse of the window matrix. That one is yours.</p><div class="row"><button data-p="58">Eberly p. 58</button><button data-s="5.3.4">Gregory §5.3.4</button></div></details>
+<details><summary>Can I see one point make the whole trip?</summary><p>Eberly’s Example 2.4 sends a triangle through every step. This is its first corner, worked through with his camera. I redid the arithmetic, so you can check both of us against his Table 2.2.</p><ul><li><b>Model</b> (0, 0, 0)</li><li><b>World</b> (1, 1, 1), after the turn and move.</li><li><b>View.</b> The eye is at (2.5, 3, 3.5). Subtract it: (−1.5, −2, −2.5). Measure that along the camera’s right, up and forward: r = −0.354, u = −0.612, d = 3.464.</li><li><b>Clip.</b> Scale by the lens. Right uses 3√3/4 ≈ 1.299 and up uses √3 ≈ 1.732. That gives −0.459 and −1.061, with w = 3.464.</li><li><b>Normalised.</b> Divide by w: (−0.133, −0.306).</li><li><b>Window.</b> With his 639 and 479: x = 277.14, y = 312.83.</li></ul><p><b>Read the numbers.</b> Both are slightly negative, so the corner should sit a little left of centre and a little below. 277 is left of 320. 312 is below 240, because down is bigger. It agrees.</p><p><b>Two things to notice.</b> w is just the forward distance, carried along so the division can happen late. And the right scale is the up scale times 3/4, because the screen is 4:3. That’s where Eberly handles the screen’s shape.</p><div class="row"><button data-p="58">Eberly p. 58</button><button data-p="59">Eberly p. 59</button><button data-p="60">Eberly p. 60</button></div></details>
+<details><summary>What is an aspect ratio really measuring?</summary><p>Width divided by height, as real lengths. On a 1280 × 720 screen that is 1.78, or 16:9. You can get away with dividing pixel counts because those pixels are square.</p><p>Ignore it and the normalised screen, which is a square from −1 to +1, gets stretched over a rectangle. A circle in the square becomes an ellipse on the glass.</p><p><b>Two places to fix it.</b> In the lens, so normalised coordinates stay square (Eberly, and most 3D engines). Or in the coordinates, so one unit is the same length both ways (our contract, for now). Do it once. Fix it in both and the ellipse comes back, stretched the other way.</p><p><b>The question for you.</b> Character cells aren’t square. So what, exactly, do you divide?</p><div class="row"><button data-p="60">Eberly p. 60</button><button data-s="11.1.4.5">Gregory §11.1.4.5</button></div></details>
+<h3>1.4 Terms</h3>
+<dl><dt>Affine</dt><dd>Scale, turn or slant, then shift. Parallel lines stay parallel.</dd><dt>Homogeneous coordinates</dt><dd>A point written with one extra number, w.</dd><dt>Normalised device coordinates</dt><dd>The screen as −1 to +1, whatever its real size. Often called NDC.</dd><dt>Viewport</dt><dd>The part of the window you are drawing into.</dd><dt>Determinant</dt><dd>How much a matrix grows areas. Negative means mirrored.</dd><dt>Identity</dt><dd>The matrix that changes nothing.</dd><dt>Inverse</dt><dd>The matrix that undoes another.</dd><dt>Transpose</dt><dd>Rows swapped with columns.</dd></dl>
+</div></section>
+
+<style>
+#paper{background:var(--paper);color:var(--type)}#paper,#paper p,#paper label{font-family:var(--pen)}#paper h2,#paper h3{font-family:var(--pen)}#paper small,#paper .src{color:#5d5342}
+#paper{font-size:18px}.trace{display:grid;gap:8px;max-width:520px}.trace div{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;align-items:center}
+#paper :focus-visible{outline-color:#8a4b00}
+</style>
+<section class="band" id="paper"><div class="in">
+<h2>Paper first</h2>
+<p>The book goes from the screen to the pixel. You need the reverse: from a cell to the screen. This is close to Eberly’s Exercise 2.11 on p. 58, with two complications that belong to us.</p>
+<ul><li>A cell has width. Decide which point of the cell you mean.</li><li>A character cell is taller than it is wide. Equal counts are not equal lengths.</li></ul>
+<h3>The contract</h3>
+<p>The screen is exactly 2 units tall: the top edge is y = +1 and the bottom edge is y = −1. The middle of the screen is (0, 0). One unit across must be the same physical length as one unit up, so x may run past ±1 on a wide screen.</p>
+<p class="src">Our decision. Eberly keeps both axes at ±1 and puts the screen’s shape in the camera instead (p. 60). We do it here so a ball is round on day one.</p>
+<label for="deriv">Your derivation, copied from the page</label>
+<textarea id="deriv" rows="6" placeholder="Start from x = W(1 + r)/2 and solve for r…"></textarea>
+<h3>Hand trace</h3>
+<p>A tiny screen: 4 columns, 2 rows. Each cell is 1 wide and 2 tall. Work out x and y by hand. Fractions are fine.</p>
+<div class="trace" id="trace"></div>
+<p class="src" id="traceout" style="margin-top:12px"></p>
+</div></section>
+
+<style>
+#ed{font:15px/1.6 var(--mono);background:#04100c;color:var(--ink);border-color:var(--line);white-space:pre;overflow-x:auto;tab-size:2}
+#out{width:min(100%,520px);background:#000;border-radius:4px}
+#checks{list-style:none;padding:0;margin:14px 0}#checks li{padding:8px 0;border-bottom:1px solid var(--line)}#checks b{font-family:var(--mono)}.ok b{color:var(--green)}.no b{color:var(--pink)}
+#err{color:var(--pink);font-family:var(--mono);font-size:15px;white-space:pre-wrap}
+.clue{background:var(--panel);border:1px solid var(--line);padding:12px 14px;border-radius:6px;margin:8px 0;max-width:68ch}
+#code textarea.n,#code input,#code select{background:#04100c;color:var(--ink);border-color:var(--line);font-family:inherit}
+#bugs li{margin-bottom:10px}#bugs button{min-height:44px;margin-left:8px}#save{color:var(--dim);font-size:14px}
+</style>
+<section class="band" id="code"><div class="in">
+<h2>Code</h2>
+<p>Write <code>cellToScreen</code>. It receives a column, a row, the size of the grid in cells, and the size of one cell. It returns <code>[x, y]</code> for the <b>middle</b> of that cell, following the contract.</p>
+<label for="ed">Your function</label>
+<textarea id="ed" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+<div class="row" id="keys" aria-label="Symbol keys"></div>
+<div class="row"><button class="go" id="run">Run it</button><button id="copy">Copy my code</button><span id="save" role="status"></span></div>
+<p id="gate" class="src"></p>
+<p id="err" role="alert"></p>
+<canvas id="out" width="960" height="720" role="img" aria-label="The lamp as your function draws it"></canvas>
+<p class="src">The lamp, drawn through your function. It should be round, lit from the upper left. Until you write the function, every cell claims to be at the centre, so the whole wall glows.</p>
+<ul id="checks"></ul>
+
+<h3>Hints</h3>
+<div id="clues"></div><button id="clue">Show a hint</button>
+
+<h3>Bug log</h3>
+<p>Write down each bug, even the silly ones. Why your hand trace missed it matters most.</p>
+<form id="bugf"><label for="bk">Which kind of gap?</label><select id="bk"><option>Concept</option><option>Maths</option><option>Syntax</option><option>Algorithm</option><option>Tracing</option><option>Debugging</option></select>
+<label for="bt">What happened, and why the trace missed it</label><textarea class="n" id="bt" rows="3"></textarea><div class="row"><button>Add to the log</button></div></form>
+<ul id="bugs"></ul>
+
+<h3>Review questions</h3>
+<p id="asklock">Review questions appear when every check passes. They would give too much away.</p>
+<div id="ask" hidden></div>
+<h3>Recall</h3><p id="recall"></p>
+</div></section>
+
+<style>
+#shop{background:#04100c}.ed,#wed{font:15px/1.6 var(--mono);background:#04100c;color:var(--ink);border-color:var(--line);white-space:pre;overflow-x:auto;tab-size:2}#wed{background:#010806}
+#wout,.pic{width:100%;background:#000;border-radius:4px}.pic{max-width:640px}#wout{min-height:120px}.keys button{min-width:40px;padding:0 10px;font-family:var(--mono)}
+#wpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:12px 0;touch-action:none}#wpad button{padding:0 6px;min-height:52px;user-select:none;-webkit-user-select:none}#wpad button:last-child{grid-column:1/-1}
+#werr,.err{color:var(--pink);font-family:var(--mono);font-size:15px;white-space:pre-wrap}#wstat{font:14px/1.5 var(--mono);color:var(--amber)}
+#sheet li,#sheet2 li{margin-bottom:12px}.checks{list-style:none;padding:0}.checks li{padding:8px 0;border-bottom:1px solid var(--line)}.checks b{font-family:var(--mono)}
+.cs .q{font-size:20px;line-height:1.45;color:var(--amber);max-width:42ch}.cs textarea.n,.cs input,.cs select{background:#04100c;color:var(--ink);border-color:var(--line);font-family:inherit}.body>p,.body>ul,.body>ol{max-width:68ch}.body li,.paperlike li{margin-bottom:6px}
+.paperlike{background:var(--paper);color:var(--type);font:18px/1.55 var(--pen)}.paperlike h2,.paperlike h3{font-family:var(--pen)}.paperlike .src{color:#5d5342}.trace2{max-width:560px}.trace2 input{max-width:180px}
+.dial{display:block;width:min(100%,460px);background:#0a1a15;touch-action:none;cursor:crosshair;margin:12px 0 6px}.dialout{font:15px/1.6 var(--mono);color:var(--amber);margin-bottom:16px}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px;max-width:760px}.abc button{padding:0;font:600 19px var(--mono)}.zones{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:14px 0 20px}.big{font:600 92px/1 var(--mono);color:var(--amber);width:70px;text-align:center}.six{display:grid;grid-template-columns:64px 64px;gap:2px}.six i{font:14px/32px var(--mono);text-align:center;border:1px solid var(--line)}
+.won{color:var(--green);font-size:14px;margin-left:10px}
+</style>
+<section class="band" id="rxv" hidden><div class="in"><p class="part">Reflex</p><h2>Rewrite it from memory</h2><div id="rxbox"></div></div></section>
+<section class="band" id="cardv" hidden><div class="in"><p class="part">Drills</p><h2>Interview cards</h2><div id="cardbox"></div></div></section>
+<section class="band" id="mockv" hidden><div class="in"><p class="part">Mock</p><h2>Mock interview</h2><div id="mockbox"></div></div></section>
+<section class="band" id="progv" hidden><div class="in"><p class="part">Progress</p><h2>Where you stand</h2><div id="progbox"></div></div></section>
+<section class="band" id="rdv" hidden><div class="in"><p class="part">Appendix E</p><h2>Real code</h2><div id="rdbox"></div></div></section>
+<div id="cx" hidden></div>
+<style>#srcmap{background:#0a1a15}.tree{font:15px/1.7 var(--mono)}.tb td:first-child code,.tb td:first-child a{white-space:nowrap;word-break:normal}.tb{border-collapse:collapse;width:100%;min-width:min(100%,520px);font-size:15px}.tb td,.tb th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}.paperlike .tb td,.paperlike .tb th{border-color:#b9ad92}#rebuild li{margin-bottom:14px}#rebuild ul{margin:4px 0 0}</style>
+<section class="band" id="srcmap" hidden><div class="in">
+<h2>Your source, and rebuilding it</h2>
+<p>All of it is public, in one repository: <a href="https://github.com/ya1-oa/ya1-oa.github.io">github.com/ya1-oa/ya1-oa.github.io</a>. On a phone, open a file there and tap a line number to link to it. There’s no build step for the 3D world: the browser runs these files as they are.</p>
+<h3>The folders</h3>
+<div class="scroll"><table class="tb"><tbody>
+<tr><td><code>index.html</code></td><td>Your portfolio’s front page. The other pages sit beside it: <code>syntara.html</code>, <code>bluewayve.html</code>, <code>journal.html</code> and more.</td></tr>
+<tr><td><code>data/</code></td><td><b>The words.</b> <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/data/manifest.mjs">data/manifest.mjs</a> holds the portfolio’s content. <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/data/tripleblack.mjs">data/tripleblack.mjs</a> holds lines, stations and venues. <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/data/tb-world.mjs">data/tb-world.mjs</a> holds people, what they say, and objects.</td></tr>
+<tr><td><code>3blak/</code></td><td>One small page for each place in TRIPLE BLACK. They’re made by <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/tools/tb-pages.mjs">tools/tb-pages.mjs</a>, so change the data and not the pages.</td></tr>
+<tr><td><code>3blak/tex/</code></td><td><b>The pictures</b> on the walls: posters and the big <code>wall-…jpg</code> murals.</td></tr>
+<tr><td><code>js/tb/</code></td><td><b>The world.</b> Every file is below.</td></tr>
+<tr><td><code>js/art/</code>, <code>js/kernel/</code></td><td>The portfolio’s own effects, and its terminal.</td></tr>
+<tr><td><code>tools/</code>, <code>tests/</code>, <code>docs/</code></td><td>Generators, checks, and notes on why things are so.</td></tr>
+</tbody></table></div>
+<h3>The world, file by file</h3>
+<div class="scroll"><table class="tb"><thead><tr><th>File</th><th>What it does</th><th>Learn it in</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/engine3d.mjs">engine3d.mjs</a></td><td>Rays, light, fog, letters. <code>cast</code>, <code>shade</code>, <code>render</code>, <code>draw</code>, <code>pick</code></td><td>1–11, 18, 20</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/places.mjs">places.mjs</a></td><td>Every station and room, built from boxes. Posters, televisions, trains</td><td>15, 18, 32, 33</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/people.mjs">people.mjs</a></td><td><b>The shadow people</b></td><td>16, 22, 30</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/app.mjs">app.mjs</a></td><td>Walking, looking, pressing E, boards, talking</td><td>13, 19, 31</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/sequences.mjs">sequences.mjs</a></td><td>WILTED, LUCID and the other title sequences</td><td>33</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/art.mjs">art.mjs</a>, <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/insignia.mjs">insignia.mjs</a></td><td>Posters and the insignia, drawn in code</td><td>32</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/sound.mjs">sound.mjs</a></td><td>Radio and room tones, all built live</td><td>12, 35</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/transit.mjs">transit.mjs</a>, <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/subway.mjs">subway.mjs</a></td><td>The train ride between places</td><td>18, 33</td></tr>
+<tr><td><a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/game.mjs">game.mjs</a>, <a href="https://github.com/ya1-oa/ya1-oa.github.io/blob/main/js/tb/cipher.mjs">cipher.mjs</a></td><td>The arcade game, and coded messages</td><td>19</td></tr>
+</tbody></table></div>
+<h3>Run it on your own machine</h3>
+<pre>git clone https://github.com/ya1-oa/ya1-oa.github.io
+cd ya1-oa.github.io
+python3 -m http.server 8000
+# open http://localhost:8000/3blak/</pre>
+<p>Make a branch before you touch anything: <code>git switch -c hall-engine</code>. What’s on <code>main</code> is what the world sees.</p>
+<h3>Rebuild TRIPLE BLACK, for real</h3>
+<p>Nine builds. Each one ends with something you can open, film and put on the portfolio. Don’t start the next until you can explain this one line by line.</p>
+<ol id="rebuild">
+<li><b>The demo scene.</b> Cases 1 to 9, and 11. <ul><li><b>Make:</b> steps 1 to 9 of the workshop’s build sheet.</li><li><b>Keep:</b> <code>hall.mjs</code> running in a terminal, and a clip.</li></ul></li>
+<li><b>An empty platform.</b> Cases 13, 15, 18. <ul><li><b>Make:</b> Central’s shell from boxes: floor, tiled wall, pit, pillars, lamps. Read <code>station()</code> in <code>places.mjs</code> for the real sizes, close it, then write your own.</li><li><b>Keep:</b> the same platform typed as a text map.</li></ul></li>
+<li><b>Shadow people.</b> Cases 16, 22, 30. <ul><li><b>Make:</b> your own figure, drawn by you, walking without skating, in front of a lit wall.</li><li><b>Keep:</b> three different silhouettes someone else can tell apart.</li></ul></li>
+<li><b>Press E.</b> Cases 19, 31. <ul><li><b>Make:</b> one poster you can step up to, one person who talks, one thing that remembers you.</li><li><b>Keep:</b> the mode table on an index card.</li></ul></li>
+<li><b>Your posters.</b> Case 32. <ul><li><b>Make:</b> three, by hand or in code, for three lines. Hang them in the workshop, then on your branch.</li><li><b>Keep:</b> the twenty thumbnails. They’re a blog post.</li></ul></li>
+<li><b>WILTED.</b> Case 33. <ul><li><b>Make:</b> storyboard, animatic, then eight seconds. Play it on the practice television, then in the WILTED room.</li><li><b>Keep:</b> the recording, next to the index cards.</li></ul></li>
+<li><b>The sound of Central.</b> Cases 12, 35. <ul><li><b>Make:</b> five recordings of your own: steps, rail, doors, lamp, room tone.</li><li><b>Keep:</b> <code>CREDITS.md</code>, even if every name in it is yours.</li></ul></li>
+<li><b>A style for each line.</b> Cases 17, 34. <ul><li><b>Make:</b> five sets of dials and palettes, so someone knows the line with the sign covered.</li><li><b>Keep:</b> one picture of the same view in all five.</li></ul></li>
+<li><b>Move in.</b> Case 20. <ul><li><b>Make:</b> the swap on your branch, with one changed line. Open every place. Measure on your phone.</li><li><b>Keep:</b> before and after, with numbers. <b>That’s the portfolio piece.</b></li></ul></li>
+</ol>
+<p>Then the bodies: cases 23 to 29. And the game, which by then you’ll already have.</p>
+</div></section>
+
+<style>#resv{background:#0d0b14}.resl{list-style:none;padding:0}.resl li{padding:7px 0;border-bottom:1px solid var(--line)}#respage{border-top:1px solid var(--line);margin-top:24px;scroll-margin-top:60px}.resex{border-left:3px solid var(--line);padding-left:14px;margin:26px 0;scroll-margin-top:60px}.resex textarea{width:100%}.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400}.tick input{width:22px;height:22px;flex:none;accent-color:var(--green)}.warn{border:1px solid var(--amber);padding:10px 14px;border-radius:6px}.resrun .contract{margin:10px 0}</style>
+<section class="band" id="resv" hidden><div class="in">
+<h2>The Residency</h2>
+<p>The 51-module curriculum you brought, rewritten module by module so that it teaches. Each rewritten module explains its ideas with worked numbers, shows the method on a different problem, names the traps, and then gives the exercises, with clues, a picture of what “done” looks like, and code checks where code is the point.</p>
+<p class="src" id="resstat"></p>
+<p><b>Start with D0.</b> It measures what you can do alone, before anything else is chosen. Do its mock before reading further.</p>
+<div id="reslist"></div>
+<div id="respage" hidden></div>
+</div></section>
+<style>#cppv{background:#060d16}#cpick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#cpick button{min-width:52px}#cpage{border-top:1px solid var(--line);margin-top:26px;padding-top:6px;scroll-margin-top:60px}#cpage h4,#csrc h4{margin:24px 0 6px;font-size:17px}#cpage pre{overflow-x:auto}#wpick li,#csrc li{margin-bottom:10px}</style>
+<section class="band" id="cppv" hidden><div class="in">
+<h2>The same engine, in C++</h2>
+<p>All 35 cases again, in the language engine teams hire for, plus seventeen for Windows Terminal: seven that make the machine yours, then ten that build a whole game on it. You write every function. A test kit marks each case. It uses no libraries.</p>
+<p><b>Solve a case in the field book first, then in C++.</b> The first time you learn the idea. The second time you learn the language, and you can tell which one is giving you trouble.</p>
+<div class="row"><button class="go" id="ckit">Save the kit</button><span id="ckits" class="src" role="status"></span></div>
+<h3>On Windows</h3>
+<ol><li>Install Visual Studio Build Tools with “Desktop development with C++”. Or unzip w64devkit and put its <code>bin</code> folder on your PATH.</li><li>Unzip the kit and open its folder in Windows Terminal.</li><li>Run <code>.\build 1</code>. It says <i>to write: cellToScreen</i>.</li><li>Write that function in <code>src\c01.cpp</code>. Run it again.</li><li>Run <code>.\build</code> and then <code>.\hall</code> to see your <code>frame()</code> live. Escape leaves.</li></ol>
+<h3>On your phone</h3>
+<p>Choose a case, then <b>Copy as one file</b>. Paste it into <a href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer</a>, which compiles and runs it in the browser. On Android, Termux can build the whole kit, terminal and all.</p>
+<h3>The order</h3>
+<ol><li><b>1 to 9, and 11.</b> Draw the lamp in <code>main.cpp</code>.</li><li><b>36 to 39.</b> Your own console. The flicker stops and the keys let go.</li><li><b>40.</b> Every core draws.</li><li><b>13 to 20.</b> A platform you can walk.</li><li><b>22 to 35.</b> People, posters, WILTED and sound, as you need them.</li><li><b>43 to 51.</b> The game: a real frame buffer, colour modes, the WASD camera, maps, walls, light, floors and people, walking, words on top.</li><li><b>52.</b> Put it together. Then 41 and 42: sound, and a build to send to a studio.</li></ol>
+<h3>The 35 cases in C++</h3><p class="src" id="cscore"></p><div id="cpick"></div>
+<h3>Windows Terminal, part one: the machine</h3><ul id="wpick"></ul>
+<h3>Windows Terminal, part two: a whole game</h3><p>Each case teaches first: the idea, worked numbers, a small example on a different problem, the traps. Then you build it, on paper first.</p><ul id="gpick"></ul>
+<div id="cpage" hidden></div>
+<h3>Where this comes from</h3>
+<p>The best of what I found on Stack Overflow, engineering blogs and GitHub, with what to take from each. It isn’t everything that exists. Read other people’s engines <b>after</b> your own version works, and compare. Check the licence before you reuse a line, and name everyone in <code>CREDITS.md</code>.</p>
+<div id="csrc"></div>
+</div></section>
+<style>#def{background:#04100c}#dq{font-size:22px;line-height:1.4;max-width:34em;margin:10px 0}#dpts{list-style:none;padding:0;max-width:70ch}#dpts label{display:flex;gap:12px;align-items:flex-start;margin:0;padding:9px 0;border-bottom:1px solid var(--line);font-weight:400}#dpts input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}#dclock{font:600 17px var(--mono);color:var(--amber)}#da{background:#010806;color:var(--ink);border-color:var(--line);font-family:inherit}#dbars div{display:grid;grid-template-columns:8em 1fr 4.5em;gap:12px;align-items:center;padding:5px 0}#dbars i{display:block;height:12px;background:var(--green);border-radius:2px;min-width:2px}#dbars span{background:#12281f;border-radius:2px}</style>
+<section class="band" id="def" hidden><div class="in">
+<h2>The Defence</h2>
+<p>Seventy-one questions of the kind a graphics, engine or C++ interviewer asks. Answer out loud first, then type the bones of it. The points stay hidden until you’ve written something. Mark yourself hard: nobody else is here.</p>
+<div class="row" id="dt"></div>
+<div class="row"><button class="go" id="dmock">Five-question mock interview</button><button id="dnext">Another question</button><span id="dclock" role="timer"></span></div>
+<p class="src" id="dmeta"></p>
+<p id="dq"></p>
+<label for="da">Your answer</label><textarea id="da" rows="7" placeholder="Say it aloud, then write the main points"></textarea>
+<div class="row"><button id="dshow">Show what a strong answer covers</button><span id="dsay" class="src" role="status"></span></div>
+<div id="dres" hidden><h3>Tick only what you truly said</h3><ul id="dpts"></ul><p><b>They’d ask next:</b> <span id="df"></span></p><p><b>What sinks people:</b> <span id="dx"></span></p><div class="row"><button class="go" id="dsave">Save my score</button><button id="dcase">Read the case</button></div></div>
+<h3>Where you stand</h3><div id="dbars"></div>
+</div></section>
+<style>#ppl{background:#020a08}#pstage{width:100%;max-width:640px;background:#000;border-radius:4px;touch-action:none;cursor:grab}#pmeter{font:14px/1.5 var(--mono);color:var(--amber);margin:8px 0}#fctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 22px;max-width:640px}#ppl input[type=range]{width:100%;height:36px;accent-color:var(--amber);padding:0}#fctl label{margin:6px 0 0}</style>
+<section class="band" id="ppl" hidden><div class="in">
+<h2>People</h2>
+<p id="pnote"></p>
+<canvas id="pstage" role="img" aria-label="A person drawn in letters. Drag to walk round them"></canvas>
+<div id="pmeter"></div>
+<div class="row" id="pmodes"></div><div class="row" id="pmove"></div><div class="row" id="phair"></div>
+<label for="plamp">Move the lamp round</label><input type="range" id="plamp" min="-3.1" max="3.1" step="0.05" value="-0.63" style="max-width:640px">
+<div id="fctl" hidden></div>
+<h3>Where to start</h3>
+<p><b>First, the people you have.</b> Case 22 takes your own code apart, line by line, and case 30 shows how to keep the black silhouettes on purpose. Then the body: mesh, bones, skin, walk, face and crowd.</p>
+<div class="row"><button class="go" onclick="location.hash='case-22'">How they’re drawn now</button><button onclick="location.hash='case-30'">Shadow people</button><button onclick="location.hash='case-24'">Build a body</button><button onclick="location.hash='case-28'">Build a face</button><button onclick="location.hash='defence'">Be questioned on it</button></div>
+</div></section>
+<section class="band" id="shop" hidden><div class="in">
+<h2>The workshop</h2>
+<p>Your whole engine lives here. Write <code>frame</code>, press Run, and walk around in it. Everything you solve in a case can be called by name.</p>
+<p class="src" id="wload"></p>
+<canvas id="wout" role="img" aria-label="Your engine, drawn in letters"></canvas>
+<p id="wstat" role="status">Press Run.</p><p id="werr" role="alert"></p>
+<div class="row"><button class="go" id="wrun">Run</button><button id="wrec">Record 8 seconds</button><span id="wrecs" class="src" role="status"></span></div><div class="row" id="wcols"></div>
+<div id="wpad" aria-label="Controls"></div>
+<h3>Your files</h3><p class="src">They load from left to right. One of them must hold <code>frame</code>.</p><div class="row" id="wtabs"></div>
+<label for="wname">Name of the open file</label><input type="text" id="wname" autocomplete="off" maxlength="24">
+<label for="wed">Code</label>
+<textarea id="wed" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+<div id="wkeys"></div>
+<div class="row"><button id="wreset">Put back the starter</button><button id="wdel">Delete this file</button><button id="wforget">Erase game save</button><span class="saved src" role="status"></span></div>
+<p class="src">Every function named in a solved case’s contract is ready to use here. Helpers you added stay inside their own case, so two cases can both have a <code>dot</code>.</p>
+<h3>Your own pictures and recordings</h3>
+<p>A picture hangs on the first poster of the practice platform, and is also <code>s.station.textures.get('mine')</code>. A recording can be played by name. Both stay in this browser.</p>
+<div class="row"><label class="file">Add a picture<input type="file" id="addpic" accept="image/*"></label><label class="file">Add a recording<input type="file" id="addrec" accept="audio/*,.m4a,.wav,.mp3"></label><span id="mines" class="src" role="status"></span></div>
+<ul id="mine"></ul>
+<h3>What frame can return</h3>
+<ul><li><code>chars</code> and <code>colors</code>: the picture.</li>
+<li><code>sounds</code>: a list of one-off sounds, such as a footstep. Each is <code>{kind, freq, length, left, right, delay}</code>. Kind is <code>'tone'</code>, <code>'noise'</code> or <code>'sample'</code>. A sample takes <code>name</code> and <code>speed</code>.</li>
+<li><code>voices</code>: sounds that keep going, by name, such as <code>{train: {kind: 'noise', freq: 200, left: 0.4, right: 0.1, muffle: 0.5}}</code>. Send it every frame. Leave a name out and it stops.</li>
+<li><code>room</code>: how much echo the room has, from 0 to 1.</li>
+<li><code>save</code>: a string to keep. You get it back as <code>s.saved</code> next time.</li></ul>
+<p class="src">Sound plays here and on the web. The terminal version is silent.</p>
+<h3>Build sheet: the demo scene, then beyond it</h3>
+<p>Do these in order and run after each. If a step goes wrong, the step before is your safe ground.</p>
+<ol id="sheet">
+<li><b>Fill the screen.</b> Return one letter per cell. Use case 1 to draw a round disc. <i>You see:</i> a circle that stays round at every width.</li>
+<li><b>Open the eye.</b> Turn each cell into a ray (case 3). Pick a letter from the up part of the ray. <i>You see:</i> a smooth fade from floor to ceiling that tilts with pitch.</li>
+<li><b>Place things.</b> Write a <code>scene</code> with a floor, a back wall, a ball, a column and a ring (case 4). March it. <i>You see:</i> dark shapes against far distance.</li>
+<li><b>Remember them.</b> Build the store with <code>surfaces</code> (case 5). Keep it outside <code>frame</code>, and rebuild only when the camera or the width changes. <i>You see:</i> the milliseconds drop.</li>
+<li><b>Light it.</b> Call <code>relight</code> with a lamp that swings with <code>s.t</code> (case 6). <i>You see:</i> the demo’s lit view.</li>
+<li><b>Block it.</b> Multiply in <code>softShadow</code> (case 7). <i>You see:</i> shadows that swing the other way.</li>
+<li><b>Finish the tone.</b> <code>toneMap</code>, then <code>encode</code>, then <code>splitColor</code> (case 11). <i>You see:</i> detail in the bright parts, and hue in the dark ones.</li>
+<li><b>Use all 95 letters.</b> Make the store 2 times wider and 3 times taller, take six samples per letter, and call <code>pickGlyph</code> (case 2). Remember answers you’ve already worked out. <i>You see:</i> edges that follow the shape.</li>
+<li><b>Wet the floor.</b> Fill a second store with <code>bounce</code>, light it, and mix it in by <code>fresnel</code> (case 9). <b>That’s the demo, and it’s yours.</b></li>
+<li><b>Try it as pure mirror.</b> Give the floor no colour of its own and use <code>follow</code> (case 21). <i>You see:</i> a second room under your feet, and no shadow on the floor.</li>
+<li><b>Walk in it.</b> Move with <code>walk</code> and <code>slide</code> (case 13). Use <code>lookingAt</code> for E.</li>
+<li><b>Bring a model.</b> Draw a train from triangles into the same store (case 8).</li>
+<li><b>Let light bounce.</b> While nobody moves, average in path-traced light (case 10).</li>
+<li><b>Give it a voice.</b> Work out loudness, pan and echo (case 12). Return them as <code>sounds</code> and <code>voices</code>. Close your eyes and point at the train.</li>
+</ol>
+<h3>Build sheet: the station</h3>
+<p>Start a new file. <code>s.station</code> is a practice platform with posters, people, lamps and a train, in the same format as your real ones.</p>
+<ol id="sheet2" start="15">
+<li><b>See the boxes.</b> Cast a ray per cell with <code>hitWorld</code> (case 18). Shade by which way each face points. <i>You see:</i> a long platform with pillars.</li>
+<li><b>Light it.</b> Store what you hit, then use the station’s lamps and your shadows (cases 5 to 7). Anything with <code>glow</code> or <code>emit</code> lights itself. <i>You see:</i> pools of light down the platform.</li>
+<li><b>Hang the pictures.</b> <code>faceUV</code>, <code>wrap</code> and <code>sample</code>, only on the side named by <code>face</code> (case 15). <i>You see:</i> posters, the map and the sign.</li>
+<li><b>Let people in.</b> Test every card with <code>hitSprite</code> and keep the nearest hit (case 16). <i>You see:</i> someone standing by the wall.</li>
+<li><b>Add the air.</b> Fog, then haze, then glow (case 17). <i>You see:</i> the place you remember.</li>
+<li><b>Make it quick.</b> <code>remember</code> the store while nothing moves, and look only in nearby chunks (cases 18 and 20). <i>You see:</i> the worst time fall.</li>
+<li><b>Make it yours.</b> Swap the practice platform for a map you typed, with things that talk, remember and save (cases 18 and 19). <b>That’s your game.</b></li>
+</ol>
+<h3>Take it home</h3>
+<p>Each button copies one complete file: your solved cases, all your files, the alphabet’s shapes and the plumbing.</p>
+<ul><li><b>Terminal game.</b> Save as <code>hall.mjs</code>, then run <code>node hall.mjs</code>. Colour appears once case 14 is solved.</li><li><b>Web game.</b> A page of its own for your game. Save as <code>hall-game.mjs</code> and call <code>mount(canvas)</code>.</li><li><b>TRIPLE BLACK engine.</b> Your renderer behind the stations you already have. Save as <code>js/tb/hall-engine.mjs</code> and change one import. Case 20 has the steps. Your <code>frame</code> must draw <code>s.station</code>.</li></ul>
+<div class="row"><button id="xterm">Copy terminal game</button><button id="xweb">Copy web game</button><button id="xsite">Copy TRIPLE BLACK engine</button><span id="xs" class="src" role="status"></span></div>
+</div></section>
+
+<style>
+#book{background:#0a1a15}#gre{background:var(--paper);color:var(--type);padding:18px;border-radius:4px;max-width:760px;margin:14px 0;overflow-x:auto}#gre img{max-width:100%;height:auto}#gre h4{font-size:19px;margin:18px 0 6px}
+#pdf{background:#fff;width:100%;margin-top:12px}#pdfwrap{max-width:820px}.file{display:inline-flex;align-items:center;position:relative;overflow:hidden;margin:0}.file input{position:absolute;inset:0;opacity:0;font-size:60px}.file:focus-within{outline:2px solid var(--green)}
+#reads{padding:0;list-style:none}#reads li{padding:10px 0;border-bottom:1px solid var(--line);max-width:68ch}
+</style>
+<section class="band" id="book"><div class="in">
+<h2>Read the real pages</h2>
+<p>Open your own copies once: Eberly Part 1 and Part 2 (the PDFs) and Gregory (the EPUB). The buttons here and in the notes then jump to the right place. The files stay in this browser and are never uploaded.</p>
+<div class="row"><label class="file">Open Eberly Part 1<input type="file" id="pdff" accept="application/pdf,.pdf"></label><label class="file">Open Eberly Part 2<input type="file" id="pdff2" accept="application/pdf,.pdf"></label><label class="file">Open Gregory EPUB<input type="file" id="epf" accept=".epub,application/epub+zip"></label><span id="pdfs" role="status" class="src"></span></div>
+<ul id="reads"></ul>
+<article id="gre" hidden></article>
+<div id="pdfwrap" hidden><div class="row"><button id="prev">Previous page</button><button id="next">Next page</button></div><div class="scroll"><canvas id="pdf"></canvas></div></div>
+</div></section>
+
+<section class="band" id="film"><div class="in">
+<h2>Publish the case</h2>
+<p>Record as you go. The wrong versions are the good footage, so film before you fix.</p>
+<h3>Episode 1: why is my circle stretched?</h3>
+<ol>
+<li><b>Cold open.</b> The broken lamp on your phone. Ask the question out loud.</li>
+<li><b>The page.</b> Overhead shot of your hand deriving the function.</li>
+<li><b>The prediction.</b> Say your traced numbers before you run anything.</li>
+<li><b>The run.</b> Screen-record the first attempt, whatever it does.</li>
+<li><b>The bug.</b> Show what was wrong and which kind of gap it was.</li>
+<li><b>The proof.</b> Passing checks and a round lamp. Then drag the lamp at the top of this page to show where the series is going.</li>
+<li><b>Credits.</b> Name Eberly, Gregory and anyone else you learned from.</li>
+</ol>
+<h3>The rest of the series</h3>
+<p>One case, one episode. The question is the cold open each time.</p><ol id="eps" start="2"></ol>
+<h3>Write-up</h3>
+<p>This button covers case 1. Every other case has its own at the end. It builds a post for your portfolio from what you wrote here. Gaps are marked as gaps.</p>
+<div class="row"><button class="go" id="md">Copy the case as Markdown</button><span id="mds" role="status"></span></div>
+</div></section>
+
+<style>#route{background:#0a1a15}#steps{padding-left:1.4em}#steps li{margin-bottom:12px}#steps li::marker{color:var(--amber);font-weight:600}</style>
+<section class="band" id="route"><div class="in">
+<h2>Contents</h2>
+<p><b id="score"></b>. Every lesson is open; read ahead as far as you like. Checks use functions from earlier cases, so solving goes in order.</p>
+<ol id="steps"></ol>
+<h3>People worth studying</h3>
+<ul>
+<li><a href="https://iquilezles.org/">Inigo Quilez</a> writes the clearest pages anywhere on distance functions and soft shadows.</li>
+<li><a href="https://alexharri.com/blog/ascii-rendering">Alex Harri</a> matches each cell to a character by its shape, using six sample points. The lamp above borrows that idea with a simpler 2 × 3 grid.</li>
+<li><a href="https://github.com/a1k0n/asciitracing">a1k0n/asciitracing</a> does sphere tracing in a terminal. C++, MIT licence.</li>
+<li><a href="https://github.com/apresmoi/glyphcss">glyphcss</a> rasterises real 3D models into text, with shadows. MIT licence.</li>
+<li><a href="https://pkg.go.dev/github.com/svend4/infon/cmd/ray3d">infon ray3d</a> runs path tracing and other global illumination methods in a terminal. AGPL-3.0, so study it and don’t paste from it.</li>
+</ul>
+</div></section>
+
+<script>{
+const $=id=>document.getElementById(id),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- the lamp instrument ---------- */
+const cv=$('stage'),cx=cv.getContext('2d');
+let cols=80,view='Lit',shape=true,only=true,floor='Wet',G=null,M=null,lamp=[-1.5,2.1,-1.3],held=false,geoN=0,lightN=0,geoMs=0;
+const CH=Array.from({length:95},(_,i)=>String.fromCharCode(32+i)),RAMP=' .:-=+*#%@';
+const len=Math.hypot,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
+const obj=(x,y,z)=>{ // distance to ball, column, ring
+  const a=len(x+.8,y-.8,z-.1)-.8,b=Math.max(len(x-1.55,z-.9)-.38,y-3.4);
+  const q=len(x-.55,z+.75)-.42,c=len(q,y-.15)-.15;return a<b?(a<c?a:c):(b<c?b:c)};
+const dist=(x,y,z)=>Math.min(obj(x,y,z),y,2.4-z);
+function hit(o,d,p,k,A){ // sphere trace, then store surface facts
+  let t=.02,i=0;for(;i<90;i++){const h=dist(o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t);if(h<.0012*t+.0004)break;t+=h;if(t>14)break}
+  const x=o[0]+d[0]*t,y=o[1]+d[1]*t,z=o[2]+d[2]*t,e=.0015;
+  let nx=dist(x+e,y,z)-dist(x-e,y,z),ny=dist(x,y+e,z)-dist(x,y-e,z),nz=dist(x,y,z+e)-dist(x,y,z-e),l=len(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+  let c,w=0;const ob=obj(x,y,z);
+  if(ob<.01){const a=len(x+.8,y-.8,z-.1)-.8,q=len(x-.55,z+.75)-.42;
+    if(a<.01)c=[.85,.2,.13];else if(len(q,y-.15)-.15<.01)c=[.95,.62,.12];else{const g=Math.abs(y/.34-Math.round(y/.34))<.06;c=g?[.2,.2,.18]:[.78,.74,.62]}}
+  else if(y<.01){const a=x/.8,b=z/.8,g=Math.abs(a-Math.round(a))<.035||Math.abs(b-Math.round(b))<.035;c=g?[.08,.09,.09]:((Math.floor(a)+Math.floor(b))&1?[.2,.25,.25]:[.34,.38,.36]);w=1}
+  else{const r=Math.floor(y/.3),u=x/.6+(r&1)*.5,g=y/.3-r<.09||u-Math.floor(u)<.045;c=g?[.07,.12,.1]:y>1.15&&y<1.5?[.12,.5,.36]:[.36,.5,.44]}
+  A.P.set([x,y,z],k*3);A.N.set([nx,ny,nz],k*3);A.C.set(c,k*3);A.T[k]=t;return w}
+const buf=n=>({P:new Float32Array(n*3),N:new Float32Array(n*3),C:new Float32Array(n*3),T:new Float32Array(n)});
+const E=[0,1.5,-4.6];
+function size(){if(!cv.clientWidth)return;const w=cv.clientWidth,d=Math.min(devicePixelRatio||1,2.5),h=w*(w<600?.86:.5);
+  const cw=Math.max(4,Math.round(w*d/cols)),ch=Math.round(cw*1.8),rows=Math.max(8,Math.round(h*d/ch));
+  cv.width=cw*cols;cv.height=ch*rows;cv.style.height='auto';masks(cw,ch);geometry(rows,cw,ch);light()}
+function masks(w,h){const c=el('canvas',{width:w,height:h}),x=c.getContext('2d',{willReadFrequently:true});
+  x.font=`600 ${Math.round(h*.86)}px "JetBrains Mono",monospace`;const sc=Math.min(1.15,w/x.measureText('M').width);
+  const a=[],v=[],mx=new Array(6).fill(1e-6);
+  for(const s of CH){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(sc,0,0,1,w/2,h*.76);x.textAlign='center';x.fillStyle='#fff';x.fillText(s,0,0);
+    const d=x.getImageData(0,0,w,h).data,m=new Uint8Array(w*h),q=new Float32Array(6),n=new Float32Array(6);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const b=d[(j*w+i)*4+3],z=Math.min(2,j*3/h|0)*2+(i*2/w|0);m[j*w+i]=b;q[z]+=b/255;n[z]++}
+    for(let z=0;z<6;z++){q[z]/=n[z];mx[z]=Math.max(mx[z],q[z])}a.push(m);v.push(q)}
+  v.forEach(q=>q.forEach((_,z)=>q[z]/=mx[z]));M={a,v,w,h,memo:new Int16Array(262144).fill(-1)}}
+function geometry(rows,cw,ch){const t0=performance.now(),W=cols*2,H=rows*3,n=W*H,asp=cols*cw/(rows*ch),A=buf(n),B=buf(n),R=new Float32Array(n),tf=asp<1.4?.5:.42;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i,sx=((i+.5)/W*2-1)*asp*tf,sy=(1-(j+.5)/H*2)*tf-.14,l=len(sx,sy,1),d=[sx/l,sy/l,1/l];
+    if(hit(E,d,0,k,A)){const c=1+d[1];R[k]=.16+.84*c**5; // Schlick-style edge gain
+      const o=[A.P[k*3],.004,A.P[k*3+2]];hit(o,[d[0],-d[1],d[2]],0,k,B)}}
+  geoN++;geoMs=performance.now()-t0;G={A,B,R,W,H,rows,n}}
+const sh=[0,0,0];
+function shade(A,k,ex,ey,ez,shadow){const i=k*3,x=A.P[i],y=A.P[i+1],z=A.P[i+2],nx=A.N[i],ny=A.N[i+1],nz=A.N[i+2];
+  let lx=lamp[0]-x,ly=lamp[1]-y,lz=lamp[2]-z;const D=len(lx,ly,lz);lx/=D;ly/=D;lz/=D;
+  let nl=Math.max(0,nx*lx+ny*ly+nz*lz),s=1;
+  if(shadow&&nl>0){let t=.04;for(let q=0;q<34&&t<D-.05;q++){const h=obj(x+lx*t+nx*.01,y+ly*t+ny*.01,z+lz*t+nz*.01);if(h<.002){s=0;break}s=Math.min(s,14*h/t);t+=Math.max(h,.03)}}
+  let vx=ex-x,vy=ey-y,vz=ez-z,v=len(vx,vy,vz)||1,hx=lx+vx/v,hy=ly+vy/v,hz=lz+vz/v,hl=len(hx,hy,hz)||1;
+  const f=12/(1+.75*D*D)*s,sp=nl>0?Math.max(0,(nx*hx+ny*hy+nz*hz)/hl)**48*.7*f:0,am=.05+.035*ny;
+  sh[0]=A.C[i]*(am*.8+nl*f)+sp;sh[1]=A.C[i+1]*(am+nl*f*.84)+sp*.84;sh[2]=A.C[i+2]*(am*1.15+nl*f*.6)+sp*.6}
+const tone=v=>(v/(1+v*.8))**(1/2.2);
+let F=null,img=null;
+function light(){if(!G)return;const t0=performance.now(),{A,B,R,W,H,rows,n}=G;if(!F||F.length!==n*3)F=new Float32Array(n*3);
+  for(let k=0;k<n;k++){const i=k*3;
+    if(view==='Colour'){for(let c=0;c<3;c++)F[i+c]=A.C[i+c]**.6}
+    else if(view==='Normal'){for(let c=0;c<3;c++)F[i+c]=A.N[i+c]*.5+.5}
+    else if(view==='Depth'){F[i]=F[i+1]=F[i+2]=cl(1.25-A.T[k]/7.5)}
+    else{shade(A,k,E[0],E[1],E[2],true);let r=sh[0],g=sh[1],b=sh[2];
+      if(R[k]&&floor!=='Dry'){const m=floor==='Mirror';shade(B,k,A.P[i],A.P[i+1],A.P[i+2],m);const f=m?.97:Math.min(.85,R[k]*2.6);if(m)r=g=b=0;else{r*=.4;g*=.4;b*=.4}r+=sh[0]*f;g+=sh[1]*f;b+=sh[2]*f}
+      F[i]=tone(r);F[i+1]=tone(g);F[i+2]=tone(b)}}
+  const {w,h,a,v,memo}=M;if(!img||img.width!==cv.width||img.height!==cv.height)img=cx.createImageData(cv.width,cv.height);
+  const px=img.data,S=new Float32Array(6);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){let r=0,g=0,b=0,m=0,sum=0;
+    for(let z=0;z<6;z++){const q=((j*3+(z>>1))*W+i*2+(z&1))*3,L=.3*F[q]+.59*F[q+1]+.11*F[q+2];r+=F[q];g+=F[q+1];b+=F[q+2];S[z]=L;sum+=L;if(L>m)m=L}
+    r/=6;g/=6;b/=6;let best=0;
+    if(shape){let key=0;for(let z=0;z<6;z++){S[z]=m?cl((S[z]/m)**2*m):0;key=key*8+Math.min(7,S[z]*8|0)}
+      best=memo[key];if(best<0){let bd=1e9;for(let s=0;s<95;s++){let d=0;for(let z=0;z<6;z++){const e=v[s][z]-S[z];d+=e*e}if(d<bd){bd=d;best=s}}memo[key]=best}}
+    else best=RAMP[Math.min(9,sum/6*10|0)].charCodeAt(0)-32;
+    if(only){const mx=Math.max(r,g,b,.001),k=(.3+.7*mx)/mx;r*=k;g*=k;b*=k}const mk=a[best];for(let y=0;y<h;y++){let o=((j*h+y)*cv.width+i*w)*4;for(let x=0;x<w;x++,o+=4){const u=only?mk[y*w+x]/255:.42+mk[y*w+x]/255*.95;px[o]=r*u*255;px[o+1]=g*u*255;px[o+2]=b*u*255;px[o+3]=255}}}
+  cx.putImageData(img,0,0);
+  if(view==='Lit'&&floor==='Mirror'){ // the lamp's own reflection, where the straight line to its image is clear
+    const t=E[1]/(E[1]+lamp[1]),q=[E[0]+(lamp[0]-E[0])*t,.01,E[2]+(lamp[2]-E[2])*t],free=(a,b)=>{const v=b.map((x,i)=>x-a[i]),D=len(...v);let s=.02;for(let i=0;i<80&&s<D-.05;i++){const h=obj(a[0]+v[0]/D*s,a[1]+v[1]/D*s,a[2]+v[2]/D*s);if(h<.004)return false;s+=Math.max(h,.01)}return true};
+    if(free(E,q)&&free(q,lamp)){const g=lampXY(-lamp[1]);cx.beginPath();cx.arc(g[0],g[1],cv.width*.012,0,7);cx.fillStyle='#ffe9b0';cx.fill()}}
+  if(view==='Lit'){const p=lampXY();cx.beginPath();cx.arc(p[0],p[1],cv.width*.014,0,7);cx.fillStyle='#fff3cf';cx.fill();cx.lineWidth=cv.width*.004;cx.strokeStyle='#ffb224';cx.stroke()}
+  lightN++;const ms=performance.now()-t0;light.ms=ms;
+  $('meter').textContent=`Shapes computed ${geoN} time${geoN>1?'s':''}, ${geoMs.toFixed(0)} ms\nLight computed ${lightN} times, ${ms.toFixed(0)} ms each`;$('meter').style.whiteSpace='pre-line'}
+const opt=()=>{const a=cv.width/cv.height;return[a,a<1.4?.5:.42]};
+function lampXY(y=lamp[1]){const[a,tf]=opt(),z=lamp[2]-E[2];return[((lamp[0]-E[0])/z/(a*tf)+1)/2*cv.width,(1-((y-E[1])/z+.14)/tf)/2*cv.height]}
+function drag(e){const b=cv.getBoundingClientRect(),[a,tf]=opt(),z=lamp[2]-E[2],x=(e.clientX-b.left)/b.width*2-1,y=1-(e.clientY-b.top)/b.height*2;
+  lamp[0]=E[0]+x*a*tf*z;lamp[1]=Math.max(.12,E[1]+(y*tf-.14)*z);ask()}
+let q=0;const ask=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;light()})};
+cv.onpointerdown=e=>{held=true;down=true;cv.setPointerCapture(e.pointerId);drag(e)};let down=false,seen=true;
+cv.onpointermove=e=>{if(down)drag(e)};cv.onpointerup=cv.onpointercancel=()=>down=false;
+cv.addEventListener('touchmove',e=>{if(down)e.preventDefault()},{passive:false});
+const group=(id,items,cur,fn)=>{const r=$(id);items.forEach(t=>r.append(el('button',{textContent:t,ariaPressed:t===cur,onclick(){[...r.children].forEach(b=>{if(items.includes(b.textContent))b.ariaPressed=b===this});fn(t)}})))};
+group('views',['Lit','Colour','Normal','Depth'],'Lit',t=>{view=t;light()});
+{const a=el('div',{className:'row',id:'oa'}),b=el('div',{className:'row',id:'ob'});a.style.margin=b.style.margin='0';const c=el('div',{className:'row',id:'oc'});c.style.margin='0';const f=el('div',{className:'row',id:'of'});f.style.margin='0';f.append(el('span',{textContent:'Floor'}));$('opts').append(f,a,b,c)}
+group('of',['Dry','Wet','Mirror'],'Wet',t=>{floor=t;light()});
+group('oa',['Match by shape','Match by brightness'],'Match by shape',t=>{shape=t==='Match by shape';light()});
+group('ob',['48 columns','80 columns','120 columns'],'80 columns',t=>{cols=parseInt(t);size()});
+group('oc',['Letters only','Colour behind'],'Letters only',t=>{only=t==='Letters only';light()});
+let lw=0;const ro=new ResizeObserver(()=>{if(cv.clientWidth&&Math.abs(cv.clientWidth-lw)>2){lw=cv.clientWidth;size()}});ro.observe(cv);
+const io=new IntersectionObserver(e=>seen=e[0].isIntersecting);io.observe(cv);
+document.fonts?.ready.then(()=>{if(G){geoN=0;size()}});
+let last=0;const swing=t=>{if(held||still)return;if(seen&&view==='Lit'&&t-last>Math.max(50,(light.ms||0)*3)){last=t;lamp[0]=-.1+Math.sin(t/2100)*1.5;lamp[1]=2.1+Math.cos(t/1050)*.16;light()}requestAnimationFrame(swing)};requestAnimationFrame(swing);
+
+/* ---------- window matrix explorer ---------- */
+const sv=$('map'),f2=v=>(Math.round(v*100)/100).toFixed(2).replace('-','−');
+const put=(X,Y)=>{X=cl(X,0,320);Y=cl(Y,0,240);$('dot').setAttribute('cx',X);$('dot').setAttribute('cy',Y);const r=X/160-1,u=1-Y/120;
+  $('mapout').textContent=`r = ${f2(r)}   u = ${f2(u)}\nx = 320 × ${f2(r)} + 320 = ${(320*r+320).toFixed(0)}\ny = −240 × ${f2(u)} + 240 = ${(240-240*u).toFixed(0)}`};
+let md=false;const mv=e=>{const b=sv.getBoundingClientRect();put((e.clientX-b.left)/b.width*320,(e.clientY-b.top)/b.height*240)};
+sv.onpointerdown=e=>{md=true;sv.setPointerCapture(e.pointerId);mv(e)};sv.onpointermove=e=>md&&mv(e);sv.onpointerup=sv.onpointercancel=()=>md=false;put(240,60);
+
+/* ---------- saved work ---------- */
+const STUB=`function cellToScreen(col, row, cols, rows, cellW, cellH) {
+  // Your derivation goes here.
+
+  return [0, 0];
+}
+`;
+const KEY='relight-c001',blank={v:1,updated:0,code:STUB,deriv:'',pred:['','','','','',''],ans:['','','',''],bugs:[],clues:0,runs:0,passed:''};
+let S={...blank},db=null,touched=false,tm=0,busy=false,again=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...blank,...s}}catch{}
+const say=t=>$('save').textContent=t;
+async function push(){if(!db)return;if(busy){again=true;return}busy=true;try{await db.doc('notes/c001').set(JSON.parse(JSON.stringify(S)));say('Saved to your account')}catch{say('Saved in this browser only')}busy=false;if(again){again=false;push()}}
+function save(){touched=true;S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));say('Saved in this browser')}catch{say('Not saved: this browser blocks storage')}clearTimeout(tm);tm=setTimeout(push,1200)}
+
+const CELLS=[[0,0],[2,0],[3,1]],num=s=>{s=String(s).trim().replace('−','-').replace(',','.');const m=s.match(/^([+-]?[\d.]+)\s*\/\s*([\d.]+)$/);return s===''?NaN:m?+m[1]/+m[2]:+s};
+CELLS.forEach((c,i)=>$('trace').append(el('div',{},el('span',{textContent:`col ${c[0]}, row ${c[1]}`}),...[0,1].map(a=>{const n=i*2+a,t=el('input',{type:'text',id:'p'+n,inputMode:'text',autocomplete:'off',placeholder:'xy'[a]});t.setAttribute('aria-label',`${'xy'[a]} for column ${c[0]}, row ${c[1]}`);t.oninput=()=>{S.pred[n]=t.value;save();gate()};return t}))));
+const QS=['Why does your function need the half? What would the lamp do without it?','Where does the minus sign come from, and what would you see if you dropped it?','Write your function as a 3 × 3 matrix. Which entries scale and which shift?','Eberly’s matrix on p. 57 uses W/2 = 320 for a 640-wide window. His worked example on p. 60 uses 639/2. What changed, and which suits you?'];
+QS.forEach((t,i)=>{const a=el('textarea',{className:'n',id:'a'+i,rows:3});a.oninput=()=>{S.ans[i]=a.value;save()};$('ask').append(el('label',{htmlFor:'a'+i,textContent:t}),a)});
+const CL=['A cell is a small box, not a point. Which point of the box does col on its own give you?','Read Eberly p. 58, Exercise 2.11, then look back at the train. To reverse a chain of steps, which step do you undo first?','Make it smaller. Forget rows. Four cells side by side, the left edge is −1 and the right edge is +1. Mark the four middles on paper, then write the rule that gives them.','Only for the stretching. Measure the whole screen with a ruler, not by counting cells. How many times wider than tall is it, in real length?'];
+const day=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return t.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function gate(){const ok=S.pred.every(p=>Number.isFinite(num(p)));$('run').disabled=!ok;$('gate').textContent=ok?'':'Run unlocks when the hand trace has all six numbers. Wrong numbers count. Predict first, then look.'}
+function extras(){$('ask').hidden=!S.passed;$('asklock').textContent=S.passed?'If you can’t answer one of these, the case is still open.':'Review questions appear when every check passes. They would give too much away.';$('clues').replaceChildren(...CL.slice(0,S.clues).map(t=>el('div',{className:'clue',textContent:t})));$('clue').disabled=S.clues>=CL.length;$('clue').textContent=S.clues>=CL.length?'No more hints. Compare your paper page with the lesson.':S.clues?'Show the next hint':'Show a hint';
+  $('bugs').replaceChildren(...S.bugs.map((b,i)=>el('li',{},el('b',{textContent:b.kind+': '}),b.text,el('button',{textContent:'Remove',onclick(){S.bugs.splice(i,1);save();extras()}}))));
+  $('recall').textContent=S.passed?'Rebuild the function from a blank page on '+[1,3,7,14,30].map(n=>day(S.passed,n)).join(', ')+'. No notes.':'When the checks pass, your five recall dates appear here.'}
+function fill(){$('ed').value=S.code;$('deriv').value=S.deriv;S.pred.forEach((v,i)=>$('p'+i).value=v);S.ans.forEach((v,i)=>$('a'+i).value=v);gate();extras()}
+$('ed').oninput=()=>{S.code=$('ed').value;save()};$('deriv').oninput=()=>{S.deriv=$('deriv').value;save()};
+$('clue').onclick=()=>{S.clues++;save();extras()};
+$('bugf').onsubmit=e=>{e.preventDefault();const t=$('bt').value.trim();if(!t)return;S.bugs.push({kind:$('bk').value,text:t});$('bt').value='';save();extras()};
+const keysRow=t=>{const r=el('div',{className:'row keys'});r.setAttribute('aria-label','Symbol keys');['(',')','[',']','{','}','+','-','*','/','=','<','>','!','&','|','?',':',"'",';','.',',','Tab'].forEach(k=>r.append(el('button',{type:'button',textContent:k,onpointerdown(e){e.preventDefault()},onclick(){const s=k==='Tab'?'  ':k;t.focus();t.setRangeText(s,t.selectionStart,t.selectionEnd,'end');t.oninput()}})));return r};
+$('keys').replaceWith(keysRow($('ed')));
+const copy=async(t,o)=>{try{await navigator.clipboard.writeText(t);o.textContent='Copied'}catch{o.textContent='Copying was blocked here'}};
+$('copy').onclick=()=>copy(S.code,$('save'));
+
+/* ---------- run the learner's code in a worker ---------- */
+const GR=[[4,2,1,2],[48,18,1,2],[80,24,9,16],[31,17,3,5]];
+const exec=code=>new Promise(res=>{
+  const src=code+`\n;self.onmessage=function(e){try{if(typeof cellToScreen!=='function')throw new Error('I cannot find a function named cellToScreen');var o=e.data.map(function(g){var a=[];for(var r=0;r<g[1];r++)for(var c=0;c<g[0];c++){var p=cellToScreen(c,r,g[0],g[1],g[2],g[3]);a.push(p&&p[0],p&&p[1])}return a});self.postMessage({o:o})}catch(x){self.postMessage({e:String(x&&x.message||x)})}};`;
+  let w;const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),end=v=>{clearTimeout(t);w?.terminate();URL.revokeObjectURL(u);res(v)};
+  const t=setTimeout(()=>end({e:'Stopped after 2 seconds. Is there a loop that never ends?'}),2000);
+  try{w=new Worker(u);w.onmessage=m=>end(m.data);w.onerror=x=>{x.preventDefault();end({e:(x.message||'The code could not be read. Check brackets and commas.')+(x.lineno?`\nnear line ${x.lineno}`:'')})};w.postMessage(GR)}catch(x){end({e:'This browser would not start the sandbox: '+x.message})}});
+const near=(a,b)=>Math.abs(a-b)<1e-6;
+const TESTS=[
+ ['Returns two real numbers for every cell',()=>true],
+ ['Moving one column right always adds the same positive step',(X,Y,g)=>{const s=X(1,0)-X(0,0);for(let c=1;c<g[0];c++)if(!near(X(c,0)-X(c-1,0),s))return false;return s>1e-9}],
+ ['Up is positive: the top row has the largest y',(X,Y,g)=>{const s=Y(0,0)-Y(0,1);for(let r=1;r<g[1];r++)if(!near(Y(0,r-1)-Y(0,r),s))return false;return s>1e-9}],
+ ['Left mirrors right, and top mirrors bottom',(X,Y,g)=>X(0,0)<-1e-9&&Y(0,0)>1e-9&&near(X(0,0),-X(g[0]-1,0))&&near(Y(0,0),-Y(0,g[1]-1))],
+ ['The screen’s top edge lands on +1, half a cell above the first row',(X,Y)=>near(Y(0,0)+(Y(0,0)-Y(0,1))/2,1)],
+ ['One unit across is as long as one unit up, so the lamp is round',(X,Y,g)=>{const a=(X(1,0)-X(0,0))/g[2],b=(Y(0,0)-Y(0,1))/g[3];return a>1e-9&&near(a/b,1)}]];
+function drawLamp(a,g=GR[1]){const c=$('out'),x=c.getContext('2d'),w=c.width/g[0],h=c.height/g[1];x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.font=`600 ${h*.9}px "JetBrains Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+  for(let k=0;k<g[0]*g[1];k++){const X=a[k*2],Y=a[k*2+1],d=(X*X+Y*Y)/.49;if(!(d<1))continue;const z=Math.sqrt(1-d),l=cl((-.55*X/.7+.6*Y/.7+.58*z)/1.001),v=.12+.88*l;x.fillStyle=`rgb(${255*v},${200*v},${110*v})`;x.fillText(RAMP[Math.min(9,1+v*9|0)],(k%g[0]+.5)*w,((k/g[0]|0)+.5)*h)}}
+$('run').onclick=async()=>{$('run').disabled=true;$('err').textContent='';const R=await exec(S.code);gate();S.runs++;
+  if(R.e){$('err').textContent=R.e;$('checks').replaceChildren();save();return}
+  const fin=R.o.every(a=>a.every(v=>typeof v==='number'&&Number.isFinite(v)));
+  const res=TESTS.map(([t,f],i)=>[t,fin&&(i===0||GR.every((g,n)=>{const a=R.o[n];return f((c,r)=>a[(r*g[0]+c)*2],(c,r)=>a[(r*g[0]+c)*2+1],g)}))]);
+  $('checks').replaceChildren(...res.map(([t,ok])=>el('li',{className:ok?'ok':'no'},el('b',{textContent:ok?'pass  ':'not yet  '}),t)));
+  if(fin)drawLamp(R.o[1]);
+  const all=res.every(r=>r[1]);if(all){S.good=S.code;if(!S.passed)S.passed=today()}
+  if(fin){const diff=CELLS.map((c,i)=>{const k=(c[1]*4+c[0])*2;return[0,1].map(a=>{const p=num(S.pred[i*2+a]),v=R.o[0][k+a];return near(p,v)?null:`${'xy'[a]} at col ${c[0]}, row ${c[1]}: you wrote ${S.pred[i*2+a]}, your code says ${+v.toFixed(4)}`})}).flat().filter(Boolean);
+    $('traceout').textContent=diff.length?'Your page and your code disagree. '+diff.join('; ')+'. One of them is wrong. Which?':'Your page and your code agree on all six numbers.';
+    if(diff.length)$('checks').append(el('li',{className:'no'},el('b',{textContent:'look  '}),$('traceout').textContent));else if(all)$('checks').append(el('li',{className:'ok'},el('b',{textContent:'trace  '}),'Your page predicted your code. That is the part worth keeping.'))}
+  save();extras()};
+
+/* ---------- own copy of the book ---------- */
+const READS=[[8,'The coordinate spaces, named','§2.1'],[12,'Left-handed and right-handed','§2.1'],[29,'Affine transformations','§2.2.2'],[40,'Why a point gets an extra 1','§2.2.5'],[56,'From normalised to window coordinates','§2.3.6, eq. 2.71'],[57,'The window matrix','eq. 2.73, Exercise 2.10'],[58,'Find its inverse','Exercise 2.11, then §2.3.7'],[60,'A full worked example in numbers','Example 2.4'],[140,'Columns on the right: his matrix convention','§2.8.6']],SECS=[['5.2.2','Left-handed and right-handed'],['5.3.1','Matrix multiplication'],['5.3.2','Rows or columns'],['5.3.4','Inverses'],['5.3.6','Homogeneous coordinates'],['5.3.9','Model, world and view space'],['11.1.4.5','Screen space and aspect ratios'],['11.3.4','Deferred rendering and the G-buffer']];
+READS.forEach(([p,t,s])=>$('reads').append(el('li',{},el('button',{textContent:'p. '+p,onclick(){jump(p)}}),' ',t,' ',el('small',{textContent:s}))));
+SECS.forEach(([p,t])=>$('reads').append(el('li',{},el('button',{textContent:'§'+p,onclick(){sect(p)}}),' ',t,' ',el('small',{textContent:'Gregory'}))));
+let pdf=null,at=1,off=19,drawn=0,part=1;const docs={},offs={1:19,2:-481};const ps=t=>$('pdfs').textContent=t;
+const lib=()=>window.pdfjsLib?Promise.resolve():new Promise((ok,no)=>{const s=el('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',onload(){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok()},onerror:()=>no(new Error('the PDF reader did not load'))});document.body.append(s)});
+const idb=(m,v,key='pdf')=>new Promise(r=>{try{const o=indexedDB.open('relight',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=()=>r(null);o.onsuccess=()=>{const t=o.result.transaction('f',m).objectStore('f'),k=v?t.put(v,key):t.get(key);k.onsuccess=()=>r(k.result);k.onerror=()=>r(null)}}catch{r(null)}});
+async function openPdf(b,n=1){ps('Opening…');try{await lib();pdf=docs[n]=await pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;part=n;ps(`Open: ${pdf.numPages} pages. Choose one below.`);return true}catch(e){ps('Could not open that file: '+e.message);return false}}
+$('pdff').onchange=async e=>{const b=e.target.files[0];if(b&&await openPdf(b,1))idb('readwrite',b)};$('pdff2').onchange=async e=>{const b=e.target.files[0];if(b&&await openPdf(b,2))idb('readwrite',b,'pdf2')};
+async function isPrinted(n,p){if(n<1||n>pdf.numPages)return false;const t=(await(await pdf.getPage(n)).getTextContent()).items.map(i=>i.str.trim()).filter(Boolean),e=[...t.slice(0,8),...t.slice(-4)];return e.some(s=>s===String(p)||new RegExp(`^${p}\\s+Chapter|[A-Za-z]\\s+${p}$`).test(s))}
+const need=t=>{ps(t);RB.go('books')};
+async function jump(p){RB.go('books');$('gre').hidden=true;const n=p>478?2:1;if(!docs[n]){const b=await idb('readonly',null,n===2?'pdf2':'pdf');if(!b||!await openPdf(b,n)){if(!b)need(`Open your Eberly Part ${n} PDF first, then press the button again.`);return}}pdf=docs[n];part=n;off=offs[n];
+  ps('Finding printed page '+p+'…');let ok=false;try{for(let d=0;d<=24&&!ok;d++)for(const s of d?[d,-d]:[0])if(await isPrinted(p+off+s,p)){off=offs[n]=off+s;ok=true;break}}catch{}
+  await page(p+off);ps(ok?`Printed page ${p}`:`I could not confirm page ${p}. This is my best guess, so check the page number.`)}
+async function page(n){if(!pdf)return;at=cl(n,1,pdf.numPages);const id=++drawn,g=await pdf.getPage(at),c=$('pdf');$('pdfwrap').hidden=false;const w=$('pdfwrap').clientWidth,v0=g.getViewport({scale:1}),v=g.getViewport({scale:w/v0.width*Math.min(devicePixelRatio||1,2.5)});if(id!==drawn)return;c.width=v.width;c.height=v.height;c.style.width='100%';await g.render({canvasContext:c.getContext('2d'),viewport:v}).promise;$('pdfwrap').scrollIntoView({block:'start'})}
+/* Gregory: find a section inside the reader's own EPUB */
+let zip=null;const urls=[],HX=/^(\d+(?:\.\d+)+)\.?\s+\S/;
+const zlib=()=>window.JSZip?Promise.resolve():new Promise((ok,no)=>document.body.append(el('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',onload:ok,onerror:()=>no(new Error('the EPUB reader did not load'))})));
+async function openEpub(b){ps('Opening…');try{await zlib();zip=await JSZip.loadAsync(await b.arrayBuffer());ps('Gregory is open. Choose a section.');return true}catch(e){ps('Could not open that file: '+e.message);return false}}
+$('epf').onchange=async e=>{const b=e.target.files[0];if(b&&await openEpub(b))idb('readwrite',b,'epub')};
+const OKT=new Set('p h1 h2 h3 h4 h5 h6 ul ol li em i b strong sub sup span div table thead tbody tr td th br figure figcaption blockquote pre code math mrow mi mn mo mfrac msup msub msubsup mtable mtr mtd mfenced msqrt mtext mstyle mover munder mspace semantics'.split(' '));
+async function clean(n,base){if(n.nodeType===3)return document.createTextNode(n.data);if(n.nodeType!==1)return null;const t=n.localName.toLowerCase();if(/^(script|style|iframe|object|form|annotation)$/.test(t))return null;
+  if(t==='img'){const src=decodeURIComponent(n.getAttribute('src')||''),f=zip.file(new URL(src,'http://x/'+base).pathname.slice(1).replace(/%20/g,' '));if(!f)return null;const ext=src.split('.').pop().toLowerCase(),u=URL.createObjectURL(new Blob([await f.async('arraybuffer')],{type:'image/'+(ext==='jpg'?'jpeg':ext==='svg'?'svg+xml':ext)}));urls.push(u);return el('img',{src:u,alt:n.getAttribute('alt')||''})}
+  const o=OKT.has(t)?(n.namespaceURI?.endsWith('MathML')?document.createElementNS(n.namespaceURI,t):document.createElement(/^h\d$/.test(t)?'h4':t)):document.createDocumentFragment();
+  for(const k of n.childNodes){const c=await clean(k,base);if(c)o.append(c)}return o}
+async function sect(p){RB.go('books');$('pdfwrap').hidden=true;if(!zip){const b=await idb('readonly',null,'epub');if(!b||!await openEpub(b)){if(!b)need('Open your Gregory EPUB first, then press the button again.');return}}
+  ps('Finding §'+p+'…');const txt=e=>e.textContent.replace(/\s+/g,' ').trim();
+  for(const f of Object.values(zip.files).filter(f=>/\.x?html?$/i.test(f.name))){const raw=await f.async('string');if(!raw.includes(p))continue;
+    const d=new DOMParser().parseFromString(raw,/<html[^>]+xmlns/i.test(raw)?'application/xhtml+xml':'text/html'),doc=d.querySelector('parsererror')?new DOMParser().parseFromString(raw,'text/html'):d;
+    const all=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,ul,ol,table,figure,img,blockquote,pre,math')].filter(e=>!e.parentElement.closest('p,ul,ol,table,figure,blockquote,pre,h1,h2,h3,h4,h5,h6,math'));
+    const isH=e=>/^h\d$/i.test(e.localName),at=all.findIndex(e=>isH(e)&&txt(e).match(HX)?.[1]===p);if(at<0)continue;
+    let end=at+1;while(end<all.length){const m=isH(all[end])&&txt(all[end]).match(HX);if(m&&!m[1].startsWith(p+'.'))break;end++}
+    urls.splice(0).forEach(u=>URL.revokeObjectURL(u));const out=[];for(const e of all.slice(at,end)){const c=await clean(e,f.name);if(c)out.push(c)}
+    $('gre').replaceChildren(...out);$('gre').hidden=false;$('gre').scrollIntoView();ps('Gregory §'+p);return}
+  need('I could not find §'+p+' in that file. Try its table of contents in your reading app.')}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>jump(+b.dataset.p));document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sect(b.dataset.s));
+$('prev').onclick=()=>page(at-1);$('next').onclick=()=>page(at+1);
+
+/* ---------- publish ---------- */
+$('md').onclick=()=>{const g=t=>t.trim()||'*Not written yet.*';copy(`# Why is my circle stretched?
+
+*Case 1 of building an ASCII renderer from scratch.*
+
+## The question
+
+A character cell only knows its column and row. Where is that on the screen?
+
+## My derivation
+
+${g(S.deriv)}
+
+## The code
+
+\`\`\`js
+${S.code.trim()}
+\`\`\`
+
+## What went wrong
+
+${S.bugs.length?S.bugs.map(b=>`- **${b.kind}.** ${b.text}`).join('\n'):'*No bugs logged.*'}
+
+## What I can explain now
+
+${S.passed?QS.map((q,i)=>`**${q}**\n\n${g(S.ans[i])}`).join('\n\n'):'*The case is still open.*'}
+
+Runs: ${S.runs}. Clues used: ${S.clues}. ${S.passed?'Passed '+S.passed+'.':'Still open.'}
+
+## Sources
+
+- David H. Eberly, *3D Game Engine Design*, 2nd ed., §2.3.6, pp. 56–58
+- Jason Gregory, *Game Engine Architecture*, 3rd ed., §11.1.4.5
+- Checks and case text: written with Claude
+`,$('mds'))};
+
+window.RB={$,el,jump,sect,copy,num,today,day,keysRow,case1:()=>S,go:v=>location.hash=v};
+fill();drawLamp(new Array(48*18*2).fill(0));
+(async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/c001').get();const d=s.exists&&s.data();if(d&&d.updated>S.updated&&!touched){S={...blank,...JSON.parse(JSON.stringify(d))};fill();say('Loaded your saved work')}else if(S.updated)push()}catch{db=null}})();
+}</script>
+<script src="cases.js"></script>
+<script src="cases2.js"></script>
+<script src="cases3.js"></script>
+<script src="cases4.js"></script>
+<script src="cases5.js"></script>
+<script src="defence.js"></script>
+<script src="host.js"></script>
+<script src="lab.js"></script>
+<script src="figure.js"></script>
+<script src="oral.js"></script>
+<script src="cpp.js"></script>
+<script src="cppkit.js"></script>
+<script src="cppgame.js"></script>
+<script src="cppui.js"></script>
+<script src="resplan.js"></script>
+<script src="residency.js"></script>
+<script src="rescheck.js"></script>
+<script src="resview.js"></script>
+<script src="drills.js"></script>
+<script src="readings.js"></script>
+<script src="readview.js"></script>
+</body></html>

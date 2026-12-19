@@ -1,0 +1,7 @@
+function tree(src){const T=lex(src);let p=0;const pk=()=>T[p];const BP={'+':10,'-':10,'*':20,'/':20,'^':40};
+ const pre=()=>{const t=pk();if(t.type==='num'){p++;return{k:'num',v:+t.text}}if(t.type==='id'){p++;return{k:'var',n:t.text}}if(t.type==='-'){p++;return{k:'neg',e:ex(30)}}if(t.type==='('){p++;const e=ex(0);if(pk().type!==')')throw new Error('expected )');p++;return e}throw new Error('expected an expression')};
+ const ex=m=>{let l=pre();for(;;){const op=pk().type,bp=BP[op];if(bp===undefined||bp<=m)break;p++;l={k:'bin',op,l,r:ex(op==='^'?bp-1:bp)}}return l};const e=ex(0);if(pk().type!=='eof')throw new Error('trailing');return e}
+const OPS={'+':'add','-':'sub','*':'mul','/':'div','^':'pow'};
+function compile(src){const c=[];const g=e=>{if(e.k==='num')c.push(['push',e.v]);else if(e.k==='var')c.push(['load',e.n]);else if(e.k==='neg'){g(e.e);c.push(['neg'])}else{g(e.l);g(e.r);c.push([OPS[e.op]])}};g(tree(src));return c}
+function execute(code,vars){const S=[];for(const[op,a]of code){if(op==='push')S.push(a);else if(op==='load'){if(!(a in vars))throw new Error('unknown '+a);S.push(vars[a])}else if(op==='neg')S.push(-S.pop());else{const b=S.pop(),x=S.pop();S.push(op==='add'?x+b:op==='sub'?x-b:op==='mul'?x*b:op==='div'?x/b:x**b)}}return S.pop()}
+function evaluate(src,vars){const ev=e=>{if(e.k==='num')return e.v;if(e.k==='var'){if(!(e.n in vars))throw new Error('unknown '+e.n);return vars[e.n]}if(e.k==='neg')return-ev(e.e);const x=ev(e.l),b=ev(e.r);return e.op==='+'?x+b:e.op==='-'?x-b:e.op==='*'?x*b:e.op==='/'?x/b:x**b};return ev(tree(src))}

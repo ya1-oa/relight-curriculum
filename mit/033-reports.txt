@@ -1,0 +1,1659 @@
+
+######## fasttrackdppr
+FastTrack: An Optimized Transit Tracking System for the MBTA 
+A Group of 3 MIT Students in 6.033
+Contents 
+1 Introduction 
+1 
+2 Data Storage 
+2 
+3 Data Collection and Distribution 
+3 
+3.1 Location Data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+3 
+3.2 Passenger Data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+3 
+4 Route Planning 
+4 
+4.1 Initial Route Assignments . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+4 
+4.2 Failure Detection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+4 
+4.3 Failure Recovery . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+4 
+5 Mobile App 
+5 
+6 Use Cases 
+5 
+6.1 Normal Conditions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+5 
+6.2 High Demand . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+5 
+6.3 Unexpected Route Issues . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+5 
+7 Conclusion 
+6 
+1 
+Introduction 
+The Massachusetts Bay Transit Authority (MBTA) is seeking a design for a new real-time tracking 
+system for its network of buses across the greater Boston area. This tracking system will enable 
+the MBTA to collect data on several metrics by which it measures the success of its network, 
+including availability, accessibility, reliability, and passenger comfort. The MBTA’s current bus 
+system already successfully meets its ﬁrst two goals, but has historically failed to meet its goals 
+for reliability and comfort. The MBTA has recently upgraded its infrastructure and is looking to 
+improve on the latter two metrics through this real-time tracking system. The system proposed 
+in this document utilizes the MBTA’s existing buses, network, and central servers to evaluate and 
+improve on the MBTA’s success in meeting its speciﬁc goals for these metrics. 
+Our proposed tracking system design collects and processes bus and passenger data at scale, 
+using this information to adapt to changing demand and traﬃc conditions. The design prioritizes 
+system reliability, user experience, and modularity in a variety of common and uncommon scenarios. 
+1 
+2 
+This system aims to achieve the MBTA’s speciﬁed goals for bus frequency, punctuality, and comfort 
+to provide the best travel experience to the MBTA’s passengers. Our proposed design uses the 
+existing modules of the MBTA—buses, bus routes, radio network, and servers—in order to collect 
+data relevant to the MBTA’s goals, detect and respond to high demand or route issues, and obtain 
+useful feedback from MBTA passengers. This proposal outlines our system design by describing 
+each of these functions and their implementations, and specifying how these decisions impact the 
+overall bus tracking system and the MBTA as a whole. 
+Data Storage 
+Within the MBTA warehouse, there are seven servers, each with an internal storage of 10 TB, 
+which have a wired connection with a throughput of 1 GB per second between them. Each server 
+or pair of servers has a speciﬁc function and stores the relevant data locally when possible, in order 
+to improve the modularity of the system and minimize data transfer between machines. The servers 
+are assigned as follows. 
+1. The radio server is connected to the radio transmitter and receiver and handles communication 
+between active buses and the servers in the warehouse. 
+2. The route planning server stores the MBTA’s static data sets and handles scenarios where 
+routes must be added or modiﬁed. This server stores the MBTA’s census data, bus meta-data, 
+route and schedule data, alternate stop data, and operator data, all of which are useful for 
+addressing route or capacity failures. 
+3. The backup route planning server is identical to the route planning server and is able to take 
+over its functionality in case of issues. 
+4. The failure-detection server is responsible for processing video data of bus occupancy and 
+alerting the route planning server in the case of a failure. 
+5. The short-term data server stores information on frequency of service, bus punctuality, and 
+estimates of passenger comfort over the past day. This server also stores the estimated 
+likelihood that a passenger will get oﬀ the bus at a given stop. 
+6. The long-term data server stores records of speciﬁc failures to meet comfort or reliability goals 
+over the previous two weeks, as well as averages for daily total passenger count, low-income 
+passenger count, transfer rate, and the short-term data listed above. 
+7. The mobile app server runs the MBTA mobile app and stores passenger feedback and recent 
+bus location data. 
+The server subsystem is designed to be highly modular, so each server is responsible for one 
+aspect of the bus system. If one server fails, other functionality of the system is not aﬀected. The 
+communication server, however, is an exception, as only one server can be connected to the radio 
+network, and all information transferred to or from buses relies on it. The modularity also ensures 
+that the rate of data transfer between servers in real time is signiﬁcantly less than the 1 GB/sec 
+wired connection between them, so throughput is not a major concern. 
+2 
+3 
+Data Collection and Distribution 
+Our system collects and stores a variety of data from the buses. Each bus must measure and 
+transmit data on location, timing, and the number of passengers to the central server. This data is 
+needed to robustly detect failures and assess reliability and comfort standards, taking into account 
+the potential inaccuracy of the collected data. Furthermore, the limited bandwidth on the trunk 
+radio limits potential communication between the bus control and server, meaning that much of 
+the communication must take place overnight in the warehouse. 
+3.1 
+Location Data 
+At the beginning of each day, each bus receives information from the radio server about the day’s 
+route via the in-warehouse wireless network. In addition to the usual route information, this also 
+includes an estimate of the rate at which passengers tend to remain on the bus at each stop. 
+During normal bus operation, the bus control displays the name of the next three upcoming 
+stops on the bus-operator interface. Meanwhile, it polls the GPS sensor to determine the bus’s 
+location. When the bus is reaches a stop, the bus control records the ID of the stop and the current 
+timestamp in memory, and updates the interface to include the next three stops. 
+3.2 
+Passenger Data 
+At each stop, the bus control attempts to maintain an estimate of the number of passengers riding 
+the bus. At each stop, this count is scaled down by the estimated passenger retention rate at this 
+stop, and increases by one for each payment reported by the payment system. The bus control 
+keeps track of the amount of time during which the estimated number of passengers is over the bus’s 
+capacity (1.4 times the number of seats). It also tracks the total number of payments and number 
+of transfers reported by the payment system. After each stop, the bus control sends a “heartbeat” 
+message to the server detailing the stop ID, current time and current estimate for passenger count. 
+Video data is used to improve the accuracy of the passenger count tracking system. To avoid 
+overloading the radio network, the server continuously maintains a priority queue of the buses, and 
+notiﬁes each in turn that it should send video data. The server adjusts the frequency of video data 
+collection to ensure that the network is not overloaded. Upon receiving this notiﬁcation, the bus 
+captures ﬁve frames of video data from the security cameras and transmits them to the server. 
+The failure-detection server processes these and determines the number of passengers on the bus, 
+sending this more accurate estimate back over the radio. The bus control updates its estimated 
+passenger count to this value and stores a record of the accurate count. If the number of passengers 
+in the video is greater than the capacity of the bus, the failure-detection server marks the bus 
+internally as overcrowded. Keeping the passenger count accurate improves reliability, as failures 
+can be detected more accurately. 
+Any time a bus not already known to be overcrowded sends a heartbeat message indicating 
+that its estimated passenger count is over capacity, the server increases that bus’s priority in the 
+queue so that it will be accurately counted sooner. To ensure all buses are counted accurately, this 
+reprioritization is only permitted to occur once for a given bus before it must wait through the 
+entire queue again. 
+To improve the estimates of passenger retention rate, the bus control also occasionally captures 
+and stores video data one stop later it transmits video data to the server. This video data is 
+stored in the bus control along with the ID of the previous stop to be uploaded and analyzed 
+once the bus returns to the warehouse. The bus control randomly chooses whether to perform this 
+3 
+storage every time video data is collected, ensuring not only that the videos do not overload the 
+bus control’s storage space, but also that information collection is spread throughout the day. At 
+the end of the day, the bus control this video data to the server over the in-warehouse network. 
+The failure-detection server then analyzes the video data to determine the diﬀerence in passenger 
+count from before and after the stop, and sends it to the short-term data server. This data is 
+averaged over time to improve estimates and is sent to the bus controls every day. Other statistics 
+are also transmitted to the server at the end of day and aggregated: the time at which each stop 
+was reached, the total number of passengers, the total number of transfers, and the total amount 
+of time the bus estimated it was over capacity. 
+4 
+Route Planning 
+4.1 
+Initial Route Assignments 
+As part of its data storage, the MBTA servers maintain historical data on the usage of diﬀerent 
+routes. This data provides a baseline for the allocation of buses to routes that happens each day. In 
+addition to this historical data, an employee for the MBTA will be in charge of adding descriptions 
+of high traﬃc events to the bus system, such as a convention or Red Sox game. Thus, any planned 
+events which create signiﬁcant congestion can be approached as a normal day, though more buses 
+will be necessary. 
+4.2 
+Failure Detection 
+As the buses go about their routes, they keep a running estimate of the number of passengers 
+onboard, occasionally updating this based on information from the central server. If a certain 
+percentage of the buses on a route are marked as overcrowded, then the failure-detection server 
+notiﬁes the route planning server of a need to add buses to the route. In the cases of a route 
+becoming unavailable or a new route being added, MBTA administrators will be contacted directly, 
+without requiring any work from our system to detect such a failure. In either case, the route 
+planning server is sent the IDs of the buses and routes being modiﬁed, as well as the number of 
+buses that will need to be mobilized. 
+4.3 
+Failure Recovery 
+If a new route is necessary for failure recovery, a system administrator will add the route to the list 
+maintained by the server, along with a signal that it requires more buses. These new routes are 
+either based on historically used routes (as in the case of subway line replacements) or designed 
+based on the census and alternate stop datasets stored by the MBTA. Once the route is added, the 
+server treats this as an issue of demand, as there is a route in demand with no active buses. The 
+mobile app server is also notiﬁed that a new route was created, and sends an alert informing its 
+users of the update. 
+When there is unexpected demand, the route-planning server is alerted by the failure-detection 
+server. Once the system detects a route with insuﬃcient buses, the server will add a bus to the 
+route either by diverting a bus from another route or by sending a bus straight from the warehouse. 
+If the route is close to the warehouse itself, then as many buses as necessary will be dispatched to 
+the route. Otherwise, the server will move a bus from a nearby route. To achieve this, it ﬁrst looks 
+up nearby routes and ﬁnds the number of buses present there. Each route, along with a list of the 
+buses currently on that route, stores the minimum number of necessary buses for normal operation. 
+4 
+Of the routes which have a number of buses above the minimum, the server selects the route with 
+the greatest diﬀerence between its total passenger capacity and total estimated passenger count. 
+The radio server sends the bus closest to the endpoint or midpoint of the selected route its new 
+itinerary and route assignment, which are communicated to the bus operator by the bus control 
+once the bus reaches the endpoint or midpoint. The route planning server then updates its bus 
+assignment data set to indicate that this change has occurred. 
+Another type of failure occurs when a route needs to be modiﬁed in some way because certain 
+stops or streets are inaccessible due to construction or an emergency situation. A system adminis­
+trator is informed when this needs to happen, and they will use the census and alternate stop data 
+stored on the servers to calculate a new route. Once this is calculated, the route is modiﬁed on 
+the server, and both the buses on the relevant route and the mobile app server are notiﬁed of this 
+change. 
+5 
+Mobile App 
+The proposed MBTA mobile app will serve an important method of communication between the 
+MBTA and its regular passengers, and will supplement the MBTA’s existing website. This app 
+will provide its users with an estimate of when a bus will service a given stop, calculated based 
+on bus location data and any bus reassignments made by the route-planning server. This app will 
+also alert passengers of any unexpected route changes, and provide a feedback form through which 
+passengers can submit ride ratings and speciﬁc complaints. 
+6 
+Use Cases 
+The MBTA bus system needs to operate eﬀectively under three major use cases: normal use, high 
+demand scenarios, and unexpected route failures. In any situation, if customers have complaints 
+about a recent ride, this can be addressed using the convenient feedback form and corroborated by 
+the recent failure records in the storage server. 
+6.1 
+Normal Conditions 
+Under normal conditions, the bus system meets all of its goals, as there are not enough passengers 
+to exceed bus capacity, and traﬃc is light enough that buses reach all of their assigned stops in a 
+timely fashion. Bus operators service their standard, most familiar route, and no failure correction 
+is necessary. 
+6.2 
+High Demand 
+During periods of high demand, buses will be reallocated from the warehouse or less crowded routes 
+to more crowded ones in order to maximize the average comfort of the passengers. Since only nearby 
+buses are chosen to be rerouted, this system responds to failures quickly and keep bus operators 
+near areas they know. A historic limiting factor has been a lack of idle buses, which our system 
+alleviates by searching for buses from nearby routes rather than immediately using an idle bus. 
+6.3 
+Unexpected Route Issues 
+In the case of unexpected route issues, MBTA administrators use the census and alternate stop 
+data, along with their experience maintaining the bus system, in order to calculate optimal route 
+5 
+7 
+changes. When a new route is designed, the system handles allocating buses to it in the same way 
+as during a high-demand situation, meaning the new route becomes operational very quickly. 
+Conclusion 
+Our system is designed to meet the requirements and constraints inherent to the problem of pro­
+viding real-time data collection, failure detection, and failure response for the MBTA bus network. 
+By combining real-time data from the payment system and security cameras with historical data 
+on passenger behavior, the system gains accurate passenger count estimates without exceeding the 
+capabilities of the existing network infrastructure. Our system detects failures of high demand by 
+analyzing these passenger counts and applying heuristics to determine when action is required, and 
+responds to these failures by moving buses onto the overloaded route, either from the idle pool or 
+from nearby routes as appropriate. In doing so, the system improves reliability and user experience 
+for the passengers while remaining scalable and minimizing data transfer within the system The 
+system’s modularity also plays an important role in limiting this transfer, as all of the system 
+modules store relevant and necessary data. By fulﬁlling these design goals, our system operates 
+well under both normal conditions and conditions of high demand. 
+6 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## fasttrack_dpr
+FastTrack: An Optimized Transit Tracking System for the MBTA 
+A Group of 3 MIT Students in 6.033 
+1 
+Contents 
+1 Introduction 
+3 
+2 System Overview 
+3 
+2.1 Data Collection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+3 
+2.2 Addressing Failures . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+4 
+2.3 Passenger Feedback . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+5 
+3 Design 
+5 
+3.1 Data Storage . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+5 
+3.2 Data Collection and Distribution . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+6 
+3.2.1 
+Network protocol . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+6 
+3.2.2 
+Location data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+7 
+3.2.3 
+Passenger data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+8 
+3.3 Route Planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+9 
+3.3.1 
+Initial route assignments . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+9 
+3.3.2 
+Failure detection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+9 
+3.3.3 
+Failure recovery . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+9 
+3.4 Mobile App . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10 
+4 Evaluation 
+10 
+4.1 Use Cases . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10 
+4.1.1 
+Normal conditions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10 
+4.1.2 
+High demand . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10 
+4.1.3 
+Unexpected route issues . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11 
+4.1.4 
+Historical Data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11 
+4.2 MBTA Requirements . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11 
+4.3 Data Management . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11 
+4.4 Scalability . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12 
+4.5 Network and Data Processing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13 
+4.6 Security . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14 
+5 Conclusion 
+14 
+6 Acknowledgements 
+14 
+2 
+1 
+Introduction 
+The Massachusetts Bay Transit Authority (MBTA) is seeking a design for a new real-time tracking 
+system for its network of buses across the greater Boston area. This tracking system will enable 
+the MBTA to collect data on several metrics by which it measures the success of its network, 
+including availability, accessibility, reliability, and passenger comfort. The MBTA’s current bus 
+system successfully meets its ﬁrst two goals, but has historically failed to meet its goals for reliability 
+and comfort. The MBTA has recently upgraded its infrastructure and is looking to improve on 
+the latter two metrics through a real-time tracking system. The system proposed in this document 
+utilizes the MBTA’s existing buses, network, and central servers to evaluate and improve on the 
+MBTA’s success in meeting its speciﬁc goals for these metrics. 
+FastTrack collects and processes bus and passenger data at scale, using this information to 
+adapt to changing demand and traﬃc conditions. The design prioritizes system reliability, user 
+experience, and modularity in a variety of common and uncommon scenarios. FastTrack aims to 
+achieve the MBTA’s speciﬁed goals for bus frequency, punctuality, and comfort to provide the best 
+travel experience to the MBTA’s passengers. It uses the existing modules of the MBTA—buses, bus 
+routes, radio network, and servers—in order to collect data relevant to the MBTA’s goals, detect 
+and respond to high demand or route issues, and obtain useful feedback from MBTA passengers. 
+This paper details the design of the FastTrack system by describing each of these functions and 
+their implementations, and specifying how these decisions impact the overall bus tracking system 
+and the MBTA as a whole. 
+2 
+System Overview 
+The FastTrack bus system has three main concrete goals: collecting data from buses about the 
+MBTA’s goals, addressing overcrowded bus routes and other route failures, and getting feedback 
+from passengers about their bus experience. In order to accomplish these goals, FastTrack uses 
+the MBTA’s existing infrastructure: its buses, equipped with security cameras, door and payment 
+sensors, and onboard computers; its ten-frequency radio network which communicates between the 
+buses and the main warehouse, and its warehouse servers connected via a wired connection. These 
+goals and modules are described in Figures 1 and 2 respectively. 
+Data Collection 
+Data Sensing 
+Passenger Count Estimation 
+Video Processing 
+Statistical Data 
+Data Transmission 
+Data Storage 
+Addressing Failure 
+Failure Anticipation 
+Outside News 
+Failure Detection 
+Failure Recovery 
+Passenger Feedback 
+Mobile App 
+Data Collection 
+Figure 1: Functional Overview 
+2.1 
+Data Collection 
+The MBTA has several speciﬁc targets to meet regarding stop frequency, reliability, and comfort, 
+and also wishes to track data about how many total passengers, transit-dependent passengers, and 
+route transfers its system has per day. In order to evaluate these metrics, the system must be able 
+to collect, store, and analyze various types of data from the buses. FastTrack collects ﬁve types of 
+3 
+Wired network 
+Radio Server 
+Route 
+Planning 
+Route Planning 
+Backup 
+Failure Detection 
+and 
+Video Processing 
+Short-term 
+Data Storage 
+Long-term 
+Data Storage 
+Mobile App 
+Server 
+Bus Control 
+Operator 
+Interface 
+Bus 
+Operator 
+Payment System 
+Security Cameras 
+Door Sensors 
+Trunk radio network 
+Figure 2: Module Overview 
+data from active buses: payment records, door sensor information, security camera photos, GPS 
+data (and associated stop IDs), and timestamps. Payment counts are stored locally on the bus 
+and combined with historical estimates to approximate how many passengers are on the bus at 
+each stop. Estimated passenger counts and the other sensor data are transferred over the MBTA’s 
+trunked radio network to the radio server in the main warehouse, where the information is then 
+distributed to the relevant servers for processing and storage. Bus data is sent to diﬀerent servers 
+depending on its purpose. Camera data is periodically sent to the failure-detection server, where 
+it is analyzed to determine an exact count of the number of passengers on a bus. The failure-
+detection server then sends a message to the radio server to tell the bus its actual passenger count 
+(to keep estimates from drifting too far), and also notiﬁes the route planning server if a a route is 
+overcrowded. GPS data and timestamps are stored in a database in the short-term data server as 
+stop records, which record the bus ID, stop ID and time, and can be referenced later to calculate 
+various metrics such as how often a stop was serviced and whether the stop was reached on time. 
+Stop records are also sent to the mobile app server in order to keep track of the location of buses 
+along each route. 
+2.2 
+Addressing Failures 
+In order to meet the MBTA’s goals for service reliability and passenger comfort, the bus system 
+must be able to detect when buses on a route are overcrowded and respond to both this situation 
+and other types of route issues. To accomplish this, the failure-detection server keeps track of the 
+number of passengers on each bus, and sends a message to the route planning server if too many 
+buses on a route are over a certain threshold for comfort. When the route planning server receives 
+this message, it uses the MBTA’s static data sets to ﬁnd nearby sources of buses (the warehouse 
+and uncrowded routes), and reassigns buses from one of these to the overcrowded route. It then 
+sends a message to the radio server, which passes on the assignment change to the aﬀected buses. If 
+a route needs to be temporarily changed due to construction or an emergency situation, the change 
+is entered manually by an MBTA employee, and the route planning server notiﬁes the radio server 
+4 
+which notiﬁes the aﬀected buses. If a new route needs to be created, it is also entered manually, 
+and buses are assigned to it in the same way as in an overcrowded route. 
+2.3 
+Passenger Feedback 
+ﾭ
+­
+gers. This system accomplishes this through the use of a mobile app, run on one of the warehouse 
+servers. The app contains several features useful for MBTA passengers, including bus location 
+tracking, schedules, and notiﬁcations of any unexpected route changes. The app also contains a 
+simple rating form, which is the primary method of getting feedback from passengers about their 
+level of satisfaction with their bus ride. The form allows passengers to rate their overall experience 
+and add any other speciﬁc comments or complaints they have about their ride. 
+3 
+Design 
+3.1 
+Data Storage 
+Within the MBTA warehouse, there are seven servers, each with an internal storage of 10 TB, which 
+have a wired connection with a throughput of 1 GB per second between them. Each server or pair 
+of servers has a speciﬁc function and stores the relevant data locally when possible, in order to 
+improve the modularity of the system and minimize data transfer between machines. All but one 
+of the servers can fail for up to two minutes at a time, but the modularity of FastTrack’s design and 
+redundancy for important functions minimize the negative impact of any particular server failing. 
+The functions of the servers are assigned as follows. 
+1. ﾭ
+­
+tion between active buses and the servers in the warehouse. It receives sensor data from buses 
+and distributes it to the appropriate servers, and sends route change alerts to buses when 
+prompted by another server to do so. The radio server is crucial for communication between 
+the buses and the other servers, and needs maximal uptime since most computation at the 
+warehouse requires data received from buses. Additionally, bus operators must always be able 
+to contact the warehouse in the case of an emergency. To address this need, FastTrack uses 
+the MBTA’s reliable hardware for the radio server, since it is the one server that the others 
+must depend on. Additionally, the radio server also stores the bus metadata and operator 
+datasets since it needs to refer to these during the course of its operation. 
+2. The route planning server handles scenarios where bus routes must be added or modiﬁed, or 
+certain routes are overcrowded and need more buses to reach the MBTA’s comfort goals. This 
+server stores the MBTA’s static data sets – census data, bus meta-data, route and schedule 
+data, alternate stop data, and operator data – all of which are useful for addressing route 
+or capacity failures. This data is stored locally in order to improve the modularity of the 
+system. 
+3. The backup route planning server is identical to the route planning server and is able to 
+take over its functionality in case the ﬁrst server fails. One of FastTrack’s major priorities is 
+being able to respond to route and overcrowding issues quickly, so the system includes some 
+redundancy in the task of addressing failures. Recalculating routes and reassigning buses are 
+both very time-sensitive tasks, so having a backup server avoids any potential delays caused 
+by the ﬁrst server failing and improves the average response time of the system. 
+5 
+4. The failure detection server processes payment, door sensor, and video data from buses in 
+order to determine bus occupancy and alerts the route planning servers if it detects that a 
+bus route is overcrowded. 
+5. The short-term data server stores a database of per-route information on frequency of service, 
+bus punctuality, estimated passenger counts, and number of transfers over the past day. This 
+server also calculates and stores the estimated likelihood that a passenger will remain on the 
+bus at each stop. 
+6. The long-term data server stores a database of records of speciﬁc failures to meet comfort 
+or reliability goals over the previous two weeks, as well as daily records for total passenger 
+count, low-income passenger count, and transfer rate. It also stores daily averages over all 
+stops of the short-term data listed above, as well as long-term averages over time for each 
+stop. 
+7. The mobile app server runs the MBTA mobile app and stores passenger feedback and recent 
+bus location data. 
+The server subsystem is designed to be highly modular, so each server is responsible for one 
+aspect of the bus system. If one server fails, other functions of the system are not aﬀected, since 
+servers work on independent tasks and store all relevant data locally. The communication server is 
+an exception to this modularity since only one server can be connected to the radio network and 
+all information transferred to or from buses must rely on it. However, this server uses the reliable 
+hardware and is guaranteed not to experience any failures, so it is acceptable for other servers to 
+rely on it. The modularity also ensures that the rate of data transfer between servers in real time 
+is signiﬁcantly less than the 1 GB/s wired connection between them, so throughput is not a major 
+concern. 
+3.2 
+Data Collection and Distribution 
+FastTrack collects and stores a variety of data from the buses. Each bus contains a bus control, 
+a computer with 128 MB of storage, which centrally manages the bus’s sensors, radio connection, 
+and operator interface. Each bus control must measure and transmit data on location, timing, 
+and the number of passengers to the central server. This data is used to detect failures and assess 
+reliability and comfort standards, taking into account the potential inaccuracy of the collected data. 
+Furthermore, the limited bandwidth on the trunk radio limits potential communication between 
+the bus control and server, meaning that much of the communication takes place overnight. 
+3.2.1 
+Network protocol 
+The servers and buses communicate to each other via a trunked radio network. In order for these 
+modules to interoperate smoothly, they use a common protocol to pass messages across this channel. 
+The protocol both ensures that messages are understood by the correct recipient, and disambiguates 
+between diﬀerent types of messages. 
+The radio network has ten frequencies for communication, each of which has a capacity of 
+16 Mbit/s, in addition to the radio server’s dedicated transmission frequency. The server transmits 
+all of its messages over this frequency; all bus controls listen on this dedicated frequency but do 
+not transmit to it. In order for a bus control to transmit a message, it requests a frequency from 
+the trunk controller, and then transmits the message over the assigned frequency. Each message 
+has the format described in Figure 3. 
+6 
+Source address 
+Destination address 
+Type 
+Length 
+Data 
+Figure 3: Radio message format 
+0. Heartbeat 
+1. Route update 
+2. Video data request 
+3. Video data 
+4. Video passenger count 
+5. Statistical information 
+6. Voice communication request 
+7. Voice communication data 
+8. Voice communication end 
+9. Error message 
+Figure 4: Radio message types 
+The addresses are unique 48-bit numbers, each of which identiﬁes either a bus, the radio server, 
+or ”broadcast” (all of the buses). ”Type” is an 8-bit number identifying the type of data being sent. 
+The 11 possible types are enumerated in Figure 4; the format allows the protocol to be extended 
+with up to 256 possible message types. 
+”Length” is a 32-bit number representing the length of the data in bytes. Since no single 
+message should even approach 232 bytes (that is, 4 GiB) in size, this is suﬃcient. The remainder 
+of the message is the raw data, whose exact format depends on the type of data being sent. Voice 
+communication data is treated specially in that the total length of the voice communication may 
+be unknown when the transmission begins. Therefore, the “Length” ﬁeld is ignored for voice 
+communication, and the special data type “Voice communication end” is used to signal that the 
+voice communication is ended. 
+3.2.2 
+Location data 
+At the beginning of each day, each bus receives information from the radio server about the day’s 
+route via the in-warehouse wireless network. In addition to the usual route information, this also 
+includes an estimate of the rate at which passengers tend to remain on the bus at each stop, 
+calculated by aggregating past data. 
+7 
+During normal bus operation, the bus control displays the name of the next three upcoming 
+stops on the bus-operator interface. Meanwhile, it polls the GPS sensor to determine the bus’s 
+location. When the bus reaches a stop, the bus control records the ID of the stop and the current 
+timestamp in memory, and updates the interface to include the next three stops. 
+3.2.3 
+Passenger data 
+The bus control attempts to maintain an estimate of the number of passengers riding the bus. At 
+each stop, this count is scaled down by the estimated passenger retention rate for the stop, and is 
+increased by one for each payment reported by the payment system. The bus control keeps track of 
+the amount of time during which the estimated number of passengers is over a certain threshold for 
+comfort, which we set at 1.2 times the number of seats. This threshold is intentionally below the 
+MBTA’s comfort requirements ratio, prioritizing customer experience over computation resources. 
+After each stop, the bus control sends a “heartbeat” message to the server detailing the stop ID, 
+current time, aggregate transfer data and current estimate for passenger count. 
+Video data is used to improve the accuracy of the passenger count tracking system. Keeping the 
+passenger count accurate improves reliability, reducing the chances of false positives and negatives 
+in the failure detection system. However, the video data must be processed on the server rather 
+than on the bus control itself, owing to the cost of the video processing algorithm. We assume that 
+ﬁve frames of video data suﬃce to calculate the passenger count with 95–98% accuracy. 
+To avoid overloading the radio network, the radio server maintains a priority queue of the buses, 
+and notiﬁes them to send video data. The server notiﬁes ﬁve buses at a time, so that they can 
+simultaneously transmit on diﬀerent frequencies. Upon receiving this notiﬁcation, the bus captures 
+and transmits ﬁve frames of video data from the security cameras. The failure-detection server 
+processes these and determines the number of passengers on the bus, sending this more accurate 
+estimate back over the radio. The bus control updates its estimated passenger count to this value 
+and stores a record of the accurate count. If the number of passengers in the video is greater than 
+the comfort threshold, the failure-detection server marks the bus internally as overcrowded. Once 
+all ﬁve buses’ video data have been processed, the server notiﬁes the next highest set of ﬁve buses 
+in the priority queue. Waiting until the processing is complete before notifying the next set of 
+buses ensures that neither the network nor the video processing server is overloaded, improving 
+FastTrack’s reliability. The server also maintains the rule that a bus not marked as overcrowded 
+or potentially overcrowded may not be notiﬁed for video data collection more than once per 20 
+minutes. This decreases the potential for passengers’ locations to be tracked using the collected 
+video data, without compromising any accuracy for buses known to be crowded. 
+Any time a bus not already known to be overcrowded sends a heartbeat message indicating that 
+its estimated passenger count is over the comfort threshold, the server marks that bus as potentially 
+overcrowded, and increases that bus’s priority in the queue so that it will be accurately counted 
+sooner. To ensure all buses are counted accurately, this reprioritization is only permitted to occur 
+once for a given bus before it must wait through the entire queue again. 
+To improve the estimates of passenger retention rate, the bus control also captures and stores 
+video data one stop after it transmits video data to the server. This video data is stored in the bus 
+control, along with the ID of the previous stop, to be uploaded and analyzed once the bus returns 
+to the warehouse. To ensure that the amount of data stored in this way is reasonably bounded, 
+the bus control does not perform this storage more than once per 20 minutes. At the end of the 
+day, the bus control sends this video data to the radio server over the in-warehouse network. Since 
+the radio, route planning, and route planning backup servers are otherwise idle at night, FastTrack 
+parallelizes the task of running the video processing algorithms across these three servers as well as 
+8 
+the failure-detection server. These servers analyze the video data and send the passenger count to 
+the short-term data storage server, which determines the diﬀerence in passenger count from before 
+and after the stop. This data is averaged over time to improve estimates and is sent to the bus 
+controls every day along with the route information. Other statistics are also transmitted to the 
+server at the end of day and aggregated: the time at which each stop was reached, the total number 
+of passengers, the total number of transfers, and the total amount of time the bus estimated it was 
+over the comfort threshold. These statistics are used to calculate the MBTA’s metrics for ﬂeet 
+monitoring. 
+3.3 
+Route Planning 
+3.3.1 
+Initial route assignments 
+As part of its data storage, the MBTA servers maintain historical data on the usage of diﬀerent 
+routes. This data provides a baseline for the allocation of buses to routes that happens each day. In 
+addition to this historical data, an employee for the MBTA will be in charge of adding descriptions 
+of high traﬃc events to the bus system, such as a convention or Red Sox game. Thus, any planned 
+events which create signiﬁcant congestion can be approached as a normal day, though more buses 
+will be necessary. 
+3.3.2 
+Failure detection 
+As the buses go about their routes, they keep a running estimate of the number of passengers 
+onboard, which is updated based on information from the central server. If a majority of the buses 
+on a route are marked as overcrowded, then the failure-detection server notiﬁes the route planning 
+server of a need to add buses to the route. In the cases of a route becoming unavailable or a 
+new route being added, MBTA administrators will be contacted directly via a process external to 
+FastTrack. In both cases, the administrator will add or modify routes to the network as necessary. 
+In all cases, the route planning server is sent the IDs of the routes being modiﬁed, as well as the 
+number of buses that will need to be mobilized. 
+We choose to base failure detection on passenger counts rather than the frequency with which 
+buses service stops. This is because we aim to prioritize passenger comfort over the reliability of 
+bus service. In addition, a high passenger count on a route tends to indicate that there are not 
+enough buses on that route, where adding more buses to the route is likely to alleviate the problem. 
+On the other hand, bus lateness without a high passenger count is often a symptom of heavy traﬃc 
+along the route. This is unlikely to be helped, and could even be made worse, by the addition of 
+more buses. Thus FastTrack detects failures based on high passenger counts, rather than frequency 
+of service. 
+3.3.3 
+Failure recovery 
+Whenever there is unexpected demand, the failure-detection server is notiﬁed of the route and the 
+number of extra buses it requires. Once the system detects a route with insuﬃcient buses, the 
+server adds a bus to the route either by diverting a bus from another route or by sending a bus 
+straight from the warehouse. If the route is close to the warehouse itself, buses are dispatched 
+directly from the warehouse. Otherwise, the server moves a bus from a nearby route. The server 
+looks up nearby routes and buses operating on them. Each route, along with a list of the buses 
+currently on that route, stores the minimum number of necessary buses for normal operation. Of 
+the routes which have a number of buses above the minimum, the server selects the route with the 
+9 
+greatest diﬀerence between its total passenger capacity and total estimated passenger count. The 
+radio server sends the bus closest to the endpoint or midpoint of the selected route, as recorded 
+by the bus heartbeat messages, its new itinerary and route assignment, which are communicated 
+to the bus operator by the bus control once the bus reaches the endpoint or midpoint. The route 
+planning server then updates its bus assignment data set to indicate that this change has occurred. 
+Another type of failure occurs when a route needs to be modiﬁed in some way because certain 
+stops or streets are inaccessible due to construction or an emergency situation. In this case, an 
+MBTA system administrator uses the census and alternate stop data stored on the servers to 
+calculate a new route. Once this is calculated, the route is modiﬁed on the server, and both the 
+buses on the relevant route and the mobile app server are notiﬁed of this change. 
+3.4 
+Mobile App 
+The MBTA mobile app serves as an important method of communication between the MBTA and its 
+regular passengers, and supplements the MBTA’s existing website. This app provides its users with 
+several useful features. First, the app contains information about each of the bus routes, including 
+their stop locations and schedule information. Additionally, the app provides its users with an 
+estimate of when the closest bus will service a given stop, calculated based on bus location data 
+and any bus reassignments made by the route-planning server. This app also alerts passengers of 
+any unexpected route changes, and provides a feedback form through which passengers can submit 
+ride ratings and speciﬁc complaints. The form is completely anonymous, and collects information 
+about the route that was taken, the time of day, an overall ride rating out of ﬁve stars, and a text 
+box for users to include speciﬁc comments or complaints. 
+4 
+Evaluation 
+4.1 
+Use Cases 
+The MBTA bus system needs to operate eﬀectively under three major use cases: normal use, high 
+demand scenarios, and unexpected route failures. In any situation, if customers have complaints 
+about a recent ride, this can be addressed using the convenient feedback form and corroborated by 
+the recent failure records in the storage server. 
+4.1.1 
+Normal conditions 
+Under normal conditions, the bus system meets all of its goals, as there are not enough passengers 
+to exceed bus capacity, and traﬃc is light enough that buses reach all of their assigned stops in a 
+timely fashion. Bus operators service their standard, most familiar route, and no failure correction 
+is necessary. 
+4.1.2 
+High demand 
+During periods of high demand, buses will be reallocated from the warehouse or less crowded routes 
+to more crowded ones in order to maximize the average comfort of the passengers. Since only nearby 
+buses are chosen to be rerouted, this system responds to failures quickly and keep bus operators 
+near areas they know. A historic limiting factor has been a lack of idle buses, which FastTrack 
+alleviates by searching for buses from nearby routes rather than immediately using an idle bus. 
+10 
+4.1.3 
+Unexpected route issues 
+In the case of unexpected route issues, MBTA administrators use the census and alternate stop 
+data, along with their experience maintaining the bus system, in order to calculate optimal route 
+changes. When a new route is designed, the system handles allocating buses to it in the same way 
+as during a high-demand situation, meaning the new route becomes operational very quickly. 
+4.1.4 
+Historical Data 
+In the case that the MBTA needs to investigate a claim that a speciﬁc bus was extremely late, it can 
+query the records of speciﬁc failures dating back two weeks on the long-term data storage server. 
+Thus, it is possible to address customer complaints; and in general these should be unnecessary 
+for the MBTA to know that something went wrong. FastTrack keeps track of failures, allowing the 
+MBTA system to be easily audited. 
+4.2 
+MBTA Requirements 
+We now evaluate FastTrack’s ability to meet the MBTA requirements for ﬂeet monitoring, passenger 
+feedback, and failure response. 
+FastTrack is directly monitors the metrics required by the MBTA, including frequency of service, 
+bus punctuality, per-bus passenger count, and total passenger count both overall and in low-income 
+areas. It can also calculate route coverage directly from the census and route information databases. 
+Finally, FastTrack monitors the number of passengers who use bus transfers, provided that the 
+payment system detects these transfers (that is, they are made using Charlie Cards). FastTrack 
+calculates and stores these metrics aggregated both over time and over the number of stops, allowing 
+the MBTA to analyze the data for both geographically and physically correlated trends. 
+The mobile app recommended as part of FastTrack allows for passenger feedback to be collected 
+and stored in a controlled and anonymous fashion, without increasing the complexity of the main 
+FastTrack system. This strikes a balance between the additional complexity of using an integrated 
+application to communicate through the bus control, and the diﬃculty of integrating, anonymizing, 
+and storing data from uncontrolled backchannels. 
+We also evaluate FastTrack against MBTA’s service targets for reliability and comfort. We do 
+not evaluate route coverage, since it is outside FastTrack’s scope. Because FastTrack eﬃciently 
+redistributes buses from nearby routes in the case of failure, we expect that the service targets will 
+be met unless FastTrack is unable to to detect a failure. This can occur if the passenger counts are 
+underestimated. However, because the passengers are counted to within 95–98% accuracy at least 
+once every 20 minutes, this provides an upper bound on the amount of time it can take before a 
+failure is detected. Another way the service targets might not be met is if there are not enough 
+buses to alleviate all failures. In this case, FastTrack still redistributes available buses among the 
+routes as best it can. Since the design of FastTrack prioritizes comfort and reliability, these service 
+targets should be attained in most cases. 
+4.3 
+Data Management 
+FastTrack uses large amounts of data in various ways. We evaluate FastTrack’s data management to 
+determine the feasibility with which its design stores these datasets, both in transit and long-term. 
+The static data-sets stored on the route planning servers (and replicated somewhat on the radio 
+server) comprise 820 MB in total; this is negligible compared to the 10 TB of storage available to 
+each server. 
+11 
+The data stored on the short-term data server in the form of stop records includes information 
+on the time at which each bus serviced each stop over the last day, as well as the estimated 
+number of passengers at that stop. It also includes the number of transfers and the percentage of 
+passengers who remained on the bus at each stop. Since the route and schedule dataset also contains 
+comparable amounts of information for each stop, we assume that this dataset is comparable to the 
+route and schedule dataset (100 MB) in size. As before, this is negligible compared to the amount 
+of storage available. 
+The long-term data server stores records of speciﬁc failures to meet comfort or reliability goals. 
+It also stores daily records of statistics aggregated over all stops, as well as statistics for each stop 
+aggregated over time. The records of failures and per-stop aggregate statistics are constant and 
+negligible in size. Since the server stores a very small amount of additional data each day, it should 
+be able to practically store this data for years without requiring additional space. The data stored 
+by the mobile app server is similarly negligible in size. 
+The amount of data stored by each bus control, on the other hand, requires more consideration. 
+We can expect that each route contains about 40 stops, and that each bus makes about 360 stops 
+(about one stop every 3 minutes) per day. For each individual stop on a route, the bus must store 
+a stop ID, the stop’s location, the stop’s description, and the times at which the bus is scheduled to 
+service the stop. Assuming that each of these can be stored in a 64-bit number, this requires only 
+3.84 kB of data. In addition to this data, every 20 minutes the bus control may store ﬁve frames 
+(240 kB) of video data to be analyzed later. Over the course of a day, this requires about 64.8 MB, 
+which is within the bounds of the bus control’s storage capacity, even if video data is queried more 
+often. 
+We thus ﬁnd that the amount of data stored by the servers is easily within the amount of 
+storage available, leaving plenty of room either to scale to larger scenarios or to collect greater 
+amounts of data. However, FastTrack’s design does not require the storage of large amounts of 
+data. In particular, FastTrack avoids storing video data for longer than is required to be processed 
+for privacy reasons. 
+4.4 
+Scalability 
+In evaluating how FastTrack scales, the primary notions of scalability to consider are the number 
+of buses necessary as well as the number of routes and the distance between them. In both notions 
+of scaling, FastTrack keeps up with an increase in system size without requiring substantially more 
+resources. 
+First, we will discuss the scenario where more buses are added to the same network to meet 
+demand. As described in the previous section, the amount of data stored is well within the current 
+capacity of FastTrack’s servers, and adding more buses will not strain data storage. In terms of 
+processing data, the major bottleneck is the treatment of visual data. However, the analysis of 
+FastTrack’s network load again shows that the radio network will not be running at full capacity, 
+meaning that it can accommodate the traﬃc caused by new buses. Finally, the biggest concern 
+when adding more buses is the time for video processing, both in real time during the day and 
+overnight. Here, the system suﬀers the greatest loss in performance, and will likely mean that 
+buses take longer between getting accurate passenger counts. However, this can also be partially 
+alleviated by assigning more servers to the task of video processing, which would allow FastTrack 
+to scale well when adding buses to meet overall higher demand. 
+Another important question of scalability is the ability to scale to diﬀerent network topologies 
+present in diﬀerent cities, both when routes get sparser and further apart and when condensed into 
+a small physical area. Here, the main concern will be the eﬀectiveness of failure recovery, as an 
+12 
+important part of the protocol is the transfer of buses towards busier routes. Failure recovery is 
+composed of an algorithm that determines which bus will be moved, followed by that bus physically 
+moving from one route to another. However, the algorithm given iterates over nearby routes and 
+calculates the extra capacity on each route, a simple calculation. So, running the algorithm should 
+not take much time regardless of network size, meaning the speed at which failure recovery occurs 
+is controlled by the time it takes for a bus to move between routes. This means that having more 
+routes closer together will improve the operation of FastTrack, as moving buses will be much easier, 
+Additionally, it will also be easier to ﬁnd the bus to move, as a denser topology will mean that 
+routes have more neighbors and thus more chances to ﬁnd a bus to move. For sparser networks, 
+FastTrack scales considerably more poorly, as route changes will take longer to pull of and there 
+will be less opportunity for buses to move to the routes where they are most needed. 
+4.5 
+Network and Data Processing 
+In order for FastTrack to function eﬀectively, the buses and servers must communicate to each 
+other with suﬃcient frequency both to keep the servers informed of the status of the buses, and to 
+ensure that the buses’ passenger count estimates are accurate. Therefore, we numerically estimate 
+the frequency with which these communications can occur, and evaluate the ability of the servers 
+to process this data in the amount of time required. We compute these estimates in the worst 
+case, assuming that all 1036 of the buses are actively collecting as much data as FastTrack’s design 
+allows. 
+The radio network is capable of handling up to 16 Mbit/s on each of its frequencies, with 10 ms 
+of latency. We assume that the time it takes for a bus to be assigned a frequency is negligible when 
+one is available. Furthermore, most of the types of message data are negligibly small. For instance, 
+a single heartbeat message from the bus to the server contains 136 bits of protocol overhead, a 
+stop ID (64 bits), timestamp (64 bits), and passenger count estimate (at most 8 bits). Even with 
+all 1036 buses attempting to send a heartbeat message at once, this would require only 1.8% of 
+the available network capacity per second on a single frequency. Similarly, voice communication 
+does not require a signiﬁcant amount of bandwidth; furthermore it is required only in exceptional 
+situations like emergencies. We can safely assume that the radio network can always accommodate 
+these small messages using only a couple frequencies, so we will focus only on the messages which 
+contain large amounts of data. These are the video data transmissions. 
+Each round of video collection consists of ﬁve buses each transferring ﬁve frames of video data 
+to the radio server in parallel, which forwards the video data over the 1 Gbit/s wired network to the 
+video processing server to be analyzed; the resulting passenger counts are then transmitted back 
+to the buses. We also assume that the video processing algorithm used on the server requires 0.1 s 
+per frame. The total time required to transmit the video data, process it, and return the passenger 
+counts is about 3.17 s. We also note that only 6 MB of video data is ever held in memory either by 
+the radio server or the video processing server during this process. 
+With 1036 buses, we can thus expect that each bus may receive an updated passenger count 
+approximately every 11 minutes, while using only 5 out of the 10 available frequencies. For buses 
+which are known to be overcrowded or potentially overcrowded, video data collection will occur 
+at this rate. However, we intentionally reduce this frequency to once per 20 minutes for other 
+buses; this is for privacy reasons to be discussed in the next section. In any case, it is clear that 
+FastTrack’s network is capable of handling the required amounts of data transmission. 
+We also need to consider the time taken to process the video data stored on the bus controls 
+at the end of each day. Over the course of the day, each of the buses captures and stores about 
+270 frames, or 64.8 MB. This data is transferred over the 54 Mbit/s in-warehouse wireless network. 
+13 
+Assuming that four buses can simultaneously transfer data via this network to the four servers 
+performing video processing, the data transfer takes about 42 minutes, while processing the video 
+data itself takes approximately 2 hours in total. Thus this data processing takes place in well under 
+the 6 hours of nighttime available. 
+4.6 
+Security 
+To evaluate the security of FastTrack, we ﬁrst consider how much information someone listening 
+in to the radio network could obtain. Much of the traﬃc on the network consists of location data 
+for the buses, which is publicly available and thus has few consequences for security. Under normal 
+operation, the sensitive data sent along the network consists of passenger counts and video data 
+to be processed. The former piece of information is unlikely to be useful, as in general it will not 
+be perfectly accurate and makes no reference to which individuals are on the bus. Finally, the 
+video data is a potential point of abuse, but the choice to limit video data transfer to once every 
+20 minutes means that it is not possible to follow someone from bus to bus, as it will be essentially 
+random when the data is sent. Because the video data is only sent sparingly, someone listening in 
+to the radio network will not be able to get much information about when individual passengers 
+get on or oﬀ a bus. 
+Another possible breach of security is an MBTA employee with access to the servers. However, 
+this employee will not have much more data than someone listening to the radio network. All of the 
+stored data is completely anonymized, with reference only to the number of people on or leaving a 
+bus. With video data, it is easier to ﬁnd when someone gets oﬀ, as they have access to the video 
+data before and after a stop. While transfers are tracked, individuals who are transferring are 
+not tracked, but rather an aggregate count, meaning that the employee has no information about 
+speciﬁc passenger transfers. Overall, FastTrack is secure, only making a small sacriﬁce to meet 
+MBTA performance targets by sending video data. 
+5 
+Conclusion 
+FastTrack is designed to meet the requirements and constraints inherent to the problem of providing 
+real-time data collection, failure detection, and failure response for the MBTA bus network. By 
+combining real-time data from the payment system and security cameras with historical data on 
+passenger behavior, FastTrack calculates accurate passenger count estimates without exceeding the 
+capabilities of the existing network infrastructure. It detects failures of high demand by analyzing 
+these passenger counts and applying heuristics to determine when action is required, and responds 
+to these failures by moving buses onto the overloaded route, either from the idle pool or from 
+nearby routes as appropriate. In doing so, FastTrack improves reliability and user experience for 
+the passengers while remaining as scalable and modular as possible. By fulﬁlling these design goals, 
+FastTrack succeeds in fulﬁlling the MBTA’s bus system goals under all conditions. 
+6 
+Acknowledgements 
+We would like to thank the entire 6.033 staﬀ for their help in improving our knowledge of systems 
+and helping us write this paper. Additionally, we would like to speciﬁcally thank Karen Sollins, our 
+recitation instructor, Emily Zhang, our TA, and Michael Schandorf, our tutorial instructor for their 
+instruction and help throughout the semester. Finally, we thank Katrina LaCurts for teaching the 
+class and designing this project. 
+14 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## massrttc_dppr
+Massachusetts Real Time Transit Control (MassRTTC) 
+A Group of 3 MIT Students in 6.033 
+1 
+Introduction 
+The MBTA bus network serves almost 400,000 people daily and i s hence key to the economic functioning of 
+Greater Boston. To provide high quality service to i ts customers, the MBTA needs to provide frequent, reliable, 
+and comfortable service. However, although bus routes are scheduled to meet even peak demands, 
+unpredictable congestion and ﬂuctuating demands can l ead to deteriorated quality of service. 
+To meet these needs, MassRTTC is an integrated real-time control system designed to meet the following 
+goals: 
+• Frequent service. If routes are not serviced once every 20 minutes per stop, riders can perceive the
+service as unreliable, discouraging them from using it. Thus, frequent service both meets the needs of
+citizens and sustains ridership.
+• Low headway variability. Inelastic bus demand means buses operating with scheduled headways can
+meet demand. However, when a bus is late, especially during peak hours, it picks up more passengers,
+increasing dwell times, further pushing it behind schedule. The following bus thus has fewer waiting
+passengers, pushing it ahead of schedule. Eventually, the buses form a pair, doubling waiting times and
+leaving the front bus overcrowded. This eﬀect is known as bunching and is documented as a source
+of unreliability by Strathman et al. (2003) and Xuan et al. (2016)[3][4]. Preventing this is key to
+providing reliable service.
+• Passenger comfort. The passenger to seat ratio on buses should be under 1.4, with less than one
+passenger standing for every passenger seated.
+• Resilience. The bus network should keep running smoothly even in case of unexpected failures such
+as road closures or subway breakdowns.
+MassRTTC includes automatic vehicle location and passenger counting systems. This is used by a 
+central server to control and, if necessary, reroute buses. The server instructs operators to obey minimum 
+and maximum dwell times to prevent bunching, informs them to new routing, and deploys reserve vehicles 
+to meet unexpected demands. While automation will improve the eﬃciency of management, for certain 
+decisions, the system defers authority to humans, who better understand the complexity of cities. 
+2 
+System Design 
+2.1 
+Components 
+2.1.1 
+Buses 
+The MBTA has 1036 total buses. Buses are equipped with automatic vehicle location, passenger counting 
+and fare collection systems. A bus interface communicates with the driver. A payment interface records 
+payments and CharlieCard information, including transfers. 
+1
+2.1.2 
+Network 
+The buses, as well as the MBTA warehouse, each have a radio transmitter and receiver. Buses and the 
+server can transmit and receive data simultaneously. During the day, buses can transmit data to the server 
+or other buses using one of 10 frequencies, while the server can send data using its own dedicated frequency. 
+At the warehouse buses can wirelessly communicate with increased throughput. Server machines com­
+municate with each other via wired network. 
+2.1.3 
+Server 
+The server has a master-worker architecture. The master is the machine that directly communicates with 
+buses via the transmitter. It stores data, communicates with buses, and assigns tasks (described in section 
+2.3 ) to sub-masters. It also has an interface for system administrators to manually change system statuses, 
+including deploying protocols for situations the server cannot detect, and querying the database. 
+A sub-master breaks tasks down further and assigns them to workers. It analyzes the results from the 
+workers and sends the analysis to the master. The analysis can include protocols to deploy, or data to store 
+or send to buses. 
+Sub-masters and workers are chosen randomly, and a sub-master for one task can be a worker for another. 
+This ensures that tasks are split evenly, so that in case of a machine failure, less data of each type are lost 
+and the system can recover more easily. 
+2.2 
+Bus Data Collection 
+Data are collected to allow the server to make informed decisions to maintain quality service. 
+2.2.1 
+Vehicle location 
+Buses collect GPS data each second. A bus decides that it has passed a stop when it passes in, and 
+then out, of a 30m radius from a stop. The bus uses this information to display the next 3 stops on the bus 
+interface. This slight overestimate prevents the display from changing before the bus has actually reached 
+the stop. 
+2.2.2 
+Passenger counting 
+Buses rely on both beam sensor and security camera data to count passengers. The bus keeps a local 
+count using its beam sensor, an overestimate because it cannot detect passengers alighting via the back 
+door. If the passenger-seat ratio estimate exceeds 1.4, the bus sends 5 frames from its security camera to the 
+servers for a more accurate count. Keeping an overestimate and only updating when the count is relevant 
+reduces network and server load. 
+2.2.3 
+Data transfer 
+Buses send passenger count analysis, GPS and payment data to the server. Each bus stores its GPS 
+reading every 5 seconds and sends them in batches to the server every minute. Data on the network are sent 
+infrequently enough that the entire ﬂeet can share the 10 frequencies without long delays. 
+Fare and transfer data are stored in the bus control and transferred to the server at night for security. 
+2.3 
+Server Data Processing 
+The server does heavier computation to maintain quality functioning of the bus network. 
+2
+2.3.1 
+Passenger counting 
+Every time the server receives a request to count the passengers on a bus, it runs a computer vision 
+algorithm on the video frames provided. It then discards the frames, stores the count, and sends the count 
+to the requesting bus. 
+2.3.2 
+Detecting supply issues 
+Bunching is an important cause of crowding and unreliability (section 1). MassRTTC distinguishes 
+between deploys protocols to alleviate diﬀerent high demand scenarios. For each route, the server checks for 
+pairs of buses that are less than 3 minutes apart and considers three cases: 
+• The leader bus is crowded and the follower is not. Separation is needed to balance the load and 
+decrease wait times. The buses are ﬂagged, Protocol 1 is initiated between the buses, and Protocol 2 
+is initiated on the follower (sections 2.4.1 and 2.4.2). 
+• Neither bus is crowded. Separation is required to meet frequency targets. The follower is ﬂagged 
+and Protocol 2 is initiated (section 2.4.2) 
+• Both buses are crowded. Neither strategy will help. This may indicate that the entire route is 
+crowded. If a number of consecutive buses on the route are too crowded, Protocol 3 is initiated (section 
+2.4.3). 
+Buses are unﬂagged once their headways are restored. 
+Since the server counts passengers only on a subset of buses (section 2.2.2), it lacks accurate information 
+about buses with low load. Hence, if a bus’s passenger count is stale (older than 5 minutes), it assumes 
+that the bus is under low load. If it detects a congestion situation, it only ﬂags buses that have fresh data. 
+Otherwise, it sends a request to that bus get video data for veriﬁcation. In order to deal with changing 
+traﬃc data staleness, this algorithm is run every minute. 
+2.3.3 
+Other Data Analysis 
+Since these data are not used for real-time control, the analyses are only run at night. 
+• Reliability. Based on location data, the server checks whether each bus reached its control points 
+within 3 minutes of its schedule. The server also computes the mean and variance of headways, and 
+uses this to estimate average waiting times. Ideal 20 minute service would result in 10 minute waiting 
+times, and the server looks for routes that fail this target signiﬁcantly. 
+• Mobility patterns. Gordon (2012) describes techniques to estimate passenger destinations and trans­
+fers even though passengers do not tap out or may use cash.[1] Combining this with census data can help 
+planners better understand mobility patterns, including popular transfers, the prevalence of transit-
+dependent passengers, and the coverage of the network. This can inform long-term adjustments to 
+service. 
+2.3.4 
+Storage 
+The master stores GPS and payment data from the buses. It also stores passenger counts and analysis 
+results, totaling merely 350GB/year. With 10TB of memory, it can store the data for decades. 
+The master backs up data to a backup machine every night. 
+3
+2.4 
+Protocols 
+2.4.1 
+Protocol 1: Bunching 
+The server tells each ﬂagged bus whether it is the leader or follower, and the ID number of the other bus 
+(for communication). Every minute, the follower sends the leader an estimate of the time diﬀerence between 
+them. The leader displays NOT IN SERVICE instead of its destination to prevent people from entering. Its 
+interface tells the driver about the situation. The driver then does not allow more passengers to board at 
+the next stop, instead informing them how long before the next bus arrives. 
+Updating the time estimate every minute ensures that the driver always has a fresh estimate to tell the 
+waiting passengers. 
+2.4.2 
+Protocol 2: Holding 
+When buses bunch, the server ﬂags the follower bus, which informs the driver via the interface. The 
+driver is then instructed to enforce maximum dwell times by simply waiting at stops. Sanchez-Martinez et 
+al. (2016) states that this is the most eﬀective and widely used method of preventing bunching. [2] 
+2.4.3 
+Protocol 3: Allocating reserve buses 
+In situations with unusually high demand, or where a subway breakdown or special event demands 
+shuttling, the system notiﬁes reserve crew to deploy reserve buses from the warehouse, if available. The 
+system prioritizes ﬁrst scheduled routes, and then special routes with highest demand. 
+2.4.4 
+Protocol 4: Route changes 
+For planned route changes, such as for construction, new schedules are uploaded to the bus at the 
+warehouse at night. Signs are posted at aﬀected stop locations directing passengers to the new stops. 
+In case of emergency changes, server administrators use the master machines interface to input new 
+routes and send them to aﬀected buses. Passengers on board learn of changes via the bus intercom. 
+All routing changes are posted on the MBTA website and Twitter page. 
+3 
+Passenger Feedback 
+We collect customer feedback using the MBTA Twitter account run by a system administrator. Twitter 
+is preferred over an application because it comes with a ready-to-use interface that is already widespread, 
+whereas an application needs to be deployed. In addition, passengers from low-income households may not 
+own a smartphone for using an application. On the other hand, Twitter is available on the Web and can be 
+accessed from public computers. 
+4 
+Discussion 
+4.1 
+Use Cases 
+The following are some example use cases of MassRTTC: 
+• Normal operation. During normal operation, the system continues monitoring the data and checking 
+for high demand, route unavailability, and unexpected routes. 
+• High demand. Our system detects high demand by counting passengers. However, apparent high 
+demand can result from either failures of supply-side control or actually high demand, and MassRTTC 
+distinguishes between the two by choosing when to hold buses and when to add reserve vehicles (section 
+2.3.2). 
+4
+5 
+• Road closures. In the event that construction makes a route unviable, an alternate route is selected 
+as described in section 2.4.4. 
+• Complaints. The server stores the buses’ control points service for decades, allowing system admin­
+istrators to investigate reliability complaints. The server stores the passenger counts for all buses that 
+report loads close to or exceeding the target, allowing system administrators to investigate passenger 
+comfort complaints. 
+4.2 
+Scalability 
+The server architecture allows easy recovery in the event of a machine failure. Data is sent over the 
+network sparingly, with less than 20 percent used. Physical limits on the capacity of a city makes added load 
+on the server less concerning. The amount of data stored is also relatively small. Thus, while our system 
+was not designed to scale, we can easily scale to a city with 5x more buses, with the same server and network 
+capabilities. 
+4.3 
+Security 
+Our system addresses some security concerns. Sensitive data such CharlieCard IDs and payment data 
+is not sent over the network. Video frames, which can have identifying information, are not stored on the 
+servers. However, video frames are still sent over the network and can be intercepted. 
+Conclusion 
+Bus reliability and passenger comfort are paramount in a customer-driven system like the MBTA bus 
+network. MassRTTC is a integrated real-time control system for the MBTA bus network that is designed to 
+provide frequent service, decrease headway variability, and maintain passenger comfort. 
+MassRTTC collects data on service frequency, route coverage, passenger load, and network value from 
+MBTA buses, and uses the data to evaluate whether it is meeting MBTAs service targets for reliability, 
+coverage, and comfort. It can handle cases of high demand, route unavailability, and other unexpected 
+events. Our system can scale to 5 times bigger bus networks with the same network and server resources. 
+Such a system is crucial for maintaining high quality bus service. 
+References 
+[1] J. B. Gordon, Intermodal Passenger Flows on Londons Public Transport Network: Automated Inference 
+of Full Passenger Journeys Using Fare-Transaction and Vehicle-Location Data, M.S.T. and M.C.P. 
+thesis, Department of Civil and Environmental Engineering and Department of Urban Studies and 
+Planning, Massachusetts Institute of Technology, Cambridge, Massachusetts, 2012. 
+[2] G. E. Sanchez-Martinez, H. N. Koutsopoulos, and N. H. M. Wilson, Real-time holding control for high-
+frequency transit with dynamics, Transportation Research Part B: Methodological, vol 83, pp. 1-19, 
+January 2016. 
+[3] J. G. Strathman, T. J. Kimpel, and S. Callas, Headway Deviation Eﬀects on Bus Passenger Loads: 
+Analysis of Tri-Mets Archived AVL-APC Data, Final Research Report for Tri-Met, 2003. 
+[4] Y. Xuan, J. Argote, and C. F. Daganzo, A Dynamic Holding Strategy to Improve Bus Schedule Relia­
+bility and Commercial Speed, unpublished, 2016. 
+5
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+6
+
+######## massrttc_dpr
+Massachusetts Real Time Transit Control (MassRTTC) 
+A Group of 3 MIT Students in 6.033
+1
+Massachusetts Real Time Transit Control (MassRTTC) 
+1 
+Introduction 
+The MBTA bus network serves almost half a million people daily and is hence key to the economic 
+functioning of Greater Boston. To provide high quality service to its customers, the MBTA needs to provide 
+frequent, reliable, and comfortable service. However, although bus routes are scheduled to meet even peak 
+demands, unpredictable congestion and ﬂuctuating demands can lead to deteriorated quality of service. 
+To meet these needs, MassRTTC is an integrated real-time control system designed to meet the following 
+goals: 
+• Frequent service. If routes are not serviced once every 20 minutes per stop, riders can perceive the
+service as unreliable, discouraging them from using it. Thus, frequent service both meets the needs of
+citizens and sustains ridership.
+• Passenger comfort. The passenger to seat ratio on buses should be under 1.4, with less than one
+passenger standing for every passenger seated.
+• Resilience. The bus network should keep running smoothly even in case of unexpected failures such
+as road closures or subway breakdowns.
+Buses, however, are in an unstable equilibrium because a late bus must pick up more passengers and thus 
+become even later, which prompts the bus behind to pick up fewer passengers and run ahead of schedule. 
+Eventually, the buses form a pair, doubling waiting times and leaving the front bus overcrowded. This eﬀect 
+is known as bunching and is documented as a source of unreliability by Strathman et al. (2003) and Xuan 
+et al. (2016)[3][4]. Preventing this is key to providing reliable service. 
+MassRTTC includes automatic vehicle location and passenger counting systems. This is used by a 
+central server to control and, if necessary, reroute buses. The server instructs operators to obey minimum 
+and maximum dwell times to prevent bunching, informs them to new routing, and deploys reserve vehicles 
+to meet unexpected demands. While automation will improve the eﬃciency of management, for certain 
+decisions, the system defers authority to humans, who better understand the complexity of cities. 
+2 
+System Overview 
+MassRTTC aims to achieve coverage, passenger comfort, reliability, and resilience for the MBTA. Figure 1 
+shows how MassRTTC achieves this. We maintain high coverage by analyzing mobility patterns and adjusting 
+bus service accordingly. To ensure passenger comfort, we gather feedback through a MBTA Twitter account 
+and prevent crowding. Passenger counts for computing this ratio are obtained using buses beam sensors as 
+well as computer vision algorithms running on security camera frames. For buses to be considered reliable, 
+they should arrive at stops every 20 minutes and reach the start, midpoint, and end of their routes within 
+3 minutes of their schedule. We aim to reduce headway variability using bunching protocols so that buses 
+can meet these reliability goals. Finally, we make sure that buses are resilient by detecting high demand and 
+using bunching protocols to alleviate that demand. 
+To do this, MassRTTC is designed to do the following: 
+• Detect problematic service. MassRTTC continuously ﬁnds out where the MBTAs ﬂeet is and how
+many people are on its busses. Buses collect data via GPS, beam sensors, and security cameras, and
+send them to a central server via a radio network.
+• Decide how to correct this. MassRTTC aggregates this information and uses it to make decisions
+to improve service. This calculation takes place at a centralized group of computers collectively referred
+to as the server, which collects and stores data, computes policies, and communicates these back to
+buses via the radio network.
+2
+Figure 1: MassRTTC system overview 
+• Adjust spacing between buses on a route. MassRTTC is able to alleviate bunching by sending
+drivers instructions to stall, improving reliability.
+• Reroute buses. In the event of emergency or subway breakdown, MassRTTC can redirect buses to
+use diﬀerent routes.
+We aim to reduce headway variability using the control strategy proposed by Xuan et al. (2011). This 
+will involve, among other techniques, holding buses, that is, stalling them at stops for recommended amounts 
+of time. Sanchez-Martinez et al. (2016) states that this is the most eﬀective and widely used method of 
+preventing bunching. [2] 
+2.1 
+Components 
+MassRTTC works with a number of components, whose interaction is described in Figure 2. 
+2.1.1 
+People 
+The MBTA employs 2000 bus operators who drive the bus ﬂeet. Bus operators may communicate with 
+system administrators using the radio network to check for route changes. They also aid in congestion 
+protocols by telling passengers to not get on the bus and stalling at stops. 
+There are 10 system administrators in charge of the MBTA warehouse. System administrators have the 
+ﬁnal say on any route changes, and may make data queries to the master server at the warehouse. 
+Lastly, there are 446700 daily bus passengers in the MBTA system. We collect both payment and 
+customer feedback from these passengers. 
+2.1.2 
+Buses 
+The MBTA has 1036 buses. Buses are equipped with automatic vehicle location, passenger counting and 
+fare collection systems. 
+3
+Figure 2: MassRTTC components and their interaction 
+First, each bus is equipped with a bus control, a small computer which stores the current bus route, as 
+well as GPS data (collected every second) and all the passenger payment data for the day. In addition, there 
+is a bus-operator interface, which displays the next three stops on the current route using route data from 
+the bus control. Any time route data needs to be updated, the data should arrive at the bus control ﬁrst. 
+The bus control can then communicate directly with the bus-operator interface so that the next three stops 
+can be updated. The bus-operator interface also has an indicator showing whether a bus has been ﬂagged 
+for bunching. 
+There are other several devices on each of the buses. A GPS sensor collects position data accurate within 
+5 meters every second, which is stored on the bus control. A beam sensor sends data to the bus control every 
+time a passenger passes through the front door of the bus to 85-90% accuracy. It can distinguish whether a 
+passenger was entering or exiting the bus as well. Finally, there are security cameras on each bus that can 
+collect video feed of the bus. 
+Each bus comes with a payment interface which accepts payment in CharlieCard, tickets, and cash. All 
+payment transactions are sent to the bus control. Payment data always includes at least a timestamp and a 
+cost. If the passenger chooses to pay with a Charlie Card or ticket, then the payment data will also include 
+the ID for the ticket or card and any transfer information. 
+2.1.3 
+Network 
+The buses, as well as the MBTA warehouse, each have a radio transmitter and receiver. Buses and the 
+server can transmit and receive data simultaneously using a trunked radio network. During the day, buses 
+can transmit data to the server or other buses using one of 10 frequencies, while the server can send data 
+using its own dedicated frequency to either a single bus or all operating buses at once. 
+4
+2.1.4 
+Server 
+The server has a master-worker architecture. The master is the machine that directly communicates with 
+buses via the transmitter. It stores the working data, communicates with buses, and assigns tasks (described 
+in section 3.3) to workers and analyzes the results. The analysis can include protocols to deploy, or data to 
+store or send to buses. It also has an interface for system administrators to manually change system statuses, 
+including deploying protocols for situations the server cannot detect, and querying the database. 
+The master stores the working data, which includes routes data and any data it gets from buses throughout 
+the day (section 3.3.5 ). 
+Worker are susceptible to failing for up to two minutes at a time, but do not lose any data stored. To 
+deal with this, the master assigns splits tasks up evenly and assign them at random to workers, so that in 
+case of a machine failure, less data of each type are lost and the system can recover more easily. The master 
+sends out heartbeat messages that workers respond to to indicate that the are alive. If a worker has not 
+responded within a set timeout, the master assumes that worker has failed, and reassigns its tasks to another 
+machine. 
+3 
+System Design 
+3.1 
+Bus Data Collection 
+Data are collected to allow the server to make informed decisions to maintain quality service. 
+3.1.1 
+Vehicle location 
+Buses collect GPS data each second. A bus decides that it has passed a stop when it passes in, and 
+then out, of a 30m radius from a stop. The bus uses this information to display the next 3 stops on the bus 
+interface. This slight overestimate prevents the display from changing before the bus has actually reached 
+the stop. 
+3.1.2 
+Passenger counting 
+Buses rely on both beam sensor and security camera data to count passengers. The bus keeps a local count 
+using its beam sensor, and intentionally overestimates the number of passengers. Each boarding passenger 
+is counted as 1.25 and each alighting passenger is subtracted as 0.85. Furthermore, some passengers alight 
+from the back, where they cannot be detected, so the local count is with very high probability higher than 
+the actual count of passengers. If the passenger-seat ratio estimate exceeds 1.4, the bus sends 5 frames from 
+its security camera to the servers for a more accurate count. Keeping an overestimate and only updating 
+when the count is relevant reduces network and server load to upto 50% (section 4.2.2). Generally, the bus 
+will receive the new count in under 2 seconds. (section 4.4.1). 
+3.1.3 
+Data transfer 
+Buses send security camera frames, GPS and payment data to the server. Each bus stores its GPS 
+reading every 5 seconds and sends data batches to the server every minute. All data are sent with their 
+timestamps. Data on the network are sent infrequently enough that buses generally can send in under 0.1 
+seconds (section 4.2.3). 
+Fare and transfer data are stored in the bus control and transferred to the server at night for security. 
+Storing this data does not take up an appreciable amount of the buss available space (section 4.3.2). To pre­
+vent an adversary from intercepting data or sending malicious data over the network, packets are encrypted 
+with AES before being sent. Each bus receives a new randomly generated key each day, and the server keeps 
+a table of which buses have which keys each day (section 4.7). 
+Fare and transfer data are stored in the bus control and only transferred to the server at night for security. 
+5
+3.2 
+Network 
+When a bus wants to transmit data, it will request a frequency from the trunk controller. The controller 
+will then attempt to assign the bus to an available frequency (out of a possible 10). In the event that all 
+10 frequencies are in use, the bus will continuously request for a frequency again at a random time within 
+an interval of one second until it is successfully assigned a frequency. These requests are random to ensure 
+that requests will not accidentally synchronize with each other. A bus receives a frequency with an average 
+latency of less than 0.1 second (section 4.2.3). 
+Bus operators may talk to a system administrator at the MBTA using VoIP. Once a bus operator is 
+assigned to a frequency, it will occupy that frequency until the bus operator has ﬁnished speaking. 
+Data sent over the trunked radio network has the following format: 
+| source address (48 bit) | destination address (48 bit) | header (2 bit) | data |
+The packet header will also contain a 2-bit code that speciﬁes what type of data is being sent: 
+Table 1: Header codes 
+Code 
+Meaning 
+00 
+GPS 
+01 
+CV 
+10 
+Fare 
+11 
+VoIP 
+3.3 
+Server Data Processing 
+The server does heavier computation to maintain quality functioning of the bus network. 
+3.3.1 
+Passenger counting 
+Every time the server receives a request to count the passengers on a bus, it runs a computer vision 
+algorithm on the video frames provided. It then discards the frames, stores the count, and sends the count 
+to the requesting bus. A single request takes 0.5 seconds to process (4.4.1). 
+3.3.2 
+Detecting supply issues 
+Bunching is the chief cause of crowding and unreliability (section 1). MassRTTC distinguishes between 
+deploys protocols to alleviate diﬀerent high demand scenarios. For each route, the server checks for pairs of 
+buses whose headway is less than 50% of what is expected and considers three cases: 
+• A crowded bus is followed by an uncrowded bus Separation is needed to balance the load and
+decrease wait times. The buses are ﬂagged, Protocol 1 is initiated on the leader, and Protocol 2 is
+initiated on the follower (sections 3.4.1 and 3.4.2).
+• Neither bus is crowded. Separation is required to meet frequency targets. The follower is ﬂagged
+and Protocol 2 is initiated (section 3.4.2)
+• Both buses are crowded. Neither strategy will help. This may indicate that the entire route is
+crowded. If a number of consecutive buses on the route are too crowded, Protocol 3 is initiated (section
+3.4.3).
+Buses are considered crowded if their passenger count ratio is greater than 1.4. Buses are unﬂagged once 
+they are back on schedule. Because the system is an unstable equilibrium, unﬂagging buses earlier would be 
+useless because the buses would just bunch again. 
+6
+Since the server counts passengers only on a subset of buses (section 3.1.2), it lacks accurate information 
+about buses with low load. Hence, if a bus has stale passenger count (older than 3 minutes), the server 
+assumes that the bus is uncrowded. If a bus needs to be ﬂagged but its data area stale, the server may send 
+a request for camera frames. In order to deal with changing traﬃc data staleness, congestion detection is 
+run every minute and usually completes under a second (section 4.4.2). 
+For all buses ﬂagged under Protocol 1, the server needs to report to the driver of the leader bus how 
+much time is expected until the next bus arrives. This approximation is based on the time it just took for 
+the leader bus to move from where the follower bus is to where it is now, not counting dwell times. This 
+approximation should take into account current traﬃc conditions and should hence be fairly accurate. 
+In addition, the server must also compute holding times for the follower buses under protocol 2. These 
+are chosen using the algorithm proposed by Xuan et al. (2011), which are optimized to return buses to their 
+scheduled headways eﬃciently. 
+3.3.3 
+Other Data Analyses 
+Since these data are not used for real-time control, the analyses are only run at night and take only about 
+10 minutes (section 4.4.3). 
+• Reliability. Based on location data, the server checks how often buses reach control points and
+other stops within 3 minutes of scheduled arrival. The server also computes the mean and variance of
+headways sampled at short intervals, and uses this to estimate average waiting times. Ideal 20 minute
+service would result in 10 minute waiting times, and if routes chronically fail these targets, adjustments
+in routing or scheduling may be necessary.
+• Chronic overcrowding. If routes chronically have high passenger counts under non-bunching con­
+ditions, it may simply not be serviced frequently enough. The server can detect this situation and
+recommend routes for changes in scheduling.
+• Mobility patterns. Gordon (2012) describes techniques to estimate passenger destinations and trans­
+fers even though passengers do not tap out.[1] Combining this with census data can help planners better
+understand mobility patterns, including popular transfers, the prevalence of transit-dependent passen­
+gers, and the coverage of the network. This can inform long-term adjustments to service.
+3.3.4 
+Storage 
+The server stores both short-term working data for daily operations and long-term data for analysis. 
+3.3.5 
+Working data 
+The server keeps a table that stores buses in order by route along with location and passenger count to 
+speed up algorithms run during the day (table 2). Data are arranged to make most accesses easy, and only 
+Protocol 1 requires accessing long-term data. 
+3.3.6 
+Long-term storage 
+The data in long-term storage is stored as a log, since data is only added and never overwritten. Each 
+datapoint is stored in the following format: 
+Datatype | Timestamp | Bus ID | Route ID | Location | Payload 
+2 | 32 | 48 | 64 | 32 | * = 306 bits = 38.25B 
+The datatype is a code determining what type of data it is (table 2). The payload section is for passenger 
+count data (where it is the passenger count) and for payment data (where it is the amount paid and the 
+Charlie Card ID, if used). 
+Each entry also stores a pointer to the entry before it. A metadata table is also stored, which points 
+to the last data point stored and to the location where the last datapoint of the day is stored. This makes 
+7
+Table 2: Short-term data storage structure 
+Route (64 bit) 
+0x0001 
+0x0001 
+0x000f 
+Bus ID (48 bit) 
+0x647 
+0x64c 
+0x553 
+Current Location (64 bit) 
+Location timestamp (32 bit) 
+Current Passenger Count (32 bit) 
+Count timestamp (32 bit) 
+Bus AES Key (128 bit) 
+. . . 
+it easier to scan the system for data for any particular day. The master stores this data in its long-term 
+storage for the day and pushes it to a backup machine every night. With the total data stored amounting 
+to 130GB/year, this data can be stored for decades. 
+3.4 
+Protocols 
+3.4.1 
+Protocol 1: Rushing 
+When a bus is too crowded and behind schedule, and the next bus is a tolerable wait behind, the server 
+may opt to rush the bus. In this case, the bus displays NOT IN SERVICE on its electronic headsign and 
+only allows passengers to alight. The server sends the rushing bus periodic updates of how far behind the 
+next bus is. The bus control shows this information to the driver, who then can tell the passengers waiting 
+at the stop how long they need to wait for the next bus. 
+Updating the time estimate every minute ensures that the driver always has a fresh estimate to tell the 
+waiting passengers. 
+3.4.2 
+Protocol 2: Holding 
+When buses bunch, the server ﬂags the follower bus, which informs the driver via the interface. The 
+server computes an amount of time that the driver stalls at each stop after allowing passengers to alight and 
+board and periodically sends the driver this amount of time. 
+3.4.3 
+Protocol 3: Allocating reserve buses 
+In situations with unusually high demand, or where a subway breakdown or special event demands 
+shuttling, the system notiﬁes reserve crew to deploy reserve buses from the warehouse, if available. The 
+system prioritizes ﬁrst scheduled routes, and then special routes with highest demand. 
+3.4.4 
+Protocol 4: Route changes 
+For planned route changes, such as for construction, new schedules are uploaded to the bus at the 
+warehouse at night. Signs are posted at aﬀected stop locations directing passengers to the new stops. 
+In case of emergency changes, server administrators use the master machines interface to input new 
+routes and send them to aﬀected buses. Passengers on board learn of changes via the bus intercom. 
+All routing changes are posted on the MBTA website and Twitter page. 
+3.5 
+Passenger Feedback 
+We collect customer feedback using the MBTA Twitter account run by a system administrator. Twitter 
+is preferred over an application because it comes with a ready-to-use interface that is already widespread, 
+whereas an application needs to be deployed. In addition, passengers from low-income households may not 
+8
+own a smartphone for using an application. On the other hand, Twitter is available on the Web and can be 
+accessed from public computers. 
+The server stores the bus control points service for decades, allowing system administrators to investigate 
+reliability complaints. The server stores the passenger counts for all buses that report loads close to or 
+exceeding the target, allowing system administrators to investigate passenger comfort complaints. 
+4 
+Evaluation 
+We argue that MassRTTC allows the MBTA to meet its targets, can perform its tasks quickly, and uses 
+a reasonable amount of storage. 
+4.1 
+MBTA targets 
+The dynamic holding strategy proposed in Xuan et al. (2011), in theory, should keep all buses on schedule 
+almost all of the time with high probability, even with the stochasticity of traﬃc.[4] Because buses are 
+scheduled to meet the fairly inelastic peak demand (the commute), buses will generally not be overcrowded 
+if they follow their schedule. If a bus is chronically overcrowded, its schedule will be adjusted in the long 
+run. Thus in theory, the system should fail to meet targets with very low probability. 
+This is complicated by the fact that the holding times proposed cannot be met exactly - because we are 
+only holding vehicles that are already bunched instead of constantly recommending hold times. Furthermore, 
+demands can vary from the Poisson processes arrival at bus stops is often modeled as, although not often, 
+since commutes are fairly inelastic. However, the strategy proposed in Xuan et al. (2011) at least regularizes 
+headways quickly even if a bus is far behind or removed, and so can deal with such variation.[4] 
+4.2 
+Data collection and transmission 
+In these evaluations, we will look at two cases: Business As Usual and High Stress. 
+4.2.1 
+Beam sensor 
+Since beam sensor counts are augmented to be large overestimates, they are useless on buses with high 
+load, since their count would be chronically close to 1.4, and would need to send their security camera data 
+every stop. 
+But suppose we consider the worst case for an uncrowded bus with extremely high turnover. Suppose a 
+bus seats 40 people. Lets say the bus has 20 people and at every stop 10 people board and 10 people alight, 
+so the true count stays at 20, and suppose one person alights via the front door and the others alight via the 
+back. Then at each stop, the bus can detect 10 passengers boarding and 1 passenger alighting (the actual 
+numbers can vary due to accuracy), but it stores the diﬀerence as 10*1.25 - 1*.85 = 11.65. It thus takes 
+three stops for the believed ratio to exceed 1.4. Hence even in this bad case, overestimation causes camera 
+frames to be sent every three stops, and uncrowded buses send data at most this often. 
+4.2.2 
+Communication time 
+Packet headers are 130 bits (48 src + 48 dst + 2 datatype + 32 time). 
+Network bandwidth = 16Mbit/s = 2MB/s 
+Latency = 10ms 
+Bus to server Buses send their GPS data every minute and their camera frames whenever necessary, 
+potentially up to every stop. We assume stops are on average 3 minutes apart. 
+5 frames = 1.2MB 
+1 bus can send 5 frames in 1.2 MB/(2 MB/s) + 10ms = 0.61s 
+GPS Data = 130 header + 64bit GPS = 194 bit = 24.25 B 
+9
+The bus storing GPS data every 5 sec and transfers once every 1 min (12 points sent at once). 
+Time to transfer = 12*194 bit/(16 MBit/s) + 10ms ≈ 10ms 
+Business As Usual 
+During normal operation, we do not expect many buses to have passenger count ratios close to 1.4. We 
+assume it happens to at most 25% of buses, and overestimating passenger counts leads the remaining buses 
+to send at least every three stops. Thus with the beam sensor estimates, we would expect to have at most 
+25% + 75%/3 = 50% of buses sending their frames data every 3 minutes, so about 17% of buses (about 170) 
+sending every minute. 
+Over 10 frequencies 10 buses can send 1 5 frame packet in .61 sec. 
+170 buses can send 1 5 frame packet in 10.75sec. 
+10 buses can send their GPS data in 10ms 
+1000 buses can send their GPS data in 1s 
+time to send 
+11.75s
+Network usage = 
+= 
+= 20% 
+total time interval 
+60s 
+High Stress 
+During heavy operation, as many as 75% of buses may be crowded. Thus with the beam sensor estimates, 
+we would expect to have 25%/3 + 75% = 84% of buses sending their frames data every 3 minutes, so about 
+28% of buses (about 280) every minute. 
+Over 10 frequencies 280 buses can send 1 5 frame packet in 17.08 sec. 
+GPS data are sent no more frequently in this case. 
+Thus network usage = 18.08s/60s = 30% 
+Server to bus We argue that the server does not use up too much of its outward bandwidth. 
+The responses to requests for accurate counts are integers, 4B per value, with 16.25B for headers. 
+Time to transfer = 20.25B/(2MB/s) + 10ms ≈ 10ms 
+Business As Usual: 170 buses per minute = 170*10ms = 1.7s (out of a minute) to send all the data 
+High Stress: 280 buses per minute = 2.8s per minute 
+The server must also transmit information under Protocols 1 and 2 to the buses. These are just integers, 
+4B + 16.25B. 
+Time to transfer = 10ms like before. 
+Business As Usual: 250*10ms = 2.5s per minute 
+High Stress: 750*10ms = 7.5s per minute 
+Suppose, in the worst case, 10% of routes must be rerouted at once, or 18 routes. This might happen, if, 
+say, a large molasses ﬂood shut down streets in a large portion of downtown Boston. 
+The route and alternate route databases are 100MB each. With 177 routes, we assume each route is about 
+1MB. 
+Time to send out one new route information = 1MB/2MB/s + 10ms = .51s 
+Time to send information for 18 new routes = 9.2s 
+Because rerouting should happen well in advance of one minute, route data does not require low latency, 
+so it can be interleaved with other data. The network loads are thus as follows: 
+Normal operation: (1.7+2.5)s/60s = 7% 
+Heavy operation: 10.3/60= 17.2% 
+Heavy operation with a large one time event prompting sudden rerouting = 19.5/60 = 32.5% 
+4.2.3 
+Wait time for frequencies 
+The wait time for frequencies depends on how synchronized requests for frequencies are. We ran sim­
+ulations involving all buses (no load reduction due to beam sensors) sending data at diﬀerent levels of 
+10
+synchronization (how bunched together requests are). Results suggest that with high probability, we dont 
+expect data to be synchronized, with data being sent roughly uniformly at random. The method for obtain­
+ing frequencies also adds randomness, which acts to desynchronize requests. We can generally expect a low 
+latency of .003 - .06s. 
+4.3 
+Storage 
+We argue that no data is too much for the components of MassRTTC to store. 
+4.3.1 
+Server storage 
+Each machine in the server has 10TB of storage. We assume each working day, which runs from about 
+0600 to 0200, is about 20 hours, or 1200 minutes. 
+Permanent data 600 MB Census + 10 MB Bus meta-data + 100 MB Routes +100 MB Alternate routes 
++ 10MB Operator data = 820MB
+GPS Each GPS point is 178 bits = 22.25B (section 3.3.5 ) 
+Number of data points = 1200 min * (60/5) /bus/min * 1000 buses = 14.4M 
+Total data size = 14.4M*22.25B = 320.4 MB/day 
+Passenger count Single count data = 178 (general data) + 32 (value) = 210 bit = 26.25 B 
+Total data = 280 buses/min * 26.25B/bus * 1200 mins = 8.8 MB/day 
+Fares Single fare = 178 (general data) + 32 (value) + 64 (charlie card id) = 274bit 
+446700 people/day * 274bit/person = 15.3 MB/day 
+Stop servicing frequency 177 routes with at most 100 stops per route = at most 17700 stops 
+Times per day = 1200/20 = 60 
+Bus number and time = 48+32 bit = 80bit = 10B 
+All stops for one day = 10*60*17700 = 10.62MB/day 
+Headway variation We calculate the mean and variance every 20 minutes. There are 1000 buses, so we 
+have 1000 such numbers, once every 20 min = 60*1000/day 
+Distance and time data = 64+32 = 96 bits = 12B 
+Total headway data = 12*60*1000/day = 0.72MB/day 
+Table 3: Long-term data storage size 
+Data 
+Day 
+Year 
+5 Years 
+GPS 
+320.4 MB 
+117 GB 
+585 GB 
+Passenger Count 
+8.8 MB 
+321 MB 
+18 GB 
+Fares 
+15.3 MB 
+5.6 GB 
+28 GB 
+Performance metrics 
+11.5 MB 
+4.2 GB 
+21 GB 
+Total 
+356 MB 
+130 GB 
+650 GB 
+With 100 TB of storage, we can store this data for many decades. 
+11
+4.3.2 
+Bus storage 
+Buses have more limited storage, but MassRTTC handles this ﬁne. 
+Fares Average 446700 people per day per 1000 buses = average 446.7 people per day per bus 
+Suppose the busiest routes service ten times as many = 4467 people max 
+Fares require 128 bits per payment, max data to store = 128*4467 bits = 571776 bits = 71472B = 71.5KB 
+Routing The route data for 177 routes is 100MB, so a reasonable size for a single route is around 1MB. 
+Since persistent storage is about 100MB, the bus storage is not overloaded. 
+4.4 
+Algorithm runtime 
+We argue that MassRTTC performs its calculations reasonably quickly. 
+4.4.1 
+Computer vision 
+Allowing the computer vision algorithm 0.1s per frame, the server processes one request in 0.5s. Running 
+on one machine: 
+Business As Usual: 170 requests / 3 minutes = 85s 
+High Stress: 280 requests / 3 minutes = 140s 
+Spread out over 9 machines, the server completes 3 minutes of requests in 9.5s (5.3% load) during Business 
+As Usual, and 15.6s (8.7% load) during High Stress. 
+Data transfer from master to worker for a single request is 1.2MB/(125MB/s) = 0.01s (Within server, band­
+width is 1GBit/sec = 125MB/s). 
+Delay = time to get frequency + time to send frames + time to move data from master to worker + time 
+to process frames + time to send back count = .06 + .61 + .01 +.5 + .1 = 1.28s 
+Worst case times to get the data (slow to get a frequency and falling at the end of the processing queues), 
+when requests are moderately synchronized: 
+Business As Usual: 0.06 + .61 + .01 + 9.5/2 + 4.2/2 = 7.0s 
+High Stress: .06 + .61 + .01 + 15.6/2 + 10.3/2 = 13.1s 
+These delays will not be a problem since the time between stops is never this short. 
+4.4.2 
+Congestion detection 
+This involves comparing adjacent buses on a route. Because buses are stored in order according to their 
+routes in the working data table (3.3.5), ﬁnding adjacent buses involves looking at a few entries before and 
+after around one entry, which is an O(n) operation, where n is the number of buses on the route. We ran 
+a simulation and found that this algorithm was far faster than Computer Vision for all buses, completing 
+under a second, and so its speed is not a concern. 
+4.4.3 
+Night Analyses 
+Based on the analysis above, lets assume a server can work with 1KB in .0005s = 2MB/s So to run the 
+analysis will take 1.2GB/(2MB/s) = 600s = 10 min Since there are 4 hours at night, the analyses can easily 
+done in time, even with far less eﬃcient algorithms. 
+12
+4.5 
+Measurement accuracy 
+While passenger count estimates are not very accurate, any server side count comes from the fairly 
+accurate computer vision algorithm, which seldom miscounts by more than two people and hence does not 
+aﬀect sensitivity to crowding. 
+The passenger count data can be as much as 3 minutes old, which is about a stop. This means that 
+congestion detection may not ﬂag a bus until a stop after it is overcrowded. However, the bus system can 
+take longer than this to get back on schedule, so this delay is not signiﬁcant. 
+The GPS data has an inaccuracy of 5m, but the algorithm for detecting stops already takes this into 
+account. This inaccuracy will hardly not aﬀect whether buses are ﬂagged. 
+While data about bus locations are fairly precise and can allow for long-term ﬁne tuning in scheduling, 
+data about how many people are in buses at one time, and who boarded and alighted where may be less 
+accurate. These data can only provide an understanding of broad demographic trends in ridership, but these 
+trends are suﬃcient for informing long-term planning decisions. 
+4.6 
+Scalability 
+The server architecture allows easy recovery in the event of a machine failure. Data is sent over the 
+network sparingly, with about 30 percent used, even under high load. Physical limits on the capacity of 
+a city makes added load on the server less concerning. The amount of data stored is also relatively small. 
+Thus, while our system was not designed to scale, we can easily scale to a city with 2x more buses, with the 
+same server and network capabilities. 
+An upgrade in the bus control in terms of CPU would increase scalability. A 10-20x compression on the 
+frames data would result in the data being the same size as the GPS data, and would reduce network usage 
+to 2%, thus vastly more scalable. It can also make our system more accurate as the counts can be obtained 
+from the server more often. An upgrade on the network between the buses and the warehouse would have 
+similar eﬀects. 
+4.7 
+Security 
+An outside adversary might want to discover where a person is by examining all the security camera 
+data. However, such an adversary listening to the network cannot gain any information, since all data is 
+encrypted. Furthermore, because packets include what time they are sent, adversaries can neither forge nor 
+replay packets to misdirect buses. 
+An MBTA insider cannot easily stalk someone over time either, because frames of security camera data 
+are deleted soon after being processed. While the MBTA might, over time, know where passengers tend 
+to get on and oﬀ over time because MassRTTC collects CharlieCard data, this loss in privacy is a minor 
+concern compared to the enormous beneﬁts derived from mining this data to improve routing. 
+5 
+Conclusion 
+Bus reliability and passenger comfort are paramount in a customer-driven system like the MBTA bus 
+network. MassRTTC is a integrated real-time control system for the MBTA bus network that is designed to 
+provide frequent service, decrease headway variability, and maintain passenger comfort. 
+MassRTTC collects data on service frequency, route coverage, passenger load, and network value from 
+MBTA buses, and uses the data to evaluate whether it is meeting MBTAs service targets for reliability, 
+coverage, and comfort. It can handle cases of high demand, route unavailability, and other unexpected 
+events. Our system can scale to 2 times bigger bus networks with the same network and server resources. 
+Such a system is crucial for maintaining high quality bus service. 
+13
+References 
+[1] J. B. Gordon, Intermodal Passenger Flows on Londons Public Transport Network: Automated Inference
+of Full Passenger Journeys Using Fare-Transaction and Vehicle-Location Data, M.S.T. and M.C.P.
+thesis, Department of Civil and Environmental Engineering and Department of Urban Studies and
+Planning, Massachusetts Institute of Technology, Cambridge, Massachusetts, 2012.
+[2] G. E. Sanchez-Martinez, H. N. Koutsopoulos, and N. H. M. Wilson, Real-time holding control for high-
+frequency transit with dynamics, Transportation Research Part B: Methodological, vol 83, pp. 1-19,
+January 2016.
+[3] J. G. Strathman, T. J. Kimpel, and S. Callas, Headway Deviation Eﬀects on Bus Passenger Loads:
+Analysis of Tri-Mets Archived AVL-APC Data, Final Research Report for Tri-Met, 2003.
+[4] Y. Xuan, J. Argote, and C. F. Daganzo, A Dynamic Holding Strategy to Improve Bus Schedule Relia­
+bility and Commercial Speed, unpublished, 2016.
+14
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+15

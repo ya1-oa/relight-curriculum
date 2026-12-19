@@ -1,0 +1,1414 @@
+######## 6.830 lab1
+6.830 Lab 1: SimpleDB
+6.830 Lab 1: SimpleDB
+Assigned: Wednesday, September 21 
+Due: Friday, October 1 11:59 PM EDT
+Version History: 
+●     September 17: First revision. 
+In the lab assignments in 6.830 you will write a basic database management system called SimpleDB. For this 
+lab, you will focus on implementing the core modules required to access stored data on disk; in future labs, you 
+will add support for various query processing operators, as well as transactions, locking, and concurrent queries.
+SimpleDB is written in Java. We have provided you with a set of mostly unimplemented classes and interfaces. 
+You will need to write the code for these classes. We will grade your code by running a set of system tests 
+written using JUnit. We have also provided a number of unit tests, which we will not use for grading but that 
+you may find useful in verifying that your code works.
+The remainder of this document describes the basic architecture of SimpleDB, gives some suggestions about 
+how to start coding, and discusses how to hand in your lab.
+We strongly recommend that you start as early as possible on this lab. It requires you to write a fair amount 
+of code!
+0. Find bugs, be patient, earn candy bars 
+SimpleDB is a relatively complex piece of code. It is very possible you are going to find bugs, inconsistencies, 
+and bad, outdated, or incorrect documentation, etc.
+We ask you, therefore, to do this lab with an adventurous mindset. Don't get mad if something is not clear, or 
+even wrong; rather, try to figure it out yourself or send us a friendly email. We promise to help out by posting 
+bug fixes, new tarballs, etc., as bugs and issues are reported. 
+...and if you find a bug in our code, we'll give you a candy bar (see Section 3.3)!
+1. Getting started 
+These instructions are written for Athena or any other Unix-based platform (e.g., Linux, MacOS, etc.) Because 
+the code is written in Java, it should work under Windows as well, though the directions in this document may 
+not apply.
+We have included Section 1.2 on using the project with Eclipse. 
+Download the code from http://db.csail.mit.edu/6.830/6.830-lab1.tar.gz and untar it. For example:
+$ wget http://db.csail.mit.edu/6.830/6.830-lab1.tar.gz
+$ tar xvzf 6.830-lab1.tar.gz
+$ cd 6.830-lab1
+[on Athena: add sipb]
+[on Athena: add -f java]
+*Athena is MIT's UNIX-based computing environment. OCW does not provide access to it.
+*
+6.830 Lab 1: SimpleDB
+SimpleDB uses the Ant build tool to compile the code and run tests. Ant is similar to make, but the build file 
+is written in XML and is somewhat better suited to Java code. Most modern Linux distributions include Ant. 
+Under Athena, it is included in the sipb locker, which you can get to by typing add sipb at the Athena 
+prompt. Note that on some versions of Athena you must also run add -f java to set the environment correctly 
+for Java programs. See the Athena documentation on using Java for more details.
+To help you during development, we have provided a set of unit tests in addition to the end-to-end tests that we 
+use for grading. These are by no means comprehensive, and you should not rely on them exclusively to verify 
+the correctness of your project (put those 6.170 skills to use!).
+To run the unit tests use the test build target:
+$ cd 6.830-lab1
+$ # run all unit tests
+$ ant test
+$ # run a specific unit test
+$ ant runtest -Dtest=TupleTest
+You should see output similar to: 
+# build output...
+test:
+    [junit] Running simpledb.CatalogTest
+    [junit] Testsuite: simpledb.CatalogTest
+    [junit] Tests run: 2, Failures: 0, Errors: 2, Time elapsed: 0.037 sec
+    [junit] Tests run: 2, Failures: 0, Errors: 2, Time elapsed: 0.037 sec
+# ... stack traces and error reports ...
+The output above indicates that two errors occurred during compilation; this is because the code we have given 
+you doesn't yet work. As you complete parts of the lab, you will work towards passing additional unit tests. If 
+you wish to write new unit tests as you code, they should be added to the test/simpledb directory. 
+For more details about how to use Ant, see the manual. The Running Ant section provides details about using 
+the ant command. However, the quick reference table below should be sufficient for working on the labs.
+Command
+Description
+ant
+Build the default target (for simpledb, this is dist).
+ant -projecthelp
+List all the targets in build.xml with descriptions.
+ant dist
+Compile the code in src and package it in dist/simpledb.jar.
+ant test
+Compile and run all the unit tests.
+ant runtest -Dtest=testname
+Run the unit test named testname.
+ant systemtest
+Compile and run all the system tests.
+*
+*
+*
+*
+*Athena is MIT's UNIX-based computing environment. OCW does not provide access to it.
+6.830 Lab 1: SimpleDB
+ant runsystest -Dtest=testname
+Compile and run the system test named testname.
+1.1. Running end-to-end tests 
+We have also provided a set of end-to-end tests that will eventually be used for grading. These tests are 
+structured as JUnit tests that live in the test/simpledb/systemtest directory. To run all the system tests, 
+use the systemtest build target: 
+$ ant systemtest
+# ... build output ...
+    [junit] Testcase: testSmall took 0.017 sec
+    [junit]     Caused an ERROR
+    [junit] expected to find the following tuples:
+    [junit]     19128
+    [junit] 
+    [junit] java.lang.AssertionError: expected to find the following tuples:
+    [junit]     19128
+    [junit] 
+    [junit]     at simpledb.systemtest.SystemTestUtil.matchTuples(SystemTestUtil.
+java:122)
+    [junit]     at simpledb.systemtest.SystemTestUtil.matchTuples(SystemTestUtil.
+java:83)
+    [junit]     at simpledb.systemtest.SystemTestUtil.matchTuples(SystemTestUtil.
+java:75)
+    [junit]     at simpledb.systemtest.ScanTest.validateScan(ScanTest.java:30)
+    [junit]     at simpledb.systemtest.ScanTest.testSmall(ScanTest.java:40)
+# ... more error messages ...
+This indicates that this test failed, showing the stack trace where the error was detected. To debug, start by 
+reading the source code where the error occurred. When the tests pass, you will see something like the following:
+$ ant systemtest
+# ... build output ...
+    [junit] Testsuite: simpledb.systemtest.ScanTest
+    [junit] Tests run: 3, Failures: 0, Errors: 0, Time elapsed: 7.278 sec
+    [junit] Tests run: 3, Failures: 0, Errors: 0, Time elapsed: 7.278 sec
+    [junit] 
+    [junit] Testcase: testSmall took 0.937 sec
+    [junit] Testcase: testLarge took 5.276 sec
+    [junit] Testcase: testRandom took 1.049 sec
+BUILD SUCCESSFUL
+Total time: 52 seconds
+6.830 Lab 1: SimpleDB
+1.1.1 Creating dummy tables 
+It is likely you'll want to create your own tests and your own data tables to test your own implementation 
+of SimpleDB. You can create any .txt file and convert it to a .dat file in SimpleDB's HeapFile format using 
+the command: 
+$ java -jar dist/simpledb.jar convert file.txt N
+where file.txt is the name of the file and N is the number of columns in the file. Notice that file.txt has to 
+be in the following format: 
+int1,int2,...,intN
+int1,int2,...,intN
+int1,int2,...,intN
+int1,int2,...,intN
+...where each intN is a non-negative integer.
+To view the contents of a table, use the print command:
+$ java -jar dist/simpledb.jar print file.dat N
+where file.dat is the name of a table created with the convert command, and N is the number of columns 
+in the file.
+1.2. Working in Eclipse 
+Eclipse is a graphical software development environment that you might be more comfortable with working in. 
+The instructions we provide were generated by using Eclipse 3.4.0 (Ganymede) for Java Developers (not 
+the enterprise edition) with Java 1.5.0_13 on Ubuntu 7.10. They should also work under Windows or on MacOS. 
+Setting the Lab Up in Eclipse
+●     Once Eclipse is installed, start it, and note that the first screen asks you to select a location for your workspace 
+(we will refer to this directory as $W). 
+●     On the file system, copy 6.830-lab1.tar.gz to $W/6.830-lab1.tar.gz. Un-GZip and un-tar it, which will create 
+a directory $W/6.830-lab1 (to do this, you can type tar -pzxvf 6.830-lab1.tar.gz). 
+●     With Eclipse running, select File->New->Project->Java->Java Project, and push Next. 
+●     Enter "6.830-lab1" as the project name. 
+●     On the same screen that you entered the project name, select "Create project from existing source," and browse 
+to $W/6.830-lab1. 
+●     Click finish, and you should be able to see "6.830-lab1" as a new project in the Project Explorer tab on the left-
+hand side of your screen. Opening this project reveals the directory structure discussed above - 
+implementation code can be found in "src," and unit tests and system tests found in "test." 
+6.830 Lab 1: SimpleDB
+Note that this class assumes that you are using the official Sun release of Java. This is the default on MacOS 
+X, and for most Windows Eclipse installs; but many Linux distributions default to alternate Java compilers. 
+These instructions for Ubuntu Linux may be of help in switching Java versions. If you don't switch, you may 
+see spurious test failures in some of the performance tests in later labs.
+Running Individual Unit and System Tests
+To run a unit test or system test (both are JUnit tests, and can be initialized the same way), go to the 
+Package Explorer tab on the left side of your screen. Under the "6.830-lab1" project, open the "test" directory. 
+Unit tests are found in the "simpledb" package, and system tests are found in the "simpledb.systemtests" 
+package. To run one of these tests, select the test (they are all called *Test.java - don't select TestUtil.java 
+or SystemTestUtil.java), right click on it, select "Run As," and select "JUnit Test." This will bring up a JUnit 
+tab, which will tell you the status of the individual tests within the JUnit test suite, and will show you exceptions 
+and other errors that will help you debug problems.
+Running Ant Build Targets
+If you want to run commands such as "ant test" or "ant systemtest," right click on build.xml in the Package 
+Explorer. Select "Run As," and then "Ant Build..." (note: select the option with the ellipsis (...), otherwise you 
+won't be presented with a set of build targets to run). Then, in the "Targets" tab of the next screen, check off 
+the targets you want to run (probably "dist" and one of "test" or "systemtest"). This should run the build targets 
+and show you the results in Eclipse's console window.
+1.3. Implementation hints 
+Before beginning to write code, we strongly encourage you to read through this entire document to get a 
+feel for the high-level design of SimpleDB. 
+You will need to fill in any piece of code that is not implemented. It will be obvious where we think you should 
+write code. You may need to add private methods and/or helper classes. You may change APIs, but make sure 
+our grading tests still run and make sure to mention, explain, and defend your decisions in your writeup. 
+In addition to the methods that you need to fill out for this lab, the class interfaces contain numerous methods 
+that you need not implement until subsequent labs. These will either be indicated per class: 
+// Not necessary for lab1.
+public class Insert implements DbIterator {
+or per method: 
+public boolean deleteTuple(Tuple t) throws DbException {
+    // some code goes here
+    // not necessary for lab1
+    return false;
+}
+The code that you submit should compile without having to modify these methods. 
+6.830 Lab 1: SimpleDB
+We suggest exercises along this document to guide your implementation, but you may find that a different 
+order makes more sense for you. Here's a rough outline of one way you might proceed with your 
+SimpleDB implementation: 
+●     Implement the classes to manage tuples, namely Tuple, TupleDesc. We have already implemented 
+Field, IntField, StringField, and Type for you. Since you only need to support integer and (fixed 
+length) string fields and fixed length tuples, these are straightforward. 
+●     Implement the Catalog (this should be very simple). 
+●     Implement the BufferPool constructor and the getPage() method. 
+●     Implement the access methods, HeapPage and HeapFile and associated ID classes. A good portion of these 
+files has already been written for you. 
+●     Implement the operator SeqScan. 
+●     At this point, you should be able to pass the ScanTest system test, which is the goal for this lab. 
+Section 2 below walks you through these implementation steps and the unit tests corresponding to each one 
+in more detail. 
+1.4. Transactions, locking, and recovery 
+As you look through the interfaces we have provided you, you will see a number of references to 
+locking, transactions, and recovery. You do not need to support these features in this lab, but you should 
+keep these parameters in the interfaces of your code because you will be implementing transactions and locking 
+in a future lab. The test code we have provided you with generates a fake transaction ID that is passed into 
+the operators of the query it runs; you should pass this transaction ID into other operators and the buffer pool. 
+2. SimpleDB Architecture and Implementation Guide 
+SimpleDB consists of: 
+●     Classes that represent fields, tuples, and tuple schemas; 
+●     Classes that apply predicates and conditions to tuples; 
+●     One or more access methods (e.g., heap files) that store relations on disk and provide a way to iterate 
+through tuples of those relations; 
+●     A collection of operator classes (e.g., select, join, insert, delete, etc.) that process tuples; 
+●     A buffer pool that caches active tuples and pages in memory and handles concurrency control and 
+transactions (neither of which you need to worry about for this lab); and, 
+●     A catalog that stores information about available tables and their schemas. 
+SimpleDB does not include many things that you may think of as being a part of a "database." In 
+particular, SimpleDB does not have: 
+●     (In this lab), a SQL front end or parser that allows you to type queries directly into SimpleDB. Instead, queries 
+are built up by chaining a set of operators together into a hand-built query plan (see Section 2.7). We will provide 
+a simple parser for use in later labs. 
+●     Views. 
+●     Data types except integers and fixed length strings. 
+●     Query optimizer.
+●     Indices.
+In the rest of this Section, we describe each of the main components of SimpleDB that you will need to 
+implement in this lab. You should use the exercises in this discussion to guide your implementation. This 
+document is by no means a complete specification for SimpleDB; you will need to make decisions about how 
+to design and implement various parts of the system. Note that for Lab 1 you do not need to implement 
+any operators (e.g., select, join, project) except sequential scan. You will add support for additional operators 
+in future labs. 
+6.830 Lab 1: SimpleDB
+You may also wish to consult the JavaDoc for SimpleDB. 
+2.1. The Database Class 
+The Database class provides access to a collection of static objects that are the global state of the database. 
+In particular, this includes methods to access the catalog (the list of all the tables in the database), the buffer 
+pool (the collection of database file pages that are currently resident in memory), and the log file. You will not 
+need to worry about the log file in this lab. We have implemented the Database class for you. You should take 
+a look at this file as you will need to access these objects. 
+2.2. Fields and Tuples 
+Tuples in SimpleDB are quite basic. They consist of a collection of Field objects, one per field in the 
+Tuple. Field is an interface that different data types (e.g., integer, string) implement. Tuple objects are 
+created by the underlying access methods (e.g., heap files, or B-trees), as described in the next section. 
+Tuples also have a type (or schema), called a tuple descriptor, represented by a TupleDesc object. This 
+object consists of a collection of Type objects, one per field in the tuple, each of which describes the type of 
+the corresponding field.
+Exercise 1. Implement the skeleton methods in: 
+●     src/simpledb/TupleDesc.java 
+●     src/simpledb/Tuple.java 
+At this point, your code should pass the unit tests TupleTest and TupleDescTest. At this point, 
+modifyRecordId() should fail because you havn't implemented it yet. 
+2.3. Catalog 
+The catalog (class Catalog in SimpleDB) consists of a list of the tables and schemas of the tables that 
+are currently in the database. You will need to support the ability to add a new table, as well as getting 
+information about a particular table. Associated with each table is a TupleDesc object that allows operators 
+to determine the types and number of fields in a table. 
+The global catalog is a single instance of Catalog that is allocated for the entire SimpleDB process. The 
+global catalog can be retrieved via the method Database.getCatalog(), and the same goes for the 
+global buffer pool (using Database.getBufferPool()). 
+Exercise 2. Implement the skeleton methods in: 
+●     src/simpledb/Catalog.java 
+At this point, your code should pass the unit tests in CatalogTest. 
+2.4. BufferPool 
+The buffer pool (class BufferPool in SimpleDB) is responsible for caching pages in memory that have 
+been recently read from disk. All operators read and write pages from various files on disk through the buffer pool. 
+It consists of a fixed number of pages, defined by the numPages parameter to the BufferPool constructor. 
+In later labs, you will implement an eviction policy. For this lab, you only need to implement the constructor and 
+the BufferPool.getPage() method used by the SeqScan operator. The BufferPool should store up 
+6.830 Lab 1: SimpleDB
+to numPages pages. For this lab, if more than numPages requests are made for different pages, then instead 
+of implementing an eviction policy, you may throw a DbException. In future labs you will be required to 
+implement an eviction policy.
+The Database class provides a static method, Database.getBufferPool(), that returns a reference to 
+the single BufferPool instance for the entire SimpleDB process.
+Exercise 3. Implement the getPage() method in: 
+●     src/simpledb/BufferPool.java 
+We have not provided unit tests for BufferPool. The functionality you implemented will be tested in the 
+implementation of HeapFile below. You should use the DbFile.readPage method to access pages 
+of a DbFile. 
+2.5. HeapFile access method 
+Access methods provide a way to read or write data from disk that is arranged in a specific way. Common 
+access methods include heap files (unsorted files of tuples) and B-trees; for this assignment, you will 
+only implement a heap file access method, and we have written some of the code for you. 
+A HeapFile object is arranged into a set of pages, each of which consists of a fixed number of bytes for 
+storing tuples, (defined by the constant BufferPool.PAGE_SIZE), including a header. In SimpleDB, there is 
+one HeapFile object for each table in the database. Each page in a HeapFile is arranged as a set of slots, 
+each of which can hold one tuple (tuples for a given table in SimpleDB are all of the same size). In addition to 
+these slots, each page has a header that consists of a bitmap with one bit per tuple slot. If the bit corresponding 
+to a particular tuple is 1, it indicates that the tuple is valid; if it is 0, the tuple is invalid (e.g., has been deleted or 
+was never initialized.) Pages of HeapFile objects are of type HeapPage which implements the Page 
+interface. Pages are stored in the buffer pool but are read and written by the HeapFile class. 
+SimpleDB stores heap files on disk in more or less the same format they are stored in memory. Each file consists 
+of page data arranged consecutively on disk. Each page consists of one or more bytes representing the 
+header, followed by the BufferPool.PAGE_SIZE - # header bytes bytes of actual page content. 
+The number tuples that can fit onto a page is defined by the formula: 
+tupsPerPage = floor((BufferPool.PAGE_SIZE * 8) / (tuple size * 8 + 1)) 
+Where tuple size is the size of a tuple in the page in bytes. The idea here is that each tuple requires one 
+additional bit of storage in the header. We compute the number of bits in a page (by mulitplying PAGE_SIZE by 
+8), and divide this quantity by the number of bits in a tuple (including this extra header bit) to get the number 
+of tuples per page. The floor operation rounds down to the nearest integer number of tuples (we don't want to 
+store partial tuples on a page!) 
+Once we know the number of tuples per page, the number of bytes required to store the header is simply: 
+headerBytes = ceiling(tupsPerPage/8) 
+The ceiling operation rounds up to the nearest integer number of bytes (we never store less than a full byte 
+of header information.) 
+The low (least significant) bits of each byte represents the status of the slots that are earlier in the file. Hence, 
+the lowest bit of the first byte represents whether or not the first slot in the page is in use. Also, note that the 
+high-order bits of the last byte may not correspond to a slot that is actually in the file, since the number of slots 
+may not be a multiple of 8. Also note that all Java virtual machines are big-endian. 
+6.830 Lab 1: SimpleDB
+Exercise 4. Implement the skeleton methods in: 
+●     src/simpledb/HeapPageId.java 
+●     src/simpledb/RecordID.java 
+●     src/simpledb/HeapPage.java 
+Although you will not use them directly in Lab 1, we ask you to implement getNumEmptySlots() and 
+getSlot() in HeapPage. These require pushing around bits in the page header. You may find it helpful 
+to look at the other methods that have been provided in HeapPage or in src/simpledb/
+HeapFileEncoder.java to understand the layout of pages. 
+You will also need to implement an Iterator over the tuples in the page, which may involve an auxiliary 
+class or data structure. 
+At this point, your code should pass the unit tests in HeapPageIdTest, RecordIDTest, and 
+HeapPageReadTest. 
+After you have implemented HeapPage, you will write methods for HeapFile in this lab to calculate the number 
+of pages in a file and to read a page from the file. You will then be able to fetch tuples from a file stored on disk. 
+Exercise 5. Implement the skeleton methods in: 
+●     src/simpledb/HeapFile.java 
+To read a page from disk, you will first need to calculate the correct offset in the file. Hint: you will 
+need random access to the file in order to read and write pages at arbitrary offsets. You should not 
+call BufferPool methods when reading a page from disk. 
+You will also need to implement the HeapFile.iterator() method, which should iterate through 
+through the tuples of each page in the HeapFile. The iterator must use the BufferPool.getPage() 
+method to access pages in the HeapFile. This method loads the page into the buffer pool and will 
+eventually be used (in a later lab) to implement locking-based concurrency control and recovery. Do 
+not load the entire table into memory on the open() call -- this will cause an out of memory error for 
+very large tables. 
+At this point, your code should pass the unit tests in HeapFileReadTest. 
+2.6. Operators 
+Operators are responsible for the actual execution of the query plan. They implement the operations of 
+the relational algebra. In SimpleDB, operators are iterator based; each operator implements the 
+DbIterator interface. 
+Operators are connected together into a plan by passing lower-level operators into the constructors of higher-
+level operators, i.e., by 'chaining them together.' Special access method operators at the leaves of the plan 
+are responsible for reading data from the disk (and hence do not have any operators below them). 
+At the top of the plan, the program interacting with SimpleDB simply calls getNext on the root operator; 
+this operator then calls getNext on its children, and so on, until these leaf operators are called. They fetch 
+tuples from disk and pass them up the tree (as return arguments to getNext); tuples propagate up the plan in 
+this way until they are output at the root or combined or rejected by another operator in the plan. 
+6.830 Lab 1: SimpleDB
+For this lab, you will only need to implement one SimpleDB operator. 
+Exercise 6. Implement the skeleton methods in: 
+●     src/simpledb/SeqScan.java 
+This operator sequentially scans all of the tuples from the pages of the table specified by the 
+tableid in the constructor. This operator should access tuples through the DbFile.iterator() 
+method. 
+At this point, you should be able to complete the ScanTest system test. Good work!
+You will fill in other operators in subsequent labs.
+2.7. A simple query
+The purpose of this section is to illustrate how these various components are connected together to process 
+a simple query. The following code implements a simple selection query over a data file consisting of three 
+columns of integers. (The file some_data_file.dat is a binary representation of the pages from this 
+file, generated with a command like java -jar dist/simpledb.jar convert some_data_file.txt 
+3). This code is equivalent to the SQL statement SELECT * FROM some_data_file.
+package simpledb;
+import java.io.*;
+public class test {
+    public static void main(String[] argv) {
+        // construct a 3-column table schema
+        Type types[] = new Type[]{ Type.INT_TYPE, Type.INT_TYPE, Type.INT_TYPE };
+        String names[] = new String[]{ "field0", "field1", "field2" };
+        TupleDesc descriptor = new TupleDesc(types, names);
+        // create the table, associate it with some_data_file.dat
+        // and tell the catalog about the schema of this table.
+        HeapFile table1 = new HeapFile(new File("some_data_file.dat"), descriptor);
+        Database.getCatalog().addTable(table1, "test");
+        // construct the query: we use a simple SeqScan, which spoonfeeds
+        // tuples via its iterator.
+        TransactionId tid = new TransactionId();
+        SeqScan f = new SeqScan(tid, table1.getId(), "test");
+        try {
+            // and run it
+            f.open();
+            while (f.hasNext()) {
+                Tuple tup = f.next();
+                System.out.println(tup);
+            }
+            f.close();
+            Database.getBufferPool().transactionComplete(tid);
+6.830 Lab 1: SimpleDB
+        } catch (Exception e) {
+            System.out.println ("Exception : " + e);
+        }
+    }
+}
+The table we create has three integer fields. To express this, we create a TupleDesc object and pass it an array 
+of Type objects, and optionally an array of String field names. Once we have created this TupleDesc, 
+we initialize a HeapFile object representing the table stored in some_data_file.dat. Once we have 
+created the table, we add it to the catalog. If this were a database server that was already running, we would 
+have this catalog information loaded. We need to load it explicitly to make this code self-contained.
+Once we have finished initializing the database system, we create a query plan. Our plan consists only of 
+the SeqScan operator that scans the tuples from disk. In general, these operators are instantiated with 
+references to the appropriate table (in the case of SeqScan) or child operator (in the case of e.g. Filter). The 
+test program then repeatedly calls hasNext and next on the SeqScan operator. As tuples are output from 
+the SeqScan, they are printed out on the command line.
+3. Logistics 
+You must submit your code (see below) as well as a short (2 pages, maximum) writeup describing your 
+approach. This writeup should: 
+●     Describe any design decisions you made. These may be minimal for Lab 1. 
+●     Discuss and justify any changes you made to the API. 
+●     Describe any missing or incomplete elements of your code. 
+●     Describe how long you spent on the lab, and whether there was anything you found particularly difficult 
+or confusing. 
+3.1. Collaboration 
+This lab should be manageable for a single person, but if you prefer to work with a partner, this is also OK. 
+Larger groups are not allowed. Please indicate clearly who you worked with, if anyone, on your individual writeup. 
+3.2. Submitting your assignment 
+To submit your code, please create a 6.830-lab1.tar.gz tarball (such that, untarred, it creates a 6.830-
+lab1/src/simpledb directory with your code) . You may submit your code multiple times; we will use
+ the latest version you submit that arrives before the deadline (before 11:59 PM on the due date). 
+If applicable, please indicate your partner in your email. Please also attach your individual writeup as a 
+PDF or text file. 
+3.3. Submitting a bug 
+Please submit (friendly!) bug reports  . When you do, please try to include: 
+●     A description of the bug. 
+●     A .java file we can drop in the test/simpledb directory, compile, and run. 
+●     A .txt file with the data that reproduces the bug. We should be able to convert it to a .dat file 
+using HeapFileEncoder. 
+6.830 Lab 1: SimpleDB
+If you are the first person to report a particular bug in the code, we will give you a candy bar! 
+3.4 Grading 
+75% of your grade will be based on whether or not your code passes the system test suite we will run over it. 
+These tests will be a superset of the tests we have provided. Before handing in your code, you should make 
+sure produces no errors (passes all of the tests) from both ant test and ant systemtest.
+Important: before testing, we will replace your build.xml and the entire contents of the test directory with 
+our version of these files. This means you cannot change the format of .dat files! You should also be 
+careful changing our APIs. You should test that your code compiles the unmodified tests. In other words, we 
+will untar your tarball, replace the files mentioned above, compile it, and then grade it. It will look roughly like this: 
+$ tar xvzf 6.830-lab1.tar.gz
+$ cd ./6.830-lab1
+[replace build.xml and test]
+$ ant test
+$ ant systemtest
+[additional tests]
+If any of these commands fail, we'll be unhappy, and, therefore, so will your grade.
+An additional 25% of your grade will be based on the quality of your writeup and our subjective evaluation of 
+your code.
+We've had a lot of fun designing this assignment, and we hope you enjoy hacking on it!
+MIT OpenCourseWare
+6.830 / 6.814 Database Systems
+Fall 2010
+######## 6.830 lab2
+6.830 Lab 2: SimpleDB Operators
+6.830 Lab 2: SimpleDB Operators
+Assigned: September 30, 2010 
+Due: Friday, October 15, 2010 
+Version History: 
+●     9/30/10 : Initial version 
+●     10/5/10 : Updated due date 
+In this lab assignment, you will write a set of operators for SimpleDB to implement table modifications (e.g., 
+insert and delete records), selections, joins, and aggregates. These will build on top of the foundation that 
+you wrote in Lab 1 to provide you with a database system that can perform simple queries over multiple tables. 
+Additionally, we ignored the issue of buffer pool management in Lab 1; we have not dealt with the problem 
+that arises when we reference more pages than we can fit in memory over the lifetime of the database. In Lab 
+2, you will design an eviction policy to flush stale pages from the buffer pool. 
+You do not need to implement transactions or locking in this lab. 
+The remainder of this document gives some suggestions about how to start coding, describes a set of exercises 
+to help you work through the lab, and discusses how to hand in your code. This lab requires you to write a 
+fair amount of code, so we encourage you to start early! 
+0. Find bugs, be patient, earn candy bars 
+SimpleDB is a relatively complex piece of code. It is very possible you are going to find bugs, inconsistencies, 
+and bad, outdated, or incorrect documentation, etc.
+We ask you, therefore, to do this lab with an adventurous mindset. Don't get mad if something is not clear, or 
+even wrong; rather, try to figure it out yourself or send us a friendly email. We promise to help out by posting 
+bug fixes, new tarballs, etc., as bugs and issues are reported. 
+...and if you find a bug in our code, we'll give you a candy bar (see Section 3.3)!
+1. Getting started 
+You should begin with the code you submitted for Lab 1 (if you did not submit code for Lab 1, or your solution 
+didn't work properly, contact us to discuss options.) We have provided you with extra test cases for this lab that 
+are not in the original code distribution you received. We reiterate that the unit tests we provide are to help 
+guide your implementation along, but they are not intended to be comprehensive or to establish correctness. 
+You will need to add these new test cases to your release. The easiest way to do this is to untar the new code 
+in the same directory as your top-level simpledb directory, as follows: 
+●     Make a backup of your Lab 1 solution by typing : 
+$ tar -cvzf 6.830-lab1-submitted.tar.gz 6.830-lab1
+●     Change to the directory that contains your top-level simpledb code: 
+$ cd 6.830-lab2
+●     Download the new tests and skeleton code for Lab 2 from http://db.csail.mit.edu/6.830/6.830-lab2-supplement.
+6.830 Lab 2: SimpleDB Operators
+tar.gz: 
+$ wget http://db.csail.mit.edu/6.830/6.830-lab2-supplement.tar.gz
+●     Extract the new files for Lab 2 by typing: 
+tar -xvzf 6.830-lab2-supplement.tar.gz
+●     Eclipse users will have to take one more step for their code to compile. (First, make sure the project is in 
+your workspace in Eclipse following similar steps as done in lab1.) Under the package explorer, right click 
+the project name (probably 6.830-lab1), and select Properties. Choose Java Build Path on the left-
+hand-side, and click on the Libraries tab on the right-hand-side. Push the Add JARs... button, select zql.
+jar and jline-0.9.94.jar, and push OK, followed by OK. Your code should now compile. 
+1.3. Implementation hints 
+As before, we strongly encourage you to read through this entire document to get a feel for the high-
+level design of SimpleDB before you write code. 
+We suggest exercises along this document to guide your implementation, but you may find that a different 
+order makes more sense for you. As before, we will grade your assignment by looking at your code and 
+verifying that you have passed the test for the ant targets test and systemtest. See Section 3.4 for a 
+complete discussion of grading and list of the tests you will need to pass.
+Here's a rough outline of one way you might proceed with your SimpleDB implementation; more details on the 
+steps in this outline, including exercises, are given in Section 2 below. 
+●     Implement the operators Filter and Join and verify that their corresponding tests work. The Javadoc 
+comments for these operators contain details about how they should work. We have given you implementations 
+of Project and OrderBy which may help you understand how other operators work. 
+●     Implement IntAggregator and StringAggregator. Here, you will write the logic that actually computes 
+an aggregate over a particular field across multiple groups in a sequence of input tuples. Use integer division 
+for computing the average, since SimpleDB only supports integers. StringAggegator only needs to support 
+the COUNT aggregate, since the other operations do not make sense for strings. 
+●     Implement the Aggregate operator. As with other operators, aggregates implement the DbIterator interface 
+so that they can be placed in SimpleDB query plans. Note that the output of an Aggregate operator is 
+an aggregate value of an entire group for each call to next(), and that the aggregate constructor takes 
+the aggregation and grouping fields. 
+●     Implement the methods related to tuple insertion, deletion, and page eviction in BufferPool. You do not need 
+to worry about transactions at this point. 
+●     Implement the Insert and Delete operators. Like all operators, Insert and Delete implement 
+DbIterator, accepting a stream of tuples to insert or delete and outputting a single tuple with an integer field 
+that indicates the number of tuples inserted or deleted. These operators will need to call the appropriate methods 
+in BufferPool that actually modify the pages on disk. Check that the tests for inserting and deleting tuples 
+work properly. 
+Note that SimpleDB does not implement any kind of consistency or integrity checking, so it is possible to 
+insert duplicate records into a file and there is no way to enforce primary or foreign key constraints. 
+At this point you should be able to pass all of the tests in the ant systemtest target, which is the goal of this lab. 
+You'll also be able to use the provided SQL parser to run SQL queries against your database! See Section 2.7 for 
+a brief tutorial and a description of an optional contest to see who can write the fastest SimpleDB implementation. 
+Finally, you might notice that the iterators in this lab extend the AbstractDbIterator class instead of implementing 
+the DbIterator interface. Because the implementation of next/hasNext is often repetitive, annoying, and 
+error-prone, AbstractDbIterator implements this logic generically, and only requires that you implement a 
+6.830 Lab 2: SimpleDB Operators
+simpler readNext. Feel free to use this style of implementation, or just implement the DbIterator interface if 
+you prefer. To implement the DbIterator interface, remove extends AbstractDbIterator from iterator 
+classes, and in its place put implements DbIterator. 
+2. SimpleDB Architecture and Implementation Guide 
+2.1. Filter and Join 
+Recall that SimpleDB DbIterator classes implement the operations of the relational algebra. You will now 
+implement two operators that will enable you to perform queries that are slightly more interesting than a table scan. 
+●     Filter: This operator only returns tuples that satisfy a Predicate that is specified as part of its constructor. 
+Hence, it filters out any tuples that do not match the predicate. 
+●     Join: This operator joins tuples from its two children according to a JoinPredicate that is passed in as part of 
+its constructor. We only require a simple nested loops join, but you may explore more interesting 
+join implementations. Describe your implementation in your lab writeup. 
+Exercise 1. Implement the skeleton methods in: 
+●     src/simpledb/Predicate.java 
+●     src/simpledb/JoinPredicate.java 
+●     src/simpledb/Filter.java 
+●     src/simpledb/Join.java 
+At this point, your code should pass the unit tests in PredicateTest, JoinPredicateTest, FilterTest, and 
+JoinTest. Furthermore, you should be able to pass the system tests FilterTest and JoinTest. 
+2.2. Aggregates 
+An additional SimpleDB operator implements basic SQL aggregates with a GROUP BY clause. You 
+should implement the five SQL aggregates (COUNT, SUM, AVG, MIN, MAX) and support grouping. You only need 
+to support aggregates over a single field, and grouping by a single field. 
+In order to calculate aggregates, we use an Aggregator interface which merges a new tuple into the 
+existing calculation of an aggregate. The Aggregator is told during construction what operation it should use 
+for aggregation. Subsequently, the client code should call Aggregator.merge() for every tuple in the 
+child iterator. After all tuples have been merged, the client can retrieve a DbIterator of aggregation results. 
+Each tuple in the result is a pair of the form (groupValue, aggregateValue), unless the value of the group 
+by field was Aggregator.NO_GROUPING, in which case the result is a single tuple of the 
+form (aggregateValue). 
+Note that this implementation requires space linear in the number of distinct groups. For the purposes of this 
+lab, you do not need to worry about the situation where the number of groups exceeds available memory. 
+Exercise 2. Implement the skeleton methods in: 
+●     src/simpledb/IntAggregator.java 
+●     src/simpledb/StringAggregator.java 
+●     src/simpledb/Aggregate.java 
+At this point, your code should pass the unit tests IntAggregatorTest, StringAggregatorTest, and 
+AggregateTest. Furthermore, you should be able to pass the AggregateTest system test. 
+2.3. HeapFile Mutability 
+Now, we will begin to implement methods to support modifying tables. We begin at the level of individual pages 
+and files. There are two main sets of operations: adding tuples and removing tuples. 
+Removing tuples: To remove a tuple, you will need to implement deleteTuple. Tuples contain 
+RecordIDs which allow you to find the page they reside on, so this should be as simple as locating the page 
+a tuple belongs to and modifying the headers of the page appropriately. 
+6.830 Lab 2: SimpleDB Operators
+Adding tuples: The addTuple method in HeapFile.java is responsible for adding a tuple to a heap file. 
+To add a new tuple to a HeapFile, you will have to find a page with an empty slot. If no such pages exist in 
+the HeapFile, you need to create a new page and append it to the physical file on disk. You will need to ensure 
+that the RecordID in the tuple is updated correctly.
+Exercise 3. Implement the remaining skeleton methods in: 
+●     src/simpledb/HeapPage.java 
+●     src/simpledb/HeapFile.java (note that you do not necessarily need to implement writePage at this point.) 
+To implement HeapPage, you will need to modify the header bitmap for methods such as addTuple() 
+and deleteTuple(). You may find that the getNumEmptySlots() and getSlot() methods we asked you 
+to implement in Lab 1 serve as useful abstractions. Note that there is a setSlot method provided as 
+an abstraction to modify the filled or cleared status of a tuple in the page header. 
+Note that it is important that the HeapFile.addTuple() and HeapFile.deleteTuple() methods 
+access pages using the BufferPool.getPage() method; otherwise, your implementation of transactions in 
+the next lab will not work properly. 
+Implement the following skeleton methods in src/simpledb/BufferPool.java: 
+●     insertTuple() 
+●     deleteTuple() 
+These methods should call the appropriate methods in the HeapFile that belong to the table being modified 
+(this extra level of indirection is needed to support other types of files — like indices — in the future). 
+At this point, your code should pass the unit tests in HeapPageWriteTest and HeapFileWriteTest. We have 
+not provided additional unit tests for HeapFile.deleteTuple() or BufferPool. 
+2.4. Insertion and deletion 
+Now that you have written all of the HeapFile machinery to add and remove tuples, you will implement the 
+Insert and Delete operators. 
+For plans that implement insert and delete queries, the top-most operator is a special Insert or 
+Delete operator that modifies the pages on disk. These operators return the number of affected tuples. This 
+is implemented by returning a single tuple with one integer field, containing the count. 
+●     Insert: This operator adds the tuples it reads from its child operator to the tableid specified in its constructor. 
+It should use the BufferPool.insertTuple() method to do this. 
+●     Delete: This operator deletes the tuples it reads from its child operator from the tableid specified in 
+its constructor. It should use the BufferPool.deleteTuple() method to do this. 
+Exercise 4. Implement the skeleton methods in: 
+●     src/simpledb/Insert.java 
+●     src/simpledb/Delete.java 
+At this point, your code should pass the unit tests in InsertTest. We have not provided unit tests for 
+Delete. Furthermore, you should be able to pass the InsertTest and DeleteTest system tests. 
+2.5. Page eviction 
+In Lab 1, we did not correctly observe the limit on the maximum number of pages in the buffer pool defined by 
+the constructor argument numPages. Now, you will choose a page eviction policy and instrument any 
+previous code that reads or creates pages to implement your policy. 
+When more than numPages pages are in the buffer pool, one page should be evicted from the pool before the 
+next is loaded. The choice of eviction policy is up to you; it is not necessary to do something 
+sophisticated. Describe your policy in the lab writeup. 
+6.830 Lab 2: SimpleDB Operators
+Notice that BufferPool asks you to implement a flushAllPages() method. This is not something you 
+would ever need in a real implementation of a buffer pool. However, we need this method for testing purposes. 
+You should never call this method from any real code. Because of the way we have implemented 
+ScanTest.cacheTest, you will need to ensure that your flushPage and flushAllPages methods do no evict 
+pages from the buffer pool to properly pass this test. flushAllPages should call flushPage on all pages in 
+the BufferPool, and flushPage should write any dirty page to disk and mark it as not dirty, while leaving it in 
+the BufferPool. The only method which should remove page from the buffer pool is evictPage, which should 
+call flushPage on any dirty page it evicts. 
+Exercise 5. Fill in the flushPage() method and additional helper methods to implement page eviction in: 
+●     src/simpledb/BufferPool.java 
+If you did not implement writePage() in HeapFile.java above, you will also need to do that here. 
+At this point, your code should pass the EvictionTest system test. 
+Since we will not be checking for any particular eviction policy, this test works by creating a BufferPool with 
+16 pages (NOTE: while DEFAULT_PAGES is 50, we are initializing the BufferPool with less!), scanning a file 
+with many more than 16 pages, and seeing if the memory usage of the JVM increases by more than 5 MB. If 
+you do not implement an eviction policy correctly, you will not evict enough pages, and will go over the 
+size limitation, thus failing the test. 
+You have now completed this lab. Good work!
+2.6. Query walkthrough
+The following code implements a simple join query between two tables, each consisting of three columns 
+of integers. (The file some_data_file1.dat and some_data_file2.dat are binary representation of 
+the pages from this file). This code is equivalent to the SQL statement: 
+SELECT * 
+  FROM some_data_file1, some_data_file2 
+  WHERE some_data_file1.field1 = some_data_file2.field1
+  AND some_data_file1.id > 1
+For more extensive examples of query operations, you may find it helpful to browse the unit tests for joins, 
+filters, and aggregates. 
+package simpledb;
+import java.io.*;
+public class jointest {
+    public static void main(String[] argv) {
+        // construct a 3-column table schema
+        Type types[] = new Type[]{ Type.INT_TYPE, Type.INT_TYPE, Type.INT_TYPE };
+        String names[] = new String[]{ "field0", "field1", "field2" };
+        TupleDesc td = new TupleDesc(types, names);
+        // create the tables, associate them with the data files
+        // and tell the catalog about the schema  the tables.
+        HeapFile table1 = new HeapFile(new File("some_data_file1.dat"), td);
+        Database.getCatalog().addTable(table1, "t1");
+        HeapFile table2 = new HeapFile(new File("some_data_file2.dat"), td);
+        Database.getCatalog().addTable(table2, "t2");
+        // construct the query: we use two SeqScans, which spoonfeed
+6.830 Lab 2: SimpleDB Operators
+        // tuples via iterators into join
+        TransactionId tid = new TransactionId();
+        SeqScan ss1 = new SeqScan(tid, table1.getId(), "t1");
+        SeqScan ss2 = new SeqScan(tid, table2.getId(), "t2");
+        // create a filter for the where condition
+        Filter sf1 = new Filter(
+                                new Predicate(0,
+                                Predicate.Op.GREATER_THAN, new IntField(1)),  ss1);
+        JoinPredicate p = new JoinPredicate(1, Predicate.Op.EQUALS, 1);
+        Join j = new Join(p, sf1, ss2);
+        // and run it
+        try {
+            j.open();
+            while (j.hasNext()) {
+                Tuple tup = j.next();
+                System.out.println(tup);
+            }
+            j.close();
+            Database.getBufferPool().transactionComplete(tid);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+Both tables have three integer fields. To express this, we create a TupleDesc object and pass it an array of 
+Type objects indicating field types and String objects indicating field names. Once we have created 
+this TupleDesc, we initialize two HeapFile objects representing the tables. Once we have created the tables, 
+we add them to the Catalog. (If this were a database server that was already running, we would have this 
+catalog information loaded; we need to load this only for the purposes of this test). 
+Once we have finished initializing the database system, we create a query plan. Our plan consists of two 
+SeqScan operators that scan the tuples from each file on disk, connected to a Filter operator on the 
+first HeapFile, connected to a Join operator that joins the tuples in the tables according to the JoinPredicate. 
+In general, these operators are instantiated with references to the appropriate table (in the case of SeqScan) 
+or child operator (in the case of e.g., Join). The test program then repeatedly calls next on the Join 
+operator, which in turn pulls tuples from its children. As tuples are output from the Join, they are printed out on 
+the command line. 
+2.7. Query Parser and Contest
+We've provided you with a query parser for SimpleDB that you can use to write and run SQL queries against 
+your database once you have completed the exercises in this lab. 
+The first step is to create some data tables and a catalog. Suppose you have a file data.txt with the 
+following contents: 
+1,10
+2,20
+3,30
+4,40
+5,50
+5,50
+6.830 Lab 2: SimpleDB Operators
+You can convert this into a SimpleDB table using the convert command (make sure to type ant first!): 
+java -jar dist/simpledb.jar convert data.txt 2 "int,int"
+This creates a file data.dat. In addition to the table's raw data, the two additional parameters specify that 
+each record has two fields and that their types are int and int. 
+Next, create a catalog file, catalog.txt, with the follow contents: 
+data (f1 int, f2 int)
+This tells SimpleDB that there is one table, data (stored in data.dat) with two integer fields named f1 and f2. 
+Finally, invoke the parser. You must run java from the command line (ant doesn't work properly with 
+interactive targets.) From the simpledb/ directory, type: 
+java -jar dist/simpledb.jar parser catalog.txt
+You should see output like: 
+Added table : data with schema INT(f1), INT(f2), 
+SimpleDB> 
+Finally, you can run a query: 
+SimpleDB> select d.f1, d.f2 from data d;
+Started a new transaction tid = 1221852405823
+ ADDING TABLE d(data) TO tableMap
+     TABLE HAS  tupleDesc INT(d.f1), INT(d.f2), 
+1       10
+2       20
+3       30
+4       40
+5       50
+5       50
+ 6 rows.
+----------------
+0.16 seconds
+SimpleDB> 
+The parser is relatively full featured (including support for SELECTs, INSERTs, DELETEs, and transactions), 
+but does have some problems and does not necessarily report completely informative error messages. Here 
+are some limitations to bear in mind: 
+●     You must preface every field name with its table name, even if the field name is unique (you can use table 
+6.830 Lab 2: SimpleDB Operators
+name aliases, as in the example above, but you cannot use the AS keyword.) 
+●     Nested queries are supported in the WHERE clause, but not the FROM clause. 
+●     No arithmetic expressions are supported (for example, you can't take the sum of two fields.) 
+●     At most one GROUP BY and one aggregate column are allowed. 
+●     Set-oriented operators like IN, UNION, and EXCEPT are not allowed.
+●     Only AND expressions in the WHERE clause are allowed.
+●     UPDATE expressions are not supported. 
+●     The string operator LIKE is allowed, but must be written out fully (that is, the Postgres tilde [~] shorthand is 
+not allowed.) 
+Contest (Optional) 
+The first-place winner in the contest will receive a $50 gift certificate to Amazon. The second-place winner 
+will receive a $25 gift certificate to Amazon. 
+We have built SimpleDB-encoded version of the NSF database you used in problem set 1; the needed files 
+are located at: http://db.csail.mit.edu/nsf_data.tar.gz
+You should download the file and unpack it. It will create four files in the nsf_data directory. Move them into 
+the simpledb directory. The following commands will acomplish this, if you run them from the simpledb directory:
+wget http://db.csail.mit.edu/nsf_data.tar.gz
+tar xvzf nsf_data.tar.gz
+mv nsf_data/* .
+rm -r nsf_data.tar.gz nsf_data
+You can then run the parser with:
+java -jar dist/simpledb.jar parser nsf.schema
+We will give a prize to the submission that has shortest total runtime for the following three queries (where 
+total runtime is the sum of the runtime of each of the individual queries): 
+1.  SELECT g.title
+FROM grants g
+WHERE g.title LIKE 'Monkey';
+2.  SELECT g.title
+FROM grants g, researchers r, grant_researchers gr
+WHERE r.name = 'Samuel Madden'
+AND gr.researcherid = r.id
+AND gr.grantid = g.id;
+6.830 Lab 2: SimpleDB Operators
+3.  SELECT r2.name, count(g.id)
+FROM grants g, researchers r, researchers r2, grant_researchers gr,  
+grant_researchers gr2
+WHERE r.name = 'Samuel Madden'
+AND gr.researcherid = r.id
+AND gr.grantid = g.id
+AND gr2.researcherid = r2.id
+AND gr.grantid = gr2.grantid
+ GROUP BY r2.name
+ ORDER BY r2.name;
+Note that each query will print out its runtime after it executes. 
+You may wish to create optimized implementations of some of the operators; in particular, a fast join operator (e.
+g., not nested loops) will be essential for good performance on queries 2 and 3. 
+There is currently no optimizer in the parser, so the queries above have been written to cause the parser 
+generate reasonable plans. Here are some helpful hints about how the parser works that you may wish to 
+exploit while running these queries: 
+●     The table on the left side of the joins in these queries is passed in as the first DbIterator parameter to Join.
+●     Expressions in the WHERE clause are added to the plan from top to bottom, such that first expression will be the 
+bottom-most operator in the generated query plan. For example, the generated plan for Query 2 is: 
+Project(Join(Join(Filter(a),pa),p))
+Our reference implementation can run Query 1 in about .1 seconds, Query 2 in about .4 seconds, and Query 3 
+in about .7 seconds. We implemented a special-purpose join operator for equality joins but did little else to 
+optimize performance. 
+3. Logistics 
+You must submit your code (see below) as well as a short (2 pages, maximum) writeup describing your 
+approach. This writeup should: 
+●     Describe any design decisions you made, including your choice of page eviction policy. If you used something 
+other than a nested-loops join, describe the tradeoffs of the algorithm you chose. 
+●     Discuss and justify any changes you made to the API. 
+●     Describe any missing or incomplete elements of your code. 
+●     Describe how long you spent on the lab, and whether there was anything you found particularly difficult 
+or confusing. 
+3.1. Collaboration 
+This lab should be manageable for a single person, but if you prefer to work with a partner, this is also OK. 
+Larger groups are not allowed. Please indicate clearly who you worked with, if anyone, on your individual writeup. 
+3.2. Submitting your assignment 
+To submit your code, please create a 6.830-lab2.tar.gz tarball (such that, untarred, it creates a 6.830-
+lab2/src/simpledb directory with your code) and submit it . You may submit your code multiple times; we will use 
+the latest version you submit that arrives before the deadline (before 11:59pm on the due date). If applicable, please
+ indicate your partner in your writeup. Please also submit your individual writeup as a PDF or plain text file (.txt).
+ Please do not submit a .doc or .docx. Make sure your code is packaged so the instructions outlined in section 3.4 work. 
+6.830 Lab 2: SimpleDB Operators
+3.3. Submitting a bug 
+Please submit (friendly!) bug reports. When you do, please try to include: 
+●     A description of the bug. 
+●     A .java file we can drop in the test/simpledb directory, compile, and run. 
+●     A .txt file with the data that reproduces the bug. We should be able to convert it to a .dat file 
+using HeapFileEncoder. 
+If you are the first person to report a particular bug in the code, we will give you a candy bar! 
+3.4 Grading 
+50% of your grade will be based on whether or not your code passes the system test suite we will run over it. 
+These tests will be a superset of the tests we have provided. Before handing in your code, you should make 
+sure produces no errors (passes all of the tests) from both ant test and ant systemtest.
+Important: before testing, we will replace your build.xml, HeapFileEncoder.java, and the entire 
+contents of the test/ directory with our version of these files! This means you cannot change the format of .
+dat files! You should therefore be careful changing our APIs. This also means you need to test whether your 
+code compiles with our test programs. In other words, we will untar your tarball, replace the files mentioned 
+above, compile it, and then grade it. It will look roughly like this: 
+$ gunzip 6.830-lab2.tar.gz
+$ tar xvf 6.830-lab2.tar
+$ cd ./6.830-lab2
+[replace build.xml, HeapFileEncoder.java, and test]
+$ ant test
+$ ant systemtest
+[additional tests]
+If any of these commands fail, we'll be unhappy, and, therefore, so will your grade. 
+An additional 50% of your grade will be based on the quality of your writeup and our subjective evaluation of 
+your code. 
+We've had a lot of fun designing this assignment, and we hope you enjoy hacking on it! 
+MIT OpenCourseWare
+6.830 / 6.814 Database Systems
+Fall 2010
+######## 6.830 lab3
+6.830 Lab 3: SimpleDB Transactions
+6.830 Lab 3: SimpleDB Transactions
+Assigned: Wed, October 20 
+Due: Tue, Nov 2 
+In this lab, you will implement a simple locking-based transaction system in SimpleDB. You will need to add lock 
+and unlock calls at the appropriate places in your code, as well as code to track the locks held by each 
+transaction and grant locks to transactions as they are needed. 
+The remainder of this document describes what is involved in adding transaction support and provides a basic 
+outline of how you might add this support to your database. 
+As with the previous lab, we recommend that you start as early as possible. Locking and transactions can be 
+quite tricky to debug! 
+0. Find bugs, be patient, earn candybars 
+It is very possible you are going to find bugs, inconsistencies, and bad, outdated, or incorrect documentation, etc. 
+We apologize profusely. We did our best, but, alas, we are fallible human beings. 
+We ask you, therefore, to do this lab with an adventurous mindset. Don't get mad if something is not clear, or 
+even wrong; rather, try to figure it out yourself or send us a friendly email. We promise to help out by sending 
+bugfixes, new tarballs, etc. 
+...and if you find a bug in our code, we'll give you a candybar (see Section 3.3)! 
+1. Getting started 
+You should begin with the code you submitted for Lab 2 (if you did not submit code for Lab 2, or your solution 
+didn't work properly, contact us to discuss options.) We have provided you with extra test cases for this lab that 
+are not in the original code distribution you received. We reiterate that the unit tests we provide are to help guide 
+your implementation along, but they are not intended to be comprehensive or to establish correctness. 
+You will need to add these new test cases to your release. The easiest way to do this is to untar the new code in 
+the same directory as your top-level simpledb directory, as follows: 
+●     Make a backup of your Lab 2 solution by typing : 
+$ tar -cvzf 6.830-lab2-submitted.tar.gz 6.830-lab2
+●     Change to the directory that contains your top-level simpledb code: 
+6.830 Lab 3: SimpleDB Transactions
+$ cd 6.830-lab2
+●     Download the new tests and skeleton code for Lab 3 from http://db.csail.mit.edu/6.830/6.830-lab3-
+supplement.tar.gz: 
+$ wget http://db.csail.mit.edu/6.830/6.830-lab3-supplement.tar.gz
+●     Extract the new files for Lab 3 by typing: 
+tar -xvzf 6.830-lab3-supplement.tar.gz
+This will not overwrite any existing files, but will just add new tests to the test/simpledb and test/
+simpledb/systemtest directories, as well as adding the new file src/simpledb/Transaction.
+java. 
+2. Transactions, Locking, and Concurrency Control 
+You do not need to write a great deal of code for this lab, but the code you do have to write is quite tricky. Before 
+starting, you should make sure you understand what a transaction is and how strict two-phase locking (which you 
+will use to ensure isolation and atomicity of your transactions) works. 
+In the remainder of this section, we briefly overview these concepts and discuss how they relate to SimpleDB. 
+2.1. Transactions 
+A transaction is a group of database actions (e.g., inserts, deletes, and reads) that are executed atomically; that 
+is, either all of the actions complete or none of them do, and it is not apparent to an outside observer of the 
+database that these actions were not completed as a part of a single, indivisible action. 
+2.2. The ACID Properties 
+To help you understand how transaction management works in SimpleDB, we briefly review how it ensures that 
+the ACID properties are satisfied: 
+●     Atomicity: Strict two-phase locking and careful buffer management ensure atomicity.
+●     Consistency: The database is transaction consistent by virtue of atomicity. Other consistency issues (e.
+6.830 Lab 3: SimpleDB Transactions
+g., key constraints) are not addressed in SimpleDB.
+●     Isolation: Strict two-phase locking provides isolation.
+●     Durability: A FORCE buffer management policy ensures durability (see Section 2.3 below).
+2.3. Recovery and Buffer Management 
+To simplify your job, we recommend that you implement a NO STEAL/FORCE buffer management policy. As we 
+discussed in class, this means that: 
+●     You shouldn't evict dirty (updated) pages from the buffer pool if they are locked by an uncommitted 
+transaction (this is NO STEAL). 
+●     On transaction commit, you should force dirty pages to disk (e.g., write the pages out) (this is FORCE). 
+To further simplify your life, you may assume that SimpleDB will not crash while processing a 
+transactionComplete command. Note that these three points mean that you do not need to implement log-
+based recovery in this lab, since you will never need to undo any work (since you never evict dirty pages) and 
+you will never need to redo any work (since you force updates on commit and will not crash during commit 
+processing). 
+2.4. Granting Locks 
+You will need to add calls to SimpleDB (in BufferPool, for example), that allow a caller to request or release a 
+(shared or exclusive) lock on a specific object on behalf of a specific transaction. 
+We recommend locking at page granularity, though you should be able to implement locking at tuple granularity if 
+you wish (please do not implement table-level locking). The rest of this document and our unit tests assume page-
+level locking. 
+You will need to create data structures that keep track of which locks each transaction holds and that check to 
+see if a lock should be granted to a transaction when it is requested. 
+You will need to implement shared and exclusive locks; recall that these work as follows: 
+●     Before a transaction can read an object, it must have a shared lock on it. 
+●     Before a transaction can write an object, it must have an exclusive lock on it. 
+●     Multiple transactions can have a shared lock on an object. 
+●     Only one transaction may have an exclusive lock on an object. 
+●     No transaction may have a shared lock on an object if another transaction has an exclusive lock on it. 
+●     If transaction t is the only transaction holding a lock on an object o, t may upgrade its lock on o to a 
+exclusive lock. 
+If a transaction requests a lock that it should not be granted, your code should block, waiting for that lock to 
+become available (i.e., be released by another transaction running in a different thread). 
+You need to be especially careful to avoid race conditions when writing the code that acquires locks -- think about 
+how you will ensure that correct behavior results if two threads request the same lock at the same time (you way 
+wish to read about Synchronizing Threads in Java). 
+6.830 Lab 3: SimpleDB Transactions
+Exercise 1. Write the methods that acquire and release locks in BufferPool. Assuming 
+you are using page-level locking, you will need to complete the following: 
+●     Modify getPage() to block and acquire the desired lock before returning a page. 
+●     Implement releasePage(). This method is primarily used for testing, and at the 
+end of transactions. 
+●     Implement holdsLock() so that logic in Exercise 2 can determine whether a 
+page is already locked by a transaction. 
+You may find it helpful to define a class that is responsible for maintaining state about 
+transactions and locks, but the design is up to you. 
+You may need to implement the next exercise before your code passes the unit tests in 
+LockingTest. 
+2.5. Lock Lifetime 
+You will need to implement strict two-phase locking. This means that transactions should acquire the appropriate 
+type of lock on any object before accessing that object and shouldn't release any locks until after the transaction 
+commits. 
+Fortunately, the SimpleDB design is such that is possible obtain locks on pages in BufferPool.getPage() 
+before you read or modify them. So, rather than adding calls to locking routines in each of your operators, we 
+recommend acquiring locks in getPage(). Depending on your implementation, it is possible that you may not 
+have to acquire a lock anywhere else. It is up to you to verify this! 
+You will need to acquire a shared lock on any page (or tuple) before you read it, and you will need to acquire an 
+exclusive lock on any page (or tuple) before you write it. You will notice that we are already passing around 
+Permissions objects in the BufferPool; these objects indicate the type of lock that the caller would like to have 
+on the object being accessed (we have given you the code for the Permissions class.) 
+Note that your implementation of HeapFile.addTuple() and HeapFile.deleteTuple(), as well as the 
+implementation of the iterator returned by HeapFile.iterator() should access pages using BufferPool.
+getPage(). Double check that that these different uses of getPage() pass the correct permissions object (e.g., 
+Permissions.READ_WRITE or Permissions.READ_ONLY). You may also wish to double check that your 
+implementation of BufferPool.insertTuple() and BufferPool.deleteTupe() call markDirty() on 
+any of the pages they access (you should have done this when you implemented this code in lab 2, but we did 
+not test for this case.) 
+After you have acquired locks, you will need to think about when to release them as well. It is clear that you 
+should release all locks associated with a transaction after it has committed or aborted, but it is possible for there 
+to be other scenarios in which releasing a lock before a transaction ends might be useful. 
+Exercise 2. Ensure that you acquire and release locks throughout SimpleDB. Some 
+(but not necessarily all) actions that you should verify work properly: 
+●     Reading tuples off of pages during a SeqScan (if you implemented locking in 
+6.830 Lab 3: SimpleDB Transactions
+BufferPool.getPage(), this should work correctly as long as your HeapFile.
+iterator() uses getPage().) 
+●     Inserting and deleting tuples through BufferPool and HeapFile methods (if you 
+implemented locking in BufferPool.getPage(), this should work correctly as 
+long as HeapFile.addTuple() and HeapFile.deleteTuple() uses 
+getPage().) 
+You will also want to think especially hard about acquiring and releasing locks in the 
+following situations: 
+●     Adding a new page to a HeapFile. When do you physically write the page to 
+disk? Are there race conditions with other transactions (on other threads) that 
+might need special attention at the HeapFile level, regardless of page-level 
+locking? 
+●     Looking for an empty slot into which you can insert tuples. Most implementations 
+scan pages looking for an empty slot, and will need a READ_ONLY lock to do this. 
+Surprisingly, however, if a transaction t finds no free slot on a page p, t may 
+immediately release the lock on p. Although this apparently contradicts the rules of 
+two-phase locking, it is ok because t did not use any data from the page, such that 
+a concurrent transaction t' which updated p cannot possibly effect the answer or 
+outcome of t. 
+At this point, your code should pass the unit tests in LockingTest. 
+2.6. Implementing NO STEAL 
+Modifications from a transaction are written to disk only after it commits. This means we can abort a transaction 
+by discarding the dirty pages and rereading them from disk. Thus, we must not evict dirty pages. This policy is 
+called NO STEAL. 
+You will need the flushPage method BufferPool. In particular, it must never evict a dirty page. If your eviction 
+policy prefers a dirty page for eviction, you will have to find a way to evict an alternative page. In the case where 
+all pages in the buffer pool are dirty, you should throw a DbException. 
+Note that, in general, evicting a clean page that is locked by a running transaction is OK when using NO STEAL, 
+as long as your lock manager keeps information about evicted pages around, and as long as none of your 
+operator implementations keep references to Page objects which have been evicted. 
+Exercise 3. Implement the necessary logic for page eviction without evicting dirty 
+pages in the evictPage method in BufferPool. 
+2.7. Transactions 
+In SimpleDB, a TransactionId object is created at the beginning of each query. This object is passed to each 
+of the operators involved in the query. When the query is complete, the BufferPool method 
+transactionComplete is called. 
+6.830 Lab 3: SimpleDB Transactions
+Calling this method either commits or aborts the transaction, specified by the parameter flag commit. At any 
+point during its execution, an operator may throw a TransactionAbortedException exception, which 
+indicates an internal error or deadlock has occurred. The test cases we have provided you with create the 
+appropriate TransactionId objects, pass them to your operators in the appropriate way, and invoke 
+transactionComplete when a query is finished. We have also implemented TransactionId. 
+Exercise 4. Implement the transactionComplete() method in BufferPool. Note 
+that there are two versions of transactionComplete, one which accepts an additional 
+boolean commit argument, and one which does not. The version without the additional 
+argument should always commit and so can be implemented by calling 
+transactionComplete(tid, true). 
+When you commit, you should flush dirty pages associated to the transaction to disk. 
+When you abort, you should revert any changes made by the transaction by restoring the 
+page to its on-disk state. 
+Whether the transaction commits or aborts, you should also release any state the 
+BufferPool keeps regarding the transaction, including releasing any locks that the 
+transaction held. 
+At this point, your code should pass the TransactionTest unit test and the 
+AbortEvictionTest system test. You may find the TransactionTest system test illustrative, 
+but it will likely fail until you complete the next exercise. 
+2.8. Deadlocks and Aborts
+It is possible for transactions in SimpleDB to deadlock (if you do not understand why, we recommend reading 
+about deadlocks in Ramakrishnan & Gehrke). You will need to detect this situation and throw a 
+TransactionAbortedException. 
+There are many possible ways to detect deadlock. For example, you may implement a simple timeout policy that 
+aborts a transaction if it has not completed after a given period of time. Alternately, you may implement cycle-
+detection in a dependency graph data structure. In this scheme, you would check for cycles in a dependency 
+graph whenever you attempt to grant a new lock, and abort something if a cycle exists. 
+After you have detected that a deadlock exists, you must decide how to improve the situation. Assume you have 
+detected a deadlock while transaction t is waiting for a lock. If you're feeling homicidal, you might abort all 
+transactions that t is waiting for; this may result in a large amount of work being undone, but you can guarantee 
+that t will make progress. 
+Alternately, you may decide to abort t to give other transactions a chance to make progress. This means that the 
+end-user will have to retry transaction t. 
+Exercise 5. Implement deadlock detection and resolution in src/simpledb/
+BufferPool.java. Most likely, you will want to check for deadlock whenever a 
+transaction attempts to acquire a lock and finds another transaction is holding the lock 
+6.830 Lab 3: SimpleDB Transactions
+(note that this by itself is not a deadlock, but may be symptomatic of one.) You have 
+many design decisions for your deadlock resolution system, but it is not necessary to do 
+something complicated. Please describe your choices in your writeup. 
+You should ensure that your code aborts transactions properly when a deadlock occurs, 
+by throwing a TransactionAbortedException exception. This exception will be 
+caught by the code executing the transaction (e.g., TransactionTest.java), which 
+should call transactionComplete() to cleanup after the transaction. You are not 
+expected to automatically restart a transaction which fails due to a deadlock -- you can 
+assume that higher level code will take care of this. 
+We have provided some (not-so-unit) tests in test/simpledb/DeadlockTest.java. 
+They are actually a bit involved, so they make take more than a few seconds to run 
+(depending on your policy). If they seem to hang indefinitely, then you probably have an 
+unresolved deadlock. These tests construct simple deadlock situations that your code 
+should be able to escape. 
+Note that there are two timing parameters near the top of DeadLockTest.java; these 
+determine the frequency at which the test checks if locks have been acquired and the 
+waiting time before an aborted transaction is restarted. You may observe different 
+performance characteristics by tweaking these parameters if you use a timeout-based 
+detection method. The tests will output TransactionAbortedExceptions 
+corresponding to resolved deadlocks to the console. 
+Your code should now should pass the TransactionTest system test (which may also run 
+for quite a long time). 
+At this point, you should have a recoverable database, in the sense that if the database 
+system crashes (at a point other than transactionComplete()) or if the user 
+explicitly aborts a transaction, the effects of any running transaction will not be visible 
+after the system restarts (or the transaction aborts.) You may wish to verify this by 
+running some transactions and explicitly killing the database server. 
+2.9. Design alternatives 
+During the course of this lab, we have identified three substantial design choices that you have to make: 
+●     Locking granularity: page-level versus tuple-level 
+●     Deadlock detection: timeouts versus dependency graphs 
+●     Deadlock resolution: aborting yourself versus aborting others 
+Bonus Exercise 6. (10% extra credit) For one or more of these choices, 
+implement both alternatives and briefly compare their performance characteristics in your 
+writeup. 
+You have now completed this lab. Good work! 
+6.830 Lab 3: SimpleDB Transactions
+3. Logistics 
+You must submit your code (see below) as well as a short (2 pages, maximum) writeup describing your 
+approach. This writeup should: 
+●     Describe any design decisions you made, including your deadlock detection policy, locking granularity, etc. 
+●     Discuss and justify any changes you made to the API. 
+3.1. Collaboration 
+This lab should be manageable for a single person, but if you prefer to work with a partner, this is also OK. Larger 
+groups are not allowed. Please indicate clearly who you worked with, if anyone, on your writeup. 
+3.2. Submitting your assignment 
+To submit your code, please create a 6.830-lab3.tar.gz tarball (such that, untarred, it creates a 6.830-
+lab3/src/simpledb directory with your code) and submit it. You may submit your code multiple times; we wil
+l use the latest version you submit that arrives before the deadline (before 11:59pm on the due date).
+ If applicable, please indicate your partner in your writeup. Please also submit your individual writeup as a 
+PDF or plain text file (.txt). Please do not submit a .doc or .docx. 
+3.3. Submitting a bug 
+Please submit (friendly!) bug reports. When you do, please try to include: 
+●     A description of the bug. 
+●     A .java file we can drop in the src/simpledb/test directory, compile, and run. 
+●     A .txt file with the data that reproduces the bug. We should be able to convert it to a .dat file using 
+PageEncoder. 
+If you are the first person to report a particular bug in the code, we will give you a candy bar! 
+3.4 Grading 
+50% of your grade will be based on whether or not your code passes the system test suite we will run over it. 
+These tests will be a superset of the tests we have provided. Before handing in your code, you should make sure 
+produces no errors (passes all of the tests) from both ant test and ant systemtest.
+Important: before testing, we will replace your build.xml, HeapFileEncoder.java, and the entire 
+contents of the test/ directory with our version of these files! This means you cannot change the format of .dat 
+files! You should therefore be careful changing our APIs. This also means you need to test whether your code 
+compiles with our test programs. In other words, we will untar your tarball, replace the files mentioned above, 
+compile it, and then grade it. It will look roughly like this: 
+6.830 Lab 3: SimpleDB Transactions
+$ gunzip 6.830-lab3.tar.gz
+$ tar xvf 6.830-lab3.tar
+$ cd 6.830-lab3
+[replace build.xml, HeapFileEncoder.java, and test]
+$ ant test
+$ ant systemtest
+[additional tests]
+If any of these commands fail, we'll be unhappy, and, therefore, so will your grade. 
+An additional 50% of your grade will be based on the quality of your writeup and our subjective evaluation of your 
+code. 
+We've had a lot of fun designing this assignment, and we hope you enjoy hacking on it! 
+MIT OpenCourseWare
+6.830 / 6.814 Database Systems
+Fall 2010
+######## 6.830 lab4
+######## 6.830 lab5
+6.830 Lab 5: Rollback and Recovery
+6.830 Lab 5: Rollback and Recovery
+Assigned: Nov 29 2010 
+Due: Dec 9 2010 
+0. Introduction
+In this lab you will implement log-based rollback for aborts and log-based crash recovery. We supply you with 
+the code that defines the log format and appends records to a log file at appropriate times during transactions. 
+You will implement rollback and recovery using the contents of the log file. 
+The logging code we provide generates records intended for physical whole-page undo and redo. When a page 
+is first read in, our code remembers the original content of the page as a before-image. When a transaction 
+updates a page, the corresponding log record contains that remembered before-image as well as the content of 
+the page after modification as an after-image. You'll use the before-image to roll back during aborts and to 
+undo loser transactions during recovery, and the after-image to redo winners during recovery. 
+We are able to get away with doing whole-page physical UNDO (while ARIES must do logical UNDO) because 
+we are doing page level locking and because we have no indices which may have a different structure at 
+UNDO time than when the log was initially written. The reason page-level locking simplifies things is that if 
+a transaction modified a page, it must have had an exclusive lock on it, which means no other transaction 
+was concurrently modifying it, so we can UNDO changes to it by just overwriting the whole page. 
+Your BufferPool already implements abort by deleting dirty pages, and pretends to implement atomic commit 
+by forcing dirty pages to disk only at commit time. Logging allows more flexible buffer management (STEAL 
+and NO-FORCE), and our test code calls BufferPool.flushAllPages() at certain points in order to exercise 
+that flexibility. 
+1. Find bugs, be patient, earn candy bars 
+You may find bugs, inconsistencies, and bad, outdated, or incorrect documentation, etc. We ask you to do this 
+lab with an adventurous mind-set. If you run into problems, try to figure them out, or send us a friendly email. 
+We promise to help. If you find a bug in our code, we'll give you a candy bar. 
+2. Getting started 
+You should begin with the code you submitted for Lab 4 (if you did not submit code for Lab 4, or your solution 
+didn't work properly, contact us to discuss options.) 
+You'll need to modify some of your existing source with a patch, and install a few new files. Here's what to do: 
+●     Make a backup of your Lab 4 solution by typing : 
+$ tar -cvzf 6.830-lab4-submitted.tar.gz 6.830-lab4
+●     Change to the directory that contains your top-level simpledb code: 
+$ cd 6.830-lab4
+6.830 Lab 5: Rollback and Recovery
+●     Download the new tests and skeleton code for Lab 5 from http://db.csail.mit.edu/6.830/6.830-lab5-supplement.
+tar.gz: 
+$ wget http://db.csail.mit.edu/6.830/6.830-lab5-supplement.tar.gz
+●     Extract the new files for Lab 5 by typing: 
+$ tar -xvzf 6.830-lab5-supplement.tar.gz
+test/simpledb/systemtest/LogTest.java
+src/simpledb/LogFile.java
+●     You will also need to apply some patches, which you can fetch from http://db.csail.mit.edu/6.830/lab5.patch: 
+$ wget http://db.csail.mit.edu/6.830/lab5.patch
+●     To apply the patches: 
+$ patch -p5 < lab5.patch
+patching file src/simpledb/BufferPool.java
+patching file src/simpledb/Database.java
+patching file src/simpledb/HeapPage.java
+patching file src/simpledb/HeapPageId.java
+patching file src/simpledb/Page.java
+patching file src/simpledb/Transaction.java
+●     Some or all of the patches will fail. You can tell that a patch succeeded because it will print something like 
+the above, or it may specify some additional detail, such as: 
+patching file src/simpledb/HeapPage.java
+Hunk #1 succeeded at 21 with fuzz 2.
+Hunk #2 succeeded at 62 with fuzz 1 (offset 2 lines).
+Hunk #3 succeeded at 88 (offset -2 lines).
+When it fails it will print something like: 
+patching file src/simpledb/BufferPool.java
+Hunk #1 FAILED at 235.
+6.830 Lab 5: Rollback and Recovery
+Hunk #2 FAILED at 420.
+2 out of 2 hunks FAILED -- saving rejects to file src/simpledb/BufferPool.java.rej
+You will need to manually apply any patch that failed; you can also manually apply all of the patches if you'd 
+rather do that (see the next item.) Even if a patch succeeds, you should read through the changes below 
+to understand what we are adding to your code. 
+●     To apply patches manually: 
+1.  Insert the following lines into BufferPool.flushPage() before your call to writePage(p), first ensuring that "p" is 
+a reference to the page being written: 
+        // append an update record to the log, with 
+        // a before-image and after-image.
+        TransactionId dirtier = p.isDirty();
+        if (dirtier != null){
+          Database.getLogFile().logWrite(dirtier, p.getBeforeImage(), p);
+          Database.getLogFile().force();
+        }
+This causes the logging system to write an update to the log. We force the log to ensure the log record is on 
+disk before the page is written to disk. 
+2.  Your BufferPool.transactionComplete() calls flushPage() for each page that a committed transaction wrote. 
+For each such page, add a call to p.setBeforeImage(), as follows: 
+        // use current page contents as the before-image
+        // for the next transaction that modifies this page.
+        p.setBeforeImage();
+After an update is committed, a page's before-image needs to be updated so that later transactions that 
+abort rollback to this committed version of the page. (Don't just call setBeforeImage() in flushPage(), 
+since flushPage() might be called even if a transaction isn't committing; if you implemented transactionComplete
+() by calling flushPages() you may need to add an additional argument to flushPages() to tell you whether the 
+flush is being done for a committing transaction or not.)
+3.  Add these lines to the start of class Database in Database.java: 
+    private final static String LOGFILENAME = "log";
+    private LogFile _logfile;
+4.  Add this code to the constructor for Database: 
+        try {
+            _logfile = new LogFile(new File(LOGFILENAME));
+6.830 Lab 5: Rollback and Recovery
+        } catch(IOException e) {
+            _logfile = null;
+            e.printStackTrace();
+            System.exit(1);
+        }
+5.  Add this function to class Database: 
+    public static LogFile getLogFile() {
+        return _instance._logfile;
+    }
+These three changes simply create a LogFile, ensure it exists at database startup, and provide a way to access 
+the log file. 
+6.  Delete the definition of getBeforeImage() from HeapPage.java. 
+7.  Add these to class HeapPage in HeapPage.java: 
+    byte[] oldData;
+    public HeapPage getBeforeImage(){
+        try {
+            return new HeapPage(pid,oldData);
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.exit(1);
+        }
+        return null;
+    }
+    public void setBeforeImage() {
+        oldData = getPageData().clone();
+    }
+These methods are used to keep track of the before-image of a page, which will be needed to UNDO changes. 
+8.  Add this line to the end of the HeapPage constructor: 
+        setBeforeImage();
+This ensures that the before image is properly set when a HeapPage is initialized. 
+9.  Change the definition of serialize in HeapPageId.java to this: 
+6.830 Lab 5: Rollback and Recovery
+    public int[] serialize() {
+        int data[] = new int[2];
+        data[0] = tableId;
+        data[1] = pgNo;
+        return data;
+    }
+10.  Add this to class Page in Page.java: 
+    /*
+     * a transaction that wrote this page just committed it.
+     * copy current content to the before image.
+     */
+    public void setBeforeImage();
+This extends the Page interface with setBeforeImage. 
+11.  Add this line to class Transaction in Transaction.java: 
+    boolean started = false;
+12.  Change Transaction.start() to: 
+    public void start() {
+        started = true;
+        try {
+            Database.getLogFile().logXactionBegin(tid);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+This instructs logging system to write a BEGIN record when a transaction starts. 
+13.  Change Transaction.transactionComplete() to: 
+    public void transactionComplete(boolean abort) throws IOException {
+        if (started) {
+            //write commit / abort records
+            if (abort) {
+                Database.getLogFile().logAbort(tid); //does rollback too
+            } else {
+6.830 Lab 5: Rollback and Recovery
+                //write all the dirty pages for this transaction out
+                Database.getBufferPool().flushPages(tid);
+                Database.getLogFile().logCommit(tid);
+            }
+            try {
+                // release locks
+                Database.getBufferPool().transactionComplete(tid, !abort);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            started = false;
+        }
+    }
+This writes COMMIT or ABORT records to the log when a transaction ends. 
+●     After you have applied the patches, do a clean build (ant clean from the command line, or a "Clean" from 
+the "Project" menu in Eclipse.) 
+●     At this point your code should pass the first three sub-tests of the LogTest systemtest, and fail the rest: 
+% ant runsystest -Dtest=LogTest
+    ...
+    [junit] Running simpledb.systemtest.LogTest
+    [junit] Testsuite: simpledb.systemtest.LogTest
+    [junit] Tests run: 10, Failures: 0, Errors: 7, Time elapsed: 0.42 sec
+    [junit] Tests run: 10, Failures: 0, Errors: 7, Time elapsed: 0.42 sec
+    [junit] 
+    [junit] Testcase: PatchTest took 0.057 sec
+    [junit] Testcase: TestFlushAll took 0.022 sec
+    [junit] Testcase: TestCommitCrash took 0.018 sec
+    [junit] Testcase: TestAbort took 0.03 sec
+    [junit]     Caused an ERROR
+    [junit] LogTest: tuple present but shouldn't be
+    ...
+●     If you don't see the above output from ant runsystest -Dtest=LogTest, something has gone wrong with 
+the patch or with the un-tarring of 6.830-lab5-supplement.tar.gz. You should figure out and fix the 
+problem before proceeding; ask us for help if necessary. 
+3. Rollback
+Read the comments in LogFile.java for a description of the log file format. You should see in LogFile.java a set 
+of functions, such as logCommit(), that generate each kind of log record and append it to the log. 
+Your first job is to implement the rollback() function in LogFile.java. This function is called when a 
+transaction aborts, before the transaction releases its locks. Its job is to un-do any changes the transaction 
+may have made to the database. 
+Your rollback() should read the log file, find all update records associated with the aborting transaction, extract 
+the before-image from each, and write the before-image to the table file. Use raf.seek() to move around in the 
+log file, and raf.readInt() etc. to examine it. Use readPageData() to read each of the before- and after-images. 
+You can use the map tidToFirstLogRecord (which maps from a transaction id to an offset in the heap file) 
+6.830 Lab 5: Rollback and Recovery
+to determine where to start reading the log file for a particular transaction. You will need to make sure that 
+you discard any page from the buffer pool whose before-image you write back to the table file. 
+As you develop your code, you may find the Logfile.print() method useful for displaying the current contents of 
+the log. 
+Exercise 1: LogFile.rollback() 
+Implement LogFile.rollback(). 
+After completing this exercise, you should be able to pass the TestAbort and TestAbortCommitInterleaved 
+sub-tests of the LogTest system test. 
+3. Recovery
+If the database crashes and then reboots, LogFile.recover() will be called before any new transactions start. 
+Your implementation should: 
+1.  Read the last checkpoint, if any. 
+2.  Scan forward from the checkpoint (or start of log file, if no checkpoint) to build the set of loser transactions. Re-
+do updates during this pass. You can safely start re-do at the checkpoint because LogFile.logCheckpoint() 
+flushes all dirty buffers to disk. 
+3.  Un-do the updates of loser transactions. 
+Exercise 2: LogFile.recover() 
+Implement LogFile.recover(). 
+After completing this exercise, you should be able to pass all of the LogTest system test. 
+3. Logistics 
+You must submit your code (see below) as well as a short (1 page, maximum) writeup describing your 
+approach. This writeup should: 
+●     Describe any design decisions you made, including anything that was difficult or unexpected. 
+●     Discuss and justify any changes you made outside of LogFile.java. 
+3.1. Collaboration 
+This lab should be manageable for a single person, but if you prefer to work with a partner, this is also OK. 
+Larger groups are not allowed. Please indicate clearly who you worked with, if anyone, on your writeup. 
+3.2. Submitting your assignment 
+To submit your code, please create a 6.830-lab5.tar.gz tarball (such that, untarred, it creates a 6.830-
+lab5/src/simpledb directory with your code) and submit it. 
+You may submit your code multiple times; we will use the latest version you submit 
+that arrives before the deadline (before 11:59pm on the due date). If applicable, please indicate your partner in 
+your writeup. Please also submit your individual writeup as a PDF or plain text file (.txt). Please do not submit 
+a .doc or .docx. 
+3.3. Submitting a bug 
+Please submit (friendly!) bug reports. When you do, please try to include: 
+6.830 Lab 5: Rollback and Recovery
+●     A description of the bug. 
+●     A .java file we can drop in the src/simpledb/test directory, compile, and run. 
+●     A .txt file with the data that reproduces the bug. We should be able to convert it to a .dat file 
+using PageEncoder. 
+If you are the first person to report a particular bug in the code, we will give you a candy bar! 
+3.4 Grading 
+50% of your grade will be based on whether or not your code passes the system test suite we will run over it. 
+These tests will be a superset of the tests we have provided; the tests we provide are to help guide 
+your implementation, but they do not define correctness. Before handing in your code, you should make 
+sure produces no errors (passes all of the tests) from both ant test and ant systemtest.
+Important: before testing, we will replace your build.xml and the entire contents of the test/ directory 
+with our version of these files. You should therefore be careful changing our APIs. In other words, we will untar 
+your tar file, replace the files mentioned above, compile it, and then grade it. It will look roughly like this: 
+$ gunzip 6.830-lab5.tar.gz
+$ tar xvf 6.830-lab5.tar
+$ cd 6.830-lab5
+[replace build.xml and test]
+$ ant test
+$ ant systemtest
+[additional tests]
+If any of these commands fail, we'll be unhappy, and, therefore, so will your grade. 
+An additional 50% of your grade will be based on the quality of your writeup and our subjective evaluation of 
+your code. 
+We've had a lot of fun designing this assignment, and we hope you enjoy hacking on it! 
+MIT OpenCourseWare
+6.830 / 6.814 Database Systems
+Fall 2010

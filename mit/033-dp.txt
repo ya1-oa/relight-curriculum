@@ -1,0 +1,1231 @@
+
+######## dp
+1 Introduction 
+Around campus, you’ll ﬁnd many di erent mechanical or electronic devices performing small 
+tasks: 
+• Thermostats monitor room temperatures and adjust them as needed.
+• Motion detectors detect whether people are using a room, and turn lights o  when a room
+is not in use (and back on when it is).
+• Video cameras capture video of traÿc in classrooms or other common areas.
+There are a variety of situations in which it would be useful for MIT Facilities sta  to be able to 
+monitor these devices: 
+• To collect data for long-term projects. For example, if Facilities can use a camera feed to
+ﬁgure out how many people use a particular space over some period of days or months, they
+can better allocate space and plan for new buildings.
+• To intelligently adjust the temperature in rooms depending on whether they’re in use, which
+can lead to signiﬁcant cost savings for the Institute.
+• To detect mechanical failures so that they can send someone to ﬁx the problem in a timely
+manner, rather than waiting until it gets reported by an employee.
+MIT is looking to move some of these devices towards “smart” functionality: the smart devices 
+will be able to transmit data back to a server that Facilities owns. Facilities will be able to use that 
+data to improve the campus environment. 
+Your primary job in this project will be to design a system that supports these smart devices, and 
+thus enables MIT Facilities to monitor them, collect data, and respond to failures or events. Your 
+system will be comprised of a network of nodes that communicate with the above smart devices, 
+and transmit data back to a centralized server. 
+In designing this system, you will ﬁnd that there are many constraints. The smart devices, the 
+communication network, and the capabilities of the server all place constraints on the amount of 
+data that can be transmitted and processed at once. 
+2 Existing Infrastructure 
+2.1 Smart Devices 
+Although there are many electronic and mechanical devices around MIT’s main campus, Facilities 
+is only interested in upgrading three types of devices at this time: thermostats, motion detectors, 
+and video cameras. Your system will need to transmit some type of data from each smart device 
+back to a centralized server at Facilities, known as the FCS. Details on the communication between 
+the smart devices and the FCS are in §2.2. 
+Each smart device has a small Bluetooth radio built in. This radio allows the smart device to trans­
+mit data up to 30 feet at up to 2Mbit/sec using the Bluetooth Low Energy (BLE) Communications 
+2 
+6.033 Spring 2018 Design Project
+Command 
+Action 
+get_temp() 
+Returns the current temperature. 
+set_temp(t) 
+Sets the desired temperature for this thermostat to t. 
+update(binary) 
+Initiates a software update. 
+Table 1: Thermostat Software Abstractions 
+Protocol (see §2.2.5). Your design will specify what data is transmitted by each smart device, and 
+when. 
+The sections below detail speciﬁc functionality provided by each type of smart device. In addi­
+tion, assume that all smart devices are able to retrieve a 32-bit timestamp reﬂecting the current 
+time. 
+2.1.1 Thermostats 
+Thermostats monitor room temperatures and adjust temperatures as needed. There are roughly 
+15,000 thermostats on MIT’s main campus: on average, there is one per room, though some rooms 
+have more than one thermostat in them. 
+Each thermostat has a single desired temperature, stored as 32-bit ﬂoating-point value. The 
+thermostat—which is connected to the larger HVAC system for the room—turns heating or cool­
+ing devices on or o  as needed to achieve that desired temperature. Thus, thermostats have both 
+a passive and active component: they passively monitor temperature in the room, and actively set 
+the temperature by turning various components on or o . For the purposes of this project, you do 
+not need to worry about the thermostat’s connection to the HVAC system, or how the thermostat 
+itself is powered (via battery or otherwise). 
+Facilities uses temperature data from thermostats to detect problems: If the temperature is con­
+sistently rising (or falling), there may be a problem with the thermostat itself or the HVAC system 
+as a whole. On the FCS, the temperature reading for each thermostat should be no more than ﬁve 
+minutes old. 
+Thermostats can receive commands from Facilities that explicitly set their desired temperature, 
+but do not have an interface for people in the space to set the temperature. 
+To facilitate the above actions, the thermostat software provides the function calls described in 
+Table 1. 
+2.1.2 Motion Detectors 
+Motion detectors use infrared radiation to detect whether people are using a room. Similar to the 
+thermostats, there are 15,000 motion detectors on MIT’s main campus: roughly one per room, 
+though some rooms will have multiple motion detectors. 
+Each motion detector is directly connected to some component of the lighting system in a room, 
+and can automate the process of turning lights on and o  depending on whether a room is in 
+use. Each motion detector stores the last time that motion was detected in the room (as a 32-bit 
+3 
+Command 
+get_time() 
+Returns the last time that motion was detected in the room. 
+turn_lights_off() 
+Turns the lights o  
+turn_lights_on() 
+Turns the lights on 
+get_light_status() 
+Returns a bit representing the status of the lights (1=on) 
+update(binary) 
+Initiates a software update. 
+Action 
+Table 2: Motion Detector Software Abstractions 
+timestamp). For the purposes of this project, you do not need to worry about the motion detector’s 
+connection to the lighting system, or how the motion detector itself is powered. 
+Facilities would like to know how long it has been since the room was last in use. The FCS uses 
+this data to set the temperature in rooms: if a room has not been in use for awhile, Facilities will 
+send a command to the relevant thermostat(s) to lower the temperature (see §2.3). 
+To facilitate the above actions, the motion-detector software provides the function calls described 
+in Table 2. 
+2.1.3 Video Cameras 
+Video camera capture video of common areas on campus. These cameras capture ﬁve frames per 
+second; each frame is 28 kbytes. Unlike thermostats and motion detectors, most classrooms do not 
+have video cameras in them. The cameras are largely in hallways and common areas, and there 
+are about 1,000 on MIT’s main campus. There is an average of 100 feet between any two cameras, 
+though the variance is high because of the layout of various buildings (in particular, it’s certainly 
+possible that two or more cameras could be quite close together). 
+Facilities uses the data from the video-camera feeds for a variety of things: 
+• To collect long-term data on the number of people who use di erent areas of campus at 
+di erent times. Facilities uses this data for a variety of projects (e.g., optimizing pedestrian 
+ﬂow in various places). The algorithms that Facilities uses to do people-counting run on the 
+FCS (see §2.3 for more details). 
+• To capture potentially-illegal activity on certain areas of campus. After a crime has occurred, 
+Facilities wants to be able to review the footage; to do this, they need to store one week worth 
+of data from each of the cameras. 
+In both cases, Facilities requires your system to provide them with at least one frame per second; 
+however, having access to additional frames can o er improvements (e.g., more accurate count­
+ing). 
+Under normal operation, video frames from the cameras should be available at the FCS within ﬁve 
+hours. However, when in crisis mode, Facilities will need to receive data from certain cameras in 
+real-time. See §3.2 for more details. 
+The cameras themselves are more powerful than thermostats or motion detectors. They are capa­
+ble of bu ering 4 GB of frame data. By default, they will store all ﬁve frames per second that the 
+camera records (this works out to about eight hours of video). However, the cameras can be set 
+4 
+Command 
+start_filter(fps) 
+Puts the camera in smart-ﬁltering mode. It will store 
+fps frames per second, instead of ﬁve frames per sec­
+ond. 
+stop_filter() 
+get_frame(frame_id) 
+Stops smart ﬁltering. The camera goes back to storing 
+ﬁve frames per second. 
+Returns the frame with the speciﬁed ID. If this frame 
+is not in the bu er, returns NULL. 
+get_latest_frame() 
+Gets the latest frame from the bu er. This command 
+returns the frame as well as an associated 32-bit frame 
+ID. 
+is_equal(frame_id_1, frame_id_2) 
+delete_frame(frame_id) 
+update(binary) 
+Returns True if the two frames depict e ectively the 
+same image. Returns False otherwise, including if one 
+(or both) frames are not in the bu er. 
+Deletes the frame with the speciﬁed ID. If this frame 
+is not in the bu er, does nothing. 
+Initiates a software update. 
+Action 
+Table 3: Camera Software Abstractions 
+to automatically ﬁlter before bu ering, and capture fewer than ﬁve frames per second, thereby 
+storing frames from more than eight hours ago. 
+Each frame has an ID stored as a 32-bit integer. The ﬁrst frame ID is 0, and increases with each 
+frame. When the last frame ID is reached (ID = 232 − 1), the frame IDs roll over and start again at 
+zero. 
+Cameras are capable of determining whether any two frames depict essentially the same image 
+(this might happen at night, in common areas that are not in use), and deleting speciﬁc frames 
+from their bu er. 
+You do not need to worry about how the cameras are powered. 
+To facilitate the above actions, the camera software provides the function calls described in Ta­
+ble 3. 
+2.2 Building the Network 
+2.2.1 Smart Devices and Gateways 
+In addition to having a small transmission range, smart devices themselves cannot connect di­
+rectly to the Internet, as shown below. 
+Thus, to get data from a smart device to the FCS, you’ll need some additional components. 
+Gateways are devices that can connect to the Internet, and so can communicate directly with the 
+FCS. Gateways can also communicate with the smart devices using the Bluetooth Low Energy 
+(BLE) Communications Protocol (§2.2.5); in this way, gateways act as a bridge between compo­
+nents that speak Bluetooth and the rest of the Internet. A smart device in range of a gateway 
+could communicate with the FCS through that gateway, as shown below. 
+5 
+In addition to acting as a bridge between Bluetooth components and the rest of the Internet, gate­
+ways can send transmit data via Bluetooth with a range of 100 feet and have 32 GB of persistent 
+storage. If a gateway has to transmit through a wall or ﬂoor, its range will decrease by about ten 
+feet for each impediment (e.g., if the signal needs to pass through a single wall, it will have a 
+transmission range of 90 feet). 
+Because they do so much, gateways cost a lot: ﬁve hundred dollars per gateway. Gateways have 
+an average lifetime of one to ﬁve years. When they fail, the replacement process is somewhat 
+involved; it takes an hour to swap the old gateway for a new, working one, and to conﬁgure the 
+new one to work correctly. 
+Your design will specify where to place these gateways such that data can get from each smart 
+device to the FCS. One possible solution is to place at least one gateway within range of every 
+single smart device; smart devices would send data to their nearest gateway, which would then 
+send data to FCS (as shown in the previous ﬁgure). 
+This design comes with a high monetary cost, among other things. 
+2.2.2 Repeaters 
+As an alternative to placing a gateway within range of every smart device, Facilities is allowing 
+you utilize repeaters. The repeaters have Bluetooth radios, and so can communicate with smart 
+devices as well as gateways. Repeaters allow you to e ectively extend the range of smart devices, 
+as shown below. 
+There are two di erent types of repeaters available to you: 
+• BLE repeaters are ultra-low-powered devices. They have no persistent storage and 4 MB 
+of RAM. These repeaters can transmit data within a range of 30 feet; if their range is inter­
+6 
+rupted by a wall or a ﬂoor, that range will decrease to 20 feet. BLE repeaters are extremely 
+cheap (ten dollars per repeater) and draw very little power from their built-in battery. For 
+the purposes of this project, you can assume that the batteries never need to be replaced. 
+• BLE+ repeaters also communicate using only the BLE Communications Protocol. However, 
+they are slightly more powerful than BLE repeaters: they have 64 MB of persistent storage, 
+and have a transmission range of 100 feet; as such, they also cost a bit more (ﬁfty dollars per 
+repeater), and draw more power.. Like gateways, if BLE+ repeaters transmit through a wall 
+or ﬂoor, their range will decrease by about ten feet for each impediment. 
+BLE+ repeaters have a battery life of around six months to one year. When their battery 
+runs out, someone at Facilities needs to replace the battery. The battery replacement is fast: 
+once a Facilities sta  member is there, it only takes ﬁve minutes to replace the battery. 
+2.2.3 Node Discovery 
+Before any communication can happen, components of your system will need to “discover” each 
+other. 
+Smart devices advertise their existence periodically using beacons, which broadcast their 48-bit 
+identiﬁer. Your system should specify how this ID is constructed. When Facilities installs a smart 
+device, however, there is a small probability that they will set the ID incorrectly. Your system 
+should be able to recover in this case. You can assume that, even if an ID is set incorrectly, all 
+IDs will still be unique (unless you have designed an ID scheme that intentionally duplicates 
+IDs). 
+To ensure a suÿcient battery life, the smart devices are conﬁgured to broadcast these beacons 
+once per second. A BLE repeater, BLE+ repeater, or gateway can discover any smart device within 
+range by listening for these beacons. 
+On the other end of the network, the FCS has an IP address that is ﬁxed and known to all of the 
+gateways in the system. Similarly, each gateway has a unique IP address that is ﬁxed and known 
+to the FCS. 
+If your design requires smart devices to communicate with gateways via additional repeaters, 
+you will need to specify a node-discovery process. Like the smart devices, you can assume that 
+BLE repeaters and BLE+ repeaters have ﬁxed, 48-bit identiﬁer; your system should specify how 
+those are set as well. This identiﬁer is known to the repeater itself, but not to any other part 
+of the system unless your design speciﬁes otherwise. The repeaters and gateways are capable of 
+7 
+broadcasting information in the same way that the smart devices are, i.e., you could set them up 
+to send out beacons. But you are also free to choose other ways to handle this process. 
+2.2.4 Routing 
+In order for your system to work, it will need to be able to route data from the smart devices to 
+the FCS and from the FCS back to various smart devices. Your system design should specify how 
+data gets to the correct place. Note, for instance, that Facilities does not, by default, have a way 
+to route data directly to any smart device. In some cases, Facilities will also need to know that its 
+data was received by the appropriate smart devices. 
+It’s possible that some data will traverse multiple hops in your network (e.g., smart device → 
+repeater#1 → repeater#2 → gateway). Assume that each hop will introduce a latency of 100ms. 
+If your topology requires any component to disconnect from one component and reconnect to 
+another mid-transmission, assume that the same latency will apply. (There may also be additional 
+a ects, depending on your system design.) 
+With what we’ve given you so far, it would be possible to set up an arbitrarily complicated “mesh 
+network”, where nodes attempt to connect to many other nodes, and where nodes can rapidly 
+change the nodes to which they’re connected. This will quickly bring up a few challenges: 
+• Routing in a mesh network is a complex problem in and of itself. 
+• Data will accumulate as it travels through the mesh. For instance, if two smart devices are 
+each transmitting .5Mbit/sec of data to the same repeater, that repeater now has 1Mbit/sec 
+of data to transmit somewhere else. This will likely lead to all sorts of “max ﬂow” problems. 
+• The more hops a piece of data has to travel, the more latency it will incur. 
+It is not our intent to have you focus on complex mesh-networking problems in this project. We 
+have not trained you to handle them; moreover, the complexity of mesh network will be a very 
+diÿcult thing to justify for this project. There are a variety of good designs for this system that do 
+not require such complexity. 
+That said, we are not limiting your routing algorithm or your network topology. If absolutely you 
+cannot resist the pull of a large mesh network, go for it. But be prepared to justify the complexity 
+to your audience. It would be wise to remember that good design is iterative: start with a simple 
+design that works, and build up from there. 
+2.2.5 BLE (Wireless) Communications Protocol 
+Any data that goes between smart devices and repeaters, smart devices and gateways, or between 
+one repeater and another, follows the BLE communications protocol.1 For one component to send 
+to another, the receiving component must ﬁrst initiate a connection to the sender. Once a connec­
+tion is established, the sender will be able to send packets to the receiver. The maximum packet 
+size is 20 Bytes of data, plus a header; the maximum header size is 64 bits. How much data the 
+sender can send depends on how many other connections are running through the receiver. 
+1The protocol that we’ve given you for this project is based on an actual BLE protocol, but is not exactly the same. 
+8 
+At most 8 connections can be active at a time on a BLE repeater, at most 16 connections can be 
+active at a time on a BLE+ repeater, and at most 64 connections can be active at a time on a 
+gateway. Beacons from smart devices do not count towards this connection limit.2 If there are n 
+connections active on a repeater (or gateway), each connection will get at most 1/nth of the total 
+bandwidth that that repeater (or gateway) is capable of. BLE repeaters are capable of 2Mbit/sec; 
+BLE+ repeaters are capable of 4Mbit/sec; and gateways are capable of 16Mbit/sec. 
+The BLE Communications Protocol does not, by default, guarantee perfect reliability. The net­
+work drops about .0001% of all packets. 
+2.2.6 Wired Communications Protocol 
+The gateways can communicate with the FCS over wires, via a standard TCP protocol. For the 
+purposes of this project, you can assume that TCP provides perfect reliability. Each gateway can 
+communicate with the FCS at a rate of up to 1GB/sec, with data packets up to size 1500 bytes. 
+The minimum round-trip-time between the gateways and the FCS is negligible, but that latency 
+may increase depending on your system design (e.g., if queues grow). 
+In both the wired and wireless cases, it is your job to specify the format of the messages that 
+traverse the network. 
+2.3 The FCS 
+Facilities has a single centralized machine—the FCS—to store its data, with 100 TB of storage. 
+You can assume that the FCS has the specs of a standard modern server. The IP address of the FCS 
+is ﬁxed and known by all gateways in your system. 
+Any packets sent to the FCS will arrive in a bu er that is treated as a FIFO queue to be processed 
+by the server’s processing unit. Facilities uses the FCS to store data, as well as to perform some 
+computations on the data; the processing unit—which you will design—takes care of sending data 
+to storage as well as to code that performs those computations. 
+The processing unit is comprised of a pool of threads that run concurrently. Your system will 
+specify some of the details of these threads. 
+2.3.1 The Main Thread 
+The primary thread of the processor is responsible for monitoring the queue of incoming packets 
+and performing the following actions: 
+• Storing all video frames it receives—unless there is a compelling reason for it to discard 
+some—along with a timestamp and the number of people in the frame. The system call 
+process_frame(frame) will return that number. 
+• Deciding whether to adjust a thermostat in response to motion (or lack-of-motion) in a room. 
+If a location has not been in use for the past two hours, the relevant thermostat(s) should be 
+2In terms of how this would work in practice: the beacons would be sent on a di erent frequency than the 
+connection-oriented protocol. 
+9 
+set to ten degrees cooler than their current desired temperatures. If a location is newly in 
+use, the relevant thermostat(s) should be set back to their desired temperatures. 
+This thread is not responsible for calling the code that looks for historical anomalies in temper­
+ature readings; that code is run as a separate background process. However, to work well, the 
+anomaly-detection code needs to be able to access the last two weeks of temperature readings for 
+a particular room. It should be able to retrieve a time-ordered list of these readings. 
+Your system should describe how the main thread of the processing unit completes these ac­
+tions. You are welcome to have the main thread spawn child threads, via a system call such as 
+fork(). 
+2.3.2 Crisis and Update Threads 
+Additional threads in the processing unit’s thread pool deal with crisis mode and software up­
+dates. 
+When a Facilities sta  member enables crisis mode on a particular room, a thread waiting on that 
+event will be resumed, and call the function enable crisis(camera ID) for each camera in the 
+room. When a Facilities sta  member disables crisis mode on a room, a thread waiting on that 
+event will be resumed, and call the function disable crisis(camera ID) for each camera in the 
+room. Your system should specify the details of those two functions. 
+Similarly, when a Facilities sta  member requests to perform a software update on all devices of 
+type device type, a thread waiting on that event will be resumed, and call the function 
+update(device type, software binary). Your system should specify the details of this func­
+tion. This function should not return until it can guarantee that the update has been received by 
+all smart devices. 
+2.3.3 Data Storage 
+You can assume that Facilities has already stored a mapping of each smart device’s ID to a location 
+at MIT. Locations are given as a building number and room (even hallways have “room” 
+numbers). 
+If you would like to extend this mapping, to store additional or di 
+erent location information, you may; just describe how that process is done. 
+How the rest of the data is stored on the FCS is largely up to you. In some cases, you may store 
+data as a series of ﬁles; in those cases, you should specify the ﬁlesystem structure. You do not need 
+to specify details of the ﬁle format unless you’re doing something creative (e.g., it’s ﬁne to say you 
+store something “as a .txt ﬁle” rather than giving us the speciﬁcations of the .txt ﬁle format). 
+In some other cases, you may ﬁnd a database more appropriate. In those cases, you can assume 
+that you have access to a modern DBMS, but you should detail your database schema and relevant 
+interactions with the database. 
+Regardless of how you store your data, you will need to support the goals that have been outlined 
+in this project (e.g., that Facilities needs access to one week of historical data from cameras, that 
+they need two weeks of data from thermostats, etc.). 
+10 
+3 Requirements 
+3.1 Components of Your Design 
+Using the infrastructure speciﬁed in the previous section, your design should specify the imple­
+mentation and functionality of the following components: 
+• The network topology. You have, at your disposal, repeaters as well as gateways. Your design 
+should describe a basic scheme for connecting these devices. Is every smart device in range 
+of a gateway? Of multiple gateways? Is every repeater? Are some repeaters not in range of 
+gateways? On average, how many smart devices is each repeater responsible for? Etc. Note 
+that you also have the ability to create a naming scheme for the smart device (and repeater) 
+IDs. 
+• The communication protocol. At a minimum, you should specify message formats, the 
+circumstances under which messages are sent (periodically? in reaction to some event?), 
+and any network mechanisms that you need to add to meet the requirements of the sys­
+tem. In particular, the network between the smart devices and the gateways is unreliable; 
+you should specify any mechanisms you use to provide reliability, if you feel that they are 
+needed. 
+As part of this speciﬁcation, you should detail how the smart device retrieves the data that 
+it sends (what function does it use to retrieve it?), whether it performs any computations 
+before sending, and what it does in reaction to any data that it may receive. 
+• The processing unit on the FCS. You should describe the implementation of this software in 
+detail. Does the main thread spawn any child threads? What do they do? Do any threads 
+need to hold locks on any piece of data? If so, how/when do they acquire those locks? Etc. 
+• The data storage mechanism on the FCS. How is data stored? Is it possible for your system 
+to collect duplicate pieces of data? If so, how is that handled? Does your system guarantee 
+the reception of every piece of data? 
+• What happens during certain failures. For example, both BLE+ repeaters and gateways 
+can fail. What does your system do in those cases? Is it easy for Facilities to know that a 
+component has failed? 
+The existing infrastructure already imposes some requirements on your system: you cannot ex­
+ceed the storage or processing power of any component, nor the maximum speed of the networks 
+involved. 
+You must also meet Facilities’ requirements for data storage, as well as allow Facilities to send 
+commands and push software updates to smart devices. 
+Moreover, your system must work at scale. The intended scale of the system is the main MIT 
+campus. However, if your system performs well, other larger universities may be interested in 
+adapting it. 
+11 
+3.2 Use-cases 
+As you design your system, you should consider its performance under the following use cases 
+(as well as under normal operation). You will be required to address these use cases in your ﬁnal 
+report. 
+• Inconsistent Readings: Two motion detectors in the same room give inconsistent readings: 
+one reports that the room is in-use, the other does not. What does your system do in this 
+case? 
+• Crisis Mode: In general, data from the video cameras does not have to arrive at the FCS 
+immediately. However, during a campus crisis, Facilities will need data from certain cameras 
+immediately (within ﬁve seconds is acceptable, but the faster the better). 
+The software running on the FCS that supports this operation allows Facilities to specify 
+a room number on campus; video feeds from the cameras in that location should be sent 
+to Facilities immediately. As the crisis occurs, it’s possible that Facilities will update their 
+location-of-interest (for example, if they are tracking an intruder down a hallway). 
+A crisis situation does not obviate the need to eventually store data from all cameras. Even 
+though some data may need to be prioritized and delivered immediately, data from all cam­
+eras should still be available to Facilities within ﬁve hours. 
+• Server Maintenance: Suppose the Facilities server is taken down for maintenance. When 
+it comes back online, will your system still be able to deliver all relevant data? When it is 
+oﬄine, can your system replicate any of its functionality? In particular, can your system still 
+intelligently set the temperature in rooms? 
+• Software update: Facilities has to push an important security update out to all video cam­
+eras. How quickly can your system make this happen? How can you guarantee that every 
+video camera gets the update? 
+In addition to those speciﬁc scenarios, you should also think about what will happen to your 
+system over time. Currently, Facilities is only upgrading devices in the main campus buildings. 
+Suppose MIT wants to adapt your system to the rest of campus, or to new buildings that the In­
+stitute purchases. Could your system scale to meet this need? What about if a di erent university 
+adopted your system? Similarly, suppose Facilities decided to upgrade a particular smart device, 
+or support a new type of smart device. Could your system handle that? 
+3.3 Trade-o s 
+As you design, you will encounter many places where you have to trade o  one aspect of your 
+design for another. We’ve highlighted some below, although these are not the only tradeo s. 
+• Cost vs. complexity: Facilities has not restricted your budget for this project; however, they 
+would prefer to spend less money. How much does your design cost? Could you get similar 
+functionality for less money? 
+• Data timeliness vs. congestion: In some scenarios, you may not be able to send all of 
+the data you’re collecting to the FCS at once, either because of the limit on the maximum 
+12 
+number of connections per repeater, or because the wireless network cannot handle that 
+much traÿc. 
+• Reliability vs. Performance: BLE repeaters e ectively never fail, since their batteries never 
+need replacing. BLE+ repeaters can fail occasionally, but are more powerful. Gateways can 
+also fail, and are extremely powerful. How do you balance these issues? 
+• Reliability vs. Overhead: The wireless network is unreliable, dropping .0001% of all pack­
+ets. Should you run an end-to-end reliability protocol, such as TCP, across this network? 
+Should you create your own reliability mechanisms, which might be lighter-weight than 
+TCP? Are there any times when you don’t need perfect reliability? 
+13 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## dp_errata
+​ 
+Design Project Errata 
+6.033 2018 
+Last update: 4/6/2018, 11:00am 
+3/6/2018 
+-
+Updated the requirements for video storage. The system now should store one week’s
+worth of video data, instead of 30 days, and the FCS has 100TB of disk space instead of
+10TB. Note that, while this set-up will allow you to store all frames from all cameras, you
+can design a system that uses less space.
+-
+Specified an upper bound on the requirements for sending video data in real time (within
+five seconds is acceptable).
+3/9/2018 
+-
+Section 2.1: Clarified that smart devices can get the current time.
+-
+Sections 2.2.1 and 2.2.2: Updated transmission ranges for repeaters whose signals are
+interrupted by walls/floors.
+-
+Section 2.2.3: Clarified that repeaters and gateways are capable of broadcasting
+information (and so can beacon, if you choose to let them).
+-
+Section 2.2.4: Specified the delay that will occur if devices disconnect/reconnect.
+-
+Section 2.2.6: Wired protocol has a maximum packet size of 1500 bytes, not 1500
+kbytes (this was a typo).
+-
+Section 2.3.2: Clarified how the Facilities UI for crisis mode interacts with the
+enable_crisis and disable_crisis functions.
+3/13/2018 
+-
+Clarified that the 4GB camera buffer equals 8 hours of data, not 4 (this was a typo).
+-
+Section 2.1.3: Specified the format of video frame IDs.
+3/15/2018 
+-
+Table 3: Changed the frame ID to be 32 bits instead of 16 (this was in response to a
+Piazza question, where we said it was fine to assume a 32-bit ID).
+-
+Section 2.1: Gave size of timestamp.
+3/16/2018 
+-
+Section 2.2.5: BLE packet size limit does not include the header.
+-
+Section 2.2.5: Beaconing does not count towards connection limit.
+3/19/2018 
+-
+Section 2.2.5: BLE packet-header limit is 64 bits.
+1
+4/6/2018 
+-
+Section 2.2.3: Updated to reflect the new DP requirement 
+2
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+3
+
+######## dp_faq
+Design Project FAQ 
+6.033 2018 
+Last update: 4/24/2018, 11:30am 
+As we receive more questions about the DP, we may change the structure of this document, to 
+make it easier to find information. 
+If there is a conflict between technical realities and the DP spec, which is the 
+authoritative source? 
+The DP spec. In this project, we’ve simplified some protocols, and made changes to others to 
+highlight particular trade-offs that we want you to deal with (for example, our version of the BLE 
+Communications Protocol is not exactly how BLE devices communicate, and is capable of 
+higher speeds than the actual protocol is). 
+Project Scope 
+Can we have a map of where smart devices are located? 
+You are welcome to look at the floor plans of different buildings on campus, but we aren’t 
+providing a map of smart device locations. Remember that, while you’re designing for MIT’s 
+campus, you should think about whether your system could be used elsewhere (e.g., on other 
+campuses). If your design depends heavily on the precise location of smart devices, it’s not 
+very extensible. 
+What is defined as “main campus”? 
+Assume that it’s roughly the office/classroom buildings at MIT, not the dorms/living 
+groups/sororities/etc. Our intent here is just for you to not have to think about whether living 
+spaces should be handled differently than working spaces. 
+Also remember that if your design depends heavily on the precise location of smart devices, or 
+on the precise size of what constitutes the main campus, it will not be particularly extensible. 
+Networking 
+Repeaters don’t advertise themselves with beacons. How would a gateway learn of the 
+repeater’s existence? 
+1
+We haven't set the repeaters up for you as beaconing devices. But you could choose to do that; 
+you just have to explain how frequently/what they broadcast. (You could also choose some 
+other method. Basically, we want you to design and describe this process.) 
+Are we allowed to modify beacon formats in any way? 
+For smart devices, no; they're set to beacon out only their IDs.  For repeaters/gateways, sure; 
+you are in control of the node-discovery protocol there. You could set them to beacon out some 
+additional information. 
+Is bandwidth shared between uploading and downloading for gateways, repeaters? 
+Assume that the bandwidth is a total. E.g., 16Mbit/s upload/download combined for gateways. 
+Can the smart devices send a message of its own volition to the FCS through our routing 
+framework? What about repeaters? 
+Yes, you can have the smart devices initiate the sending of a message.  You'll need to provide 
+all of the details (message format, how that message is routed through the network to the FCS, 
+etc.). 
+Repeaters are also able to send packets of their own creation (again, you describe the entire 
+process, this is allowed.) 
+(Note that this means they're technically capable of more than just repeating information.) 
+What is the total network bandwidth going into the FCS? 
+You can assume there's a total of 1GB/s into the FCS. (Gateways have a wired connection to 
+FCS, but it's not a direct wired connection. There's a wired network between the gateways and 
+the FCS.) 
+Since we are transmitting over the air for the BLE protocol do we have to deal with 
+interference at the receiving device? 
+Don't worry about that for this project. You can assume that there is a protocol in place to 
+mitigate that type of interference. 
+Miscellaneous 
+Can the motion detectors turn lights on or off without talking to the FCS, or does the FCS 
+have to initiate any request to turn lights on or off? 
+2
+As long as you describe the entire process by which this happens (what messages need to be 
+sent where, e.g.), yes, this is possible. Your system still has to support devices receiving 
+commands from FCS, though. 
+Is 1KB 1000 bytes, or 1024 bytes? 
+There is actually a standard in systems: for networking speeds, 1KB = 1000 bytes.  For storage, 
+1KB = 1024 bytes. 
+Does facilities need all 5 FPS when in crisis mode? 
+No, it's okay to still have just 1 frame/sec. The primary difference is that that frame has to be 
+delivered in real time. 
+What happens when there are power outages? 
+For now, we’ve asked you deal with a few different types of failures: the FCS being down for 
+maintenance (one of the use cases), and BLE+ repeaters and gateways failing (that’s a property 
+of those components). You should design your system with those failures in mind, but you don’t 
+need to design a system to handle a full power failure (or, say, power failure in a large area of 
+campus like an entire building). 
+Should we be concerned with malicious users logging into the FCS and issuing 
+commands? 
+In terms of your actual design, no; the main reason being that we have not taught you any 
+techniques to deal with those problems yet (and so can’t expect you to design a system that 
+uses them). 
+In terms of the security thought experiment, yes; you should consider how you might prevent 
+this (but you do not have to specify a full design of your system to support it). 
+In the real world, malicious users would certainly be a concern.  If you want to think about how 
+to handle that, and include some solution in your design, that’s fine so long as your design still 
+meets all of the other requirements. 
+Will the smart device ID on the device be same as the one stored in the database? 
+It's okay to assume that the smart device ID and the ID stored in the database will be the same 
+(just perhaps not the ID you wanted that device to be set to). 
+3
+​
+​
+Our intent is this: since humans are needed to set the smart device ID, it's reasonable to 
+imagine that there might be some error in that process. We'd like your schemes to be able to 
+handle that error, and somehow recover. I.e., if your routing scheme relies on each 
+smart-device ID being constructed in a very specific way, what happens when that setting 
+process is incorrect? 
+Given that context, it's certainly reasonable to also imagine that there would be errors in the 
+database, and that smart devices might not reflect the IDs in the database.  However, that adds 
+an additional problem for you to solve (recovering from an incorrectly recorded ID).  If your 
+system can handle both of these types of errors, that's certainly nice, but we're also happy to 
+limit you to just the first error. 
+4
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+5
+
+######## dp_eval
+DP Presentation — Evaluation Ideas 
+6.033 2018 
+For your presentations, we’ve asked you to give a brief discussion of how you intend to evaluate
+your design. The feedback you got from your instructor on your DPPR likely points out a few
+items that your team will need to evaluate. To round out that discussion, below are some others 
+that you should be considering. 
+Your presentation does not need to include an actual evaluation. This document, and the
+presentation itself, are meant to aid you in planning your evaluation (among other things). You’ll 
+execute that evaluation on your ﬁnal report. 
+• What is the communication overhead of your system? 
+Typically this will be a measure of the amount of trafﬁc sent between smart devices and the
+FCS.
+• On average, how long does it take between when a smart device comes online and
+when it is capable of sending data to the FCS? 
+That is, how long does it take for a smart device to be discovered and for there to be a route
+between it and the FCS? 
+• On average, how long does it take data collected by a smart device to be transmitted to
+the FCS? 
+• How much data are you storing on the FCS? How long will it take before the FCS can’t
+store any additional data?
+• What parts of your system limit scale, and what are those limits? 
+Could your system handle the addition of 5000 new thermostats and motion detectors? Could
+it handle 500 new cameras? Could it handle additional buildings that MIT might construct?
+Etc. 
+• How long does it take your system to respond to a gateway failure? To a BLE+
+Repeater failure (if you used such repeaters)? 
+• How long does it take for a software update to be delivered to all smart devices of a
+certain type? 
+This will likely be a function of the size of the update.
+You might also think about how your system could be extended to do more than what we’ve 
+required. For example, could your system handle the following upgrades? 
+• Facilities decides to support two additional types of smart devices. 
+1
+• Facilities increases their minimum requirement for video cameras from delivering one frame
+per second to delivering three frames per second.  
+• At the start of crisis mode for a particular camera, Facilities wants to have access to the last
+minute of data from that camera in addition to the current data. 
+2
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+3
+
+######## dpr
+6.033 Spring 2018
+DP Final Report Assignment
+Having now had two rounds of feedback on your design, it’s time to write your ﬁnal report. Unlike the 
+proposal document, the report should contain enough detail that it could feasibly be turned over to
+Facilities for implementation. It should also contain an evaluation of your design. 
+Outline of the Report 
+Your team’s report should be approximately 6000 words1 and follow the basic outline below: 
+• Title page: Give your report a title that reﬂects the subject and scope of your project. Include your
+names, email address, recitation instructor, section time(s), and the date on the title page. 
+• Introduction: Summarize the problem to be solved and what your design is intended to achieve.
+When summarizing the problem, you should extrapolate and highlight the technical challenges that
+make this issue a hard systems problem from the design description. Outline your design and brieﬂy
+outline why your design meets the requirements. 
+• System Overview: Provide a high-level description of your system that includes modules,
+interactions, and messages. This should include a system diagram and serve to introduce deﬁnitions
+for key terms used in the Design section. The system overview also provides an opportunity to
+prioritize the main system objective(s). 
+• Design: Explain your design. Identify your design's main components and protocols. You should sub­
+divide the design, with corresponding subsections in the text, so that the reader can focus on and
+understand one piece at a time. Explain why your design makes sense as well as explaining how it
+works. Use diagrams, pseudo-code, and worked examples as appropriate. 
+It should be clear from this section that your design meets the speciﬁcations of the assignment (e.g.,
+that it does not exceed the storage available on the servers nor the capacity of the network, etc.).
+Leave any major calculations to the evaluation section, though it’s ﬁne to reference those calculations
+beforehand (e.g., “Our design results in a communication overhead of fewer than 1Kbit/sec; see
+Section 3.1 for an analysis.”). 
+• Evaluation: Evaluate your design. There are more details about this section below. 
+• Conclusion: Brieﬂy summarize your design and provide recommendations for further actions and a
+list of any problems that must be resolved before the design can be implemented. 
+• Author contributions: A brief statement (typically 1-3 sentences long) describing the contributions of
+each author. These contributions could include designing speciﬁc components of the system,
+research or investigation related to the design problem, qualitative or quantitive evaluation, writing the
+text of the report, editing the report, creating ﬁgures, etc.
+1 As always, use this word count as a guideline. If you are writing signiﬁcantly more than 6000 words, 
+you’re giving us too much detail. If you are writing signiﬁcantly fewer than 6000 words, you are giving 
+us too little. We care much more about the content of your paper than the exact word count. 
+1
+• Acknowledgments and references: Give credit to individuals whom you consulted in developing
+your design. Provide a list of references if appropriate. 
+Evaluation 
+A good evaluation will do more than just calculate metrics relevant to your system; it will also use
+calculations to justify design decisions. For example, “Our method for transmitting data from the smart
+devices results in an overhead of only 1Kbit/sec, compared to a design without this method, which
+results in an overhead of 1Mbit/sec.” 
+At a minimum, your evaluation section should address the following questions: 
+• What is the communication overhead of your system?  
+  
+Typically this will be a measure of the amount of trafﬁc sent between smart devices and the FCS. 
+• On average, how long does it take between when a smart device comes online and when it is
+capable of sending data to the FCS?  
+  
+That is, how long does it take for a smart device to be discovered and for there to be a route between
+it and the FCS?  
+• On average, how long does it take data collected by a smart device to be transmitted to the
+FCS?  
+• How much data are you storing on the FCS? How long will it take before the FCS can’t store
+any additional data? 
+• What parts of your system limit scale, and what are those limits?  
+  
+Could your system handle the addition of 5000 new thermostats and motion detectors? Could it
+handle 500 new cameras? Could it handle additional buildings that MIT might construct? Etc.  
+• How long does it take your system to respond to a gateway failure? To a BLE+ Repeater
+failure (if you used such repeaters)?  
+• How long does it take for a software update to be delivered to all smart devices of a certain
+type?  
+  
+This will likely be a function of the size of the update.  
+• How usable will Facilities ﬁnd your system?  
+  
+Think about how Facilities is likely to query the data that you store on the FCS. It’s reasonable to
+imagine that Facilities may want to access all temperature data from a particular thermostat, to
+determine which rooms are currently in use, etc. Given the way you’ve stored data on the FCS, can
+these basic queries easily be satisﬁed?  
+• How many hardware components (repeaters, gateways) will your system require, and how will
+it handle buildings with unconventional layouts? What is the cost of your design?  
+  
+2
+Your system should be able to work regardless of the layout of various buildings. As an example, a
+design that assumes that every room is a square is resting on a very unreasonable assumption.  
+In answering those questions, you should provide the appropriate numbers as well as some context for 
+them. How do the values that you calculated affect users or other entities in the system? If your 
+system takes X seconds to respond to a failure, is that good or bad? Did you make any trade-offs that
+involve these metrics? Etc.  
+Because every system design is different, you may need to discuss additional metrics speciﬁc to your 
+system in the evaluation. Your evaluation should also address the use-cases presented in the design 
+project write-up. You may pull those out into their own subsection, or mention them at different points 
+within your evaluation. Whatever structure works best for your report is ﬁne. 
+You should also consider how your system could evolve as Facilities upgrades their infrastructure (e.g.,
+smart device hardware, etc.), or how it might handle additional future requirements. What would
+happen if Facilities increased their minimum requirement for the number of frames each camera must
+deliver? What if, at the start of crisis mode, Facilities wants to have access to the last minute of data
+from the camera in question in addition to the current data? 
+Finally, some design decisions may not correspond to calculable metrics; the most common case is 
+preferring a simple, modular design over a complex one. Your design report should note when you
+made choices in the name of simplicity or other design principles. Depending on your report
+organization, it may be more appropriate to include this information in the design section than in the
+evaluation. 
+Security Issue 
+As part of the evaluation, we’d like you to address a security issue related to the DP. Since we don’t 
+cover security until the last quarter of the course, we do not expect you to redesign any part of your 
+system to handle these issues (though you can if you want to). 
+• MIT wants to make sure that only Facilities staff members can log into the system. What form of
+access control would you recommend to solve that problem?  
+• MIT ﬁnds that, because of their low computational capabilities, smart devices are not capable of
+encrypting data. Is that problematic? In what ways? 
+3
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+4
+
+######## dpr_rubric
+DP Final Report Rubric
+6.033 SPRING 2018 
+This document describes the rubric we’ll use when grading your DP ﬁnal report. The points 
+given reﬂect the importance of each element of your report. Many elements will span multiple
+sections of your report (e.g., you should be justifying your design throughout the report, not just
+in the evaluation section). 
+The items in the rubric are not independent. A design that we cannot understand will result in a 
+low score in more than one area. 
+40 points: Overall System Design
+Is your system design reasonable? 
+• Report describes all components of design 
+• Design meets the functionality requirements 
+• Design meets the constraints of the system 
+• Design addresses the additional requirement, either by solving it or explaining where your 
+system breaks down 
+• Report addresses the security thought-experiment 
+• Design addresses all of the issues speciﬁed in the report assignment 
+35 points: Design Justiﬁcation and Evaluation
+Have you convinced us that your design is reasonable? 
+• Report is explicit about design choices and justiﬁes them throughout the report 
+• Calculates metrics detailed in the report assignment 
+• Includes any additional metrics appropriate for your system 
+• Gives context for numeric values, including how various design decisions affect the user 
+experience 
+25 points: Overall Presentation
+Is the report easy to follow, well-structured, etc.?  
+• Report is organized according to the deﬁned structure (intro, design, analysis, etc.) 
+• Explanations are clear and concise 
+• Use of ﬁgures where appropriate; ﬁgures clarify the text rather than add confusion 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## dppr
+DP Preliminary Report Guidelines 
+This document explains the scope of your DP Preliminary Report (DPPR). You should also 
+check on the DPPR Writing Guidelines.
+The preliminary report is the ﬁrst deliverable of the design project. It serves as an opportunity 
+for you to get technical feedback on your design, so that you can make improvements for 
+your presentation and ﬁnal report. 
+Your preliminary report should contain enough information to convince us that your design is 
+reasonable, but it does not need to describe every single detail of the system. That means:
+• Your report should clearly lay out the problem and explain the challenges your system needs
+to overcome.
+• You should characterize your system at a high level and describe how it will meet the
+requirements. Doing so may require you to explain some of the implementation details.
+• You should state any assumptions that you made in your design.
+• You should address the use cases given in the design project description, since those use
+cases should inform how you design your system.
+• You do not need to evaluate your design; an evaluation section will be part of your ﬁnal report,
+but not the preliminary report.
+Your report should be written for a broad range of systems experts from different ﬁelds, and 
+should build on our framework of key concepts such as modularity, simplicity, scalability, etc., 
+using speciﬁc technical language as appropriate. 
+The preliminary report should be approximately 2500 words. We care more about the content 
+of your report than the exact word-count. However, if you’re writing signiﬁcantly more than 2500 
+words, you’re giving too much detail; if you’re writing signiﬁcantly less, there is not enough
+detail. 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## dppr_writing
+DP Preliminary Report,  Spring 2018 
+The preliminary report in 6.033 has  several purposes: to provide a framework within which
+you can articulate your preliminary design and justifications for design choices; to get
+feedback from technical instructors which will guide the remainder  of the design and/or 
+modifications to the design; and to gain mastery of many of the skills needed to write a
+systems  design  paper. Like the final design  report, the preliminary report explains how
+your design works to solve the assigned  problem. It further demonstrates that  the design
+meets all the requirements,  and justifies design decisions.  
+You should be able to characterize your  proposed system at a high level,  and show how it
+will meet requirements. Doing so may require you  to explain some of the implementation
+details. Your description should be written for a broad range of systems  experts  from
+different  fields, and  should  build  on key reasoning patterns and concepts (use requirements
+for behaviors and properties in relevant use cases; techniques used to produce desired
+outcomes),  using specific technical language as  appropriate.  
+The DP Preliminary Report should be approximately 2500 words. 
+• 
+Title names/describes your project. 
+o I.e. “Wireless Network Optimization”  not “6.033 DP” 
+• 
+Introduction presents  the problem and introduces  your solution 
+o Introduces the purpose of the system with a brief description of basic
+features and functions. 
+o Defines the  problem;  identifies needs that current systems do not meet 
+o Briefly presents your design approach and how it solves the problem,
+articulating your major design choices and key or novel  techniques 
+• 
+System design fully presents your design to solve the main problem 
+o Organizes the main body of the text  by system outcomes, or other
+conceptual categories 
+o These categories highlight the problem-solution logic that determines
+design choices 
+o Clearly links design choices, techniques, or strategies to the behaviors and
+properties they produce 
+o Justifies your choices with use cases, scenarios, and design principles 
+o Identifies major design decisions, tradeoffs, and  choices made 
+o Includes a system diagram (titled, labeled, captioned, and referenced in the
+text) 
+o May also include figures to illustrate complex or challenging concepts 
+• 
+Conclusion briefly summarizes how your design will meet the requirements, and 
+notes problems which remain  to be resolved. 
+o May be a separate section or may be the final paragraph 
+• 
+Overall the language of your report  should  be professional but  not  legal or 
+bureaucratic. 
+o We expect correct grammar and syntax, careful proofreading, and visually
+appealing layout 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## dp_pres
+DP Presentation Assignment
+6.033 2018 
+ Since the DP preliminary report, two things have happened (or will happen soon): 
+1.
+You’ve received feedback on your design from your recitation instructor.
+2.
+We’ve released additional requirements to the design project. 
+As a result, your design likely will have changed a bit since the preliminary report. Additionally,
+you should have started thinking about how to evaluate your design. 
+The design project presentation is an opportunity for you to receive feedback on your updated
+design while also practicing your oral communication skills. Your presentation should begin with 
+a brief summary of your system and the key design decisions, but you do not need to explain
+the problem you’re solving (your audience is the 6.033 staff, and we are all, at this point, very 
+familiar with the problem you’re solving). 
+Once you have summarized your design, the rest of your presentation should focus on the
+things that have changed since your preliminary report. This may include: 
+• Changes or modiﬁcations you’ve made to your design as a response to feedback on the
+preliminary report.
+• An explanation of any aspects of your design that were incomplete as of the proposal.
+• Changes or modiﬁcations you’ve made to your design to handle our new requirement.
+• A brief discussion of how you intend to evaluate your design (you do not need to present an
+actual evaluation — see our evaluation tips for some suggestions).
+In general, you should view the presentation as an opportunity to get the feedback that would be
+the most useful to you. Additional guidelines: 
+• Presentations should be 10-15 minutes (absolutely no more than 15 minutes; your instructor
+will cut you off after 15). Each group member should speak for roughly the same amount of
+time.
+• Presentations should not involve slides, because you won’t have a projector. A 1-page
+handout (for your instructor) is allowed, but not required.
+• You will give your presentation to your recitation instructor. If you would like to rehearse your
+presentation beforehand in front of an audience, the WRAP instructors will be available to
+watch your rehearsal and give you feedback.
+• You should be prepared for a relatively ﬂuid presentation style, where your instructor may stop
+your to ask your questions about your design during the presentation itself (rather than waiting
+all the way until the end).
+• Your instructor will grade you on a check/check+/check- scale, and will take into account both
+your technical design and the quality of your presentation. This grade will augment your
+preliminary report grade (see our grading policies for more details).
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## _DP_PeerReview
+DP Peer Review Assignment
+6.033 SPRING 2018 
+Due 5/11 at 5:00pm 
+Peer review is a standard component of academic and professional writing, lending credibility to
+published research and scholarship. Most of the professional writing we do, for publication and in
+industry, is reviewed by colleagues and other potential audience members. Conference papers are
+reviewed by peers. More informally, scholars, scientists and engineers review one another’s writing,
+provide the perspective of a reader, and offer new ideas and new solutions. 
+In 6.033, you will read some portions of another team’s ﬁnal design report (DPR) and offer feedback 
+and insight. Experiencing the same assignment as both a reader and a writer can deepen your 
+understanding of your own work. It also gives you the opportunity to learn about another design. The
+goal of a peer review is to improve the original system and paper; to give insights about the system and
+the paper to the authors; and to support the authors’ review process. Although you will exchange
+reviews after the paper deadline, your review should provide a positive contribution to the authors. 
+Unlike typical peer reviews, your 6.033 peer review is limited in scope. It should take 1-2 hours, and
+will not require you to read the entire report. Instead, you’ll read the introduction and system overview,
+and a few other portions of the paper as necessary to answer the following questions. Once you have
+read those portions, summarize your observations and suggestions (~500 words) to the authors of the 
+paper. 
+You will be reviewing the DPR of the same team for which you did your in-class peer review. They 
+will email you their DPR after they submit it, so you will have their copy for review shortly after the 
+DPR deadline. If you have not received their DPR by the following morning, please email your TA 
+immediately. 
+We recognize that you cannot complete this peer-review assignment until you have the other 
+team’s DPR. We’re releasing it ahead of time so that you know what to expect. Moreover, 
+understanding what we expect from a peer review should inform your own team’s writing. 
+Questions 
+1.  Based on the system overview and introduction, what are the design priorities of this system? 
+2.  Summarize how data (e.g., a software update) is transferred from the FCS to a smart device (skim 
+the paper to ﬁnd this answer).
+•  What decisions or design choices were made? Was this easy to ﬁnd out? 
+•  Does the text identify any major tradeoffs? 
+•  Can you tell how those decisions and the overall data transfer design support design priorities 
+(identiﬁed above)? 
+3.  Considering the system overview and the sections of the paper you read to answer Question 2, are
+justiﬁcations clear and easy to ﬁnd? 
+4.  Does the evaluation approach and evidence link to the design principles? How? 
+Structure of the peer review 
+Introduction: present the purpose of the paper, name the design principle you identiﬁed, and
+summarize key observations or suggestions. 
+Body: Respond to questions above; note problem and concerns but also successes; offer solutions to
+problems you identify; use speciﬁc evidence from the text to support your assessment. 
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For Information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## _Crit1Worksheet
+6.033 systems critique: preparation worksheet 
+Paper 
+DNS 
+Summary of 
+system: What is it? 
+What does it do? 
+Does DNS respond 
+to a previous 
+system? What 
+problem is solved 
+by DNS? 
+What are the 
+modules of the 
+system? How do 
+they interact? 
+Design goals (use 
+evidence from text) 
+Relevant
+(y/n) 
+If no, why not? If yes, 
+is goal met? 
+Evidence from text 
+Simplicity 
+Scalability 
+1
+6.033 systems critique: preparation worksheet 
+Fault-tolerance/ 
+handling failures 
+Security 
+Additional design goals, if 
+any (use extra paper if >2) 
+Is this goal met? Explain 
+Evidence from text 
+Other analysis 
+(limitations, context, 
+notable success) 
+Criteria most important to 
+this system and why 
+2
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For Information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## _Crit2Worksheet
+6.
+033 systems critique: preparation worksheet 
+Paper 
+MapReduce 
+Summary of 
+system: What is it? 
+What does it do? 
+Does MapReduce 
+respond to a 
+previous system? 
+What problem is 
+solved by 
+MapReduce? 
+What are the 
+modules of the 
+system? How do 
+they interact? 
+Design goals (use 
+evidence from text) 
+Relevant
+(y/n) 
+If no, why not? If yes, 
+is goal met? 
+Evidence from text 
+Simplicity 
+Scalability 
+1
+6.
+033 systems critique: preparation worksheet 
+Fault-tolerance/ 
+handling failures 
+Security 
+Additional design goals, if 
+any (use extra paper if >2) 
+Is this goal met? Explain 
+Evidence from text 
+Other analysis 
+(limitations, context, 
+notable success) 
+Criteria most important to 
+this system and why 
+2
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For Information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+
+######## _Crit2Rubric
+Advanced 
+Competent 
+Developing 
+Introduction 
+Introduces system in terms of 
+purpose and response to previous 
+system. Supports with evidence. 
+States the purpose of the 
+system.  
+Purpose of system is unclear. 
+      Summary 
+Clearly articulates modules and 
+interactions between modules 
+within the system. 
+May state modules or 
+interactions, but relationship is 
+unclear. May only list modules. 
+System modules are unclear or 
+unstated. 
+      Priorities 
+Makes evaluative claims about 
+system priorities in relationship 
+to/context of key use case(s). 
+Only one property is analyzed 
+in relationship to system, or 
+paper claims are presented as 
+fact. Properties are not clearly 
+connected to use cases. 
+Lacks an introduction to key system 
+properties. 
+Body 
+Provides an explanation for how 
+system design choices 
+demonstrate which properties are 
+highly prioritized. Supports with 
+evidence from text. 
+Lists properties but does not 
+connect to design choices or 
+lacks substantial evidence. 
+Does not support description of 
+properties with evidence from the 
+text. Omits properties from 
+worksheet. 
+      Analysis 
+Assesses how well purpose and 
+properties (design principles/ 
+goals) are achieved, evaluates 
+tradeoffs between properties. 
+Links techniques to properties 
+they improve or degrade. Defines 
+properties in context of use cases 
+or design goals, if necessary. 
+States whether a property is 
+important to system and 
+justifies that with evidence 
+from text. Does not relate this 
+to use cases consistently. May 
+not evaluate tradeoffs or may 
+omit link between properties 
+and techniques. 
+Lacks textual evidence in supporting 
+analysis. Does not explore all 
+properties requested. 
+      Scope 
+Assessment of properties is 
+justified both by the primary use 
+case and by speculative use cases 
+that explain limits of properties in 
+system. 
+Properties are explored 
+exclusively within a single use 
+case.  
+Properties are not connected to a use 
+case. 
+1
+      Conclusion 
+Summarizes assessment of system 
+in context of use case(s) and 
+draws conclusions.  
+Summarizes how properties are 
+prioritized to achieve design 
+goals 
+Lacks a full summary of property 
+prioritization. 
+      Clarity 
+Uses strong subjects and active 
+verbs, and precise language 
+including system terminology: 
+properties, behaviors, and use 
+cases. Applies known-new 
+structure appropriately. 
+Uses strong subjects and active 
+verbs. Syntax does not interfere 
+with understanding of content. 
+Syntax is confusing. Sentences lack 
+clear connection to the content. 
+2
+MIT OpenCourseWare
+https://ocw.mit.edu
+6.033 Computer System Engineering
+Spring 2018
+For Information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms.
+######## guide
+This is a very, very brief guide to a few common types of memory corruption attacks. Almost all details have  
+been ommitted, but it should give you the basic ideas. 
+Buffer Overruns 
+Most memory corruption attacks start with some type of buffer overrun. A buffer overrun is when a program 
+allocates some amount memory to a buffer—say 100 bytes—and then writes beyond the end of that allocated  
+memory. 
+Buffer overruns can be done on the stack... 
+void f1a(void * arg, size_t len) {
+char buff[100];
+  memcpy(buff, arg, len); /* buffer overrun if len > 100 */ 
+/* ... */
+return; 
+}
+...or on the heap. 
+void f1b(void * arg, size_t len) {
+  char * ptr = malloc(100);
+  if (ptr == NULL) return;
+  memcpy(ptr, arg, len); /* buffer overrun if len > 100 */
+/* ... */
+ return; 
+}
+(Both of these examples were taken from the paper "Beyond Stack Smashing: Recent Advances in Exploiting Buffer 
+Overruns" by Pincus and Baker.) 
+The examples above are written in C. C provides no built-in mechanisms to prevent writing past the end of a buffer 
+(unlike languages such as Java, where you'd expect to see some sort of ArrayIndexOutOfBounds exception). 
+Stack Smashing
+One of the original techniques to exploit buffer overruns was stack smashing. To understand stack smashing, you 
+ﬁrst have to understand how a stack works. 
+When a piece of code calls a function f, the compiler pushes a few things onto the stack before it makes the jump to f.  
+In particular, it pushes the current address onto the stack. When the function f is ready to return, the compiler uses that 
+address as the return address, so that the code returns to the calling function. 
+To smash the stack, an attacker cleverly overwrites a buffer so that it overwrites the return address. The new return  
+address points to some code that the attacker has written. This means that, when f returns, it will jump to the  
+malicious code rather than the calling function. 
+(The original stack smashing "paper" is not required reading for 6.033, but it is pretty enjoyable.) 
+Return-to-libc
+Basic stack-smashing attacks—where the return address is overwritten to point to code that the attacker wrote—can  
+be thwarted by making the stack non-executable (the attacker's code will exist on the stack, so if the stack is marked 
+as non-executable, that code can't run). This technique is sometimes known as W⊕X.
+However, in that case, attackers can overwrite return addresses to point to some existing subroutine—often a shared  
+library—that is executable. Those shared libraries typically contain subroutines for making system calls. If an attacker 
+overwrites the return address, as well as some other carefully selected locations on the stack, they can pass parameters 
+to these system calls and execute arbitrary code. These types of attacks are known as return-to-libc attacks (libc being  
+a very common shared library). 
+Return-oriented Programming
+Return-oriented programming (ROP) builds on the idea from return-to-libc attacks. Instead of returning to a 
+particular subroutine in a shared library, ROP allows attackers to return to some small chunk of code from shared 
+libraries (rather than a full subroutine). These chunks of code—"gadgets"—can be chained together to allow for  
+arbitrary code execution. 
+MIT OpenCourseWare 
+https://ocw.mit.edu  
+6.033 Computer System Engineering 
+Spring 2018  
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms. 

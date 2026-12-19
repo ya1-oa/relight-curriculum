@@ -1,0 +1,1530 @@
+
+######## S18dp-2017
+6.033 Spring 2017 Design Project 
+Due Dates and Deliverables 
+There are four deliverables for this design project. 
+1. A preliminary report of approximately 2000 words (see also: preliminary report writing 
+guidelines, including a description of the cover memo). 
+2. A brief oral presentation given to your recitation instructor, to be scheduled with your 
+recitation instructor. The oral presentation will assess your progress and provide some 
+feedback prior to your ﬁnal report submission. 
+3. A design report of approximately 5000 words. 
+4. A peer review of approximately 500 words. 
+As with real-life system designs, the 6.033 design project is under-speciﬁed, and it is your job to 
+complete the speciﬁcation in a sensible way given the stated requirements of the project. As with 
+designs in practice, the speciﬁcations often need some adjustment as the design is ﬂeshed out. 
+Moreover, requirements will likely be added or modiﬁed as time goes on. We recommend that you 
+start early so that you can evolve your design over time. A good design is likely to take more than 
+just a few days to develop. A good design will avoid unnecessary complexity and be as modular as 
+possible, to enable it to evolve to changing requirements. 
+Large systems are never built by a single person. To that end, you will be working in teams of 
+three for this project. Part of the project is learning how to work productively on a long-term 
+team project. All three people on a team must be in the same tutorial. 
+ﾭ
+­
+nents. 
+Late submission grading policy: If you submit any deliverable late, we will penalize you one 
+letter grade per 48 hours, starting from the time of the deadline. For example, if you submit the 
+report anywhere from 1 minute to 48 hours late, and your report would have otherwise received 
+a grade of A, you will receive a B; if you submitted 49 hours late, you will receive a C. 
+As stated on the syllabus, you must complete each design project component to pass 6.033. 
+1 
+1 Introduction 
+The MBTA provides public transportation for the Greater Boston area via a network of buses, 
+subways, commuter rails, and boats. For this project, we’re going to consider only the buses. 
+To be a successful public transit system, the MBTA must meet various requirements for: 
+• Availability. Buses should operate during a reasonable part of the day—known as the span of 
+service—and at a reasonable frequency. The bus network must also cover the entire Greater 
+Boston area. 
+• Accessibility. ﾭ
+­
+compliant.1 
+• Reliability. Buses should depart on time, and maintain the timetable for scheduled stops. 
+• Comfort. Buses should not be too crowded. 
+The MBTA has already designed their bus network to meet the ﬁrst two requirements: they have 
+data on the population of the metro area and have chosen the span of service and routes to cover 
+the area, and the buses are equipped with the necessary ADA-compliant devices. 
+However, assessing whether the bus network is meeting requirements for reliability and comfort 
+requires real-time tracking, as does determining how the system will respond to failures. 
+ﾭ
+­
+iting design proposals for a new real-time tracking system. Your primary job in this project will 
+be to design such a system, while also enabling some additional goals. 
+• Your system will allow the MBTA to collect data from buses so that it can evaluate its bus 
+network on a variety of metrics. 
+• Your system will allow the MBTA to react in a timely manner to unexpected events, such as 
+route failures or unusually high demand. 
+• ﾭ
+­
+gers, and recommend a mechanism by which the MBTA can collect passenger feedback. 
+In designing this system, you will ﬁnd that there are many constraints. The sensors on the buses, 
+ﾭ
+­
+straints on the amount of data that can be processed in a timely manner. Additionally, the MBTA 
+is constrained by cost: they cannot hire new operators, or purchase new buses. The system will 
+need to work well using the resources it currently has. 
+2 Existing Infrastructure 
+2.1 The MBTA Bus Fleet 
+The MBTA operates a bus ﬂeet of 1036 buses on 177 routes over the Greater Boston area. On 
+average, 991 are active at any given time; the other 45 are reserved for failure recovery. 
+1https://www.ada.gov/ 
+2 
+In this project, a bus “route” refers to a round-trip route, starting and ending at the same location. 
+Though we typically imagine a bus traveling the ﬁrst half of its route, turning around, and then 
+servicing those same stops in the reverse direction, this is not the case. For one, the second half 
+of a bus route may be slightly di erent to accommodate one-way streets. For two, when traveling 
+in the opposite direction, a bus serves stops on the opposite side of the street. Routes do have a 
+speciﬁed “midpoint”: the point at which the bus, e ectively, turns around to travel back to the 
+start. 
+The buses are designed to travel routes that have been pre-determined by the MBTA. These routes 
+range in length from roughly 4 miles to 38 miles. Each bus has a unique, 48-bit ID assigned to it 
+by the MBTA; these IDs do not change over the lifetime of the bus. 
+The MBTA also has 2000 bus operators, to drive the buses.2 The bus operators are a part of your 
+system, but we are not asking you to handle their work schedules; you can assume that each active 
+bus has an operator available to drive it. Moreover, every operator is qualiﬁed to drive any route, 
+though the MBTA prefers to keep the same operators on the same routes as long as possible. 
+At the start of each day, an operator must drive their bus from the centralized MBTA warehouse 
+out to the start of their assigned route. If a shift change happens during the day, a new operator 
+will travel to the route’s origin and take over the route (that is, you can assume that unless there 
+is a failure, a particular bus travels the same route all day). At the end of the day’s service, MBTA 
+operators drive the buses back to the centralized warehouse. 
+The MBTA aims to have each bus stop serviced at least once every twenty minutes during the span 
+of service.3 You can assume that the MBTA has scheduled its routes to meet this goal under normal 
+operation (e.g., they’ve taken care of the edge cases that might occur at the start and end of a day). 
+Meeting this frequency goal in the case of failures is part of the challenge of this project. 
+2.2 Devices on Buses 
+Each bus is equipped with a number of sensors that collect data, as well a small computer known 
+as the bus control that reads that data and transmits it to the MBTA servers via the system-wide 
+radio. Part of your job is to specify how the bus control works: what data it collects and stores, 
+how often it collects that data, and how it communicates that data to the MBTA servers. The 
+bus control has some amount of persistent storage available. You may specify how much you’d 
+like it to use; the more storage it needs, the more you will have to justify that decision. 
+2.2.1 Positioning Sensors 
+The GPS sensor ﾭ
+­
+sition (latitude and longitude). The GPS sensor updates its data every one second. Each piece of 
+2In reality, the MBTA has closer to 1700 bus operators, not 2000. We’ve given you more operators to work with 
+because we have made some additional simplifying assumptions about the frequency of bus service. 
+3In the real world, each route has a different target frequency (and a different span of service). We’ve made a 
+simplifying assumption here for the purposes of the design project. 
+3 
+position data is 64 bits. This data is not automatically pushed to the bus control but may be read 
+by the bus control at any point. 
+For the purposes of this project, we will assume that GPS data is reasonably accurate: it always 
+reports a bus’s location to within ﬁve meters of its actual location.4 
+2.2.2 Passenger-Count Sensors 
+The bus is equipped with a beam sensor, which use two infrared beams to determine when a 
+passenger passes through the door of the bus. Each time a passenger passes through the door, the 
+beam sensor sends that event to the bus control. The event also indicates whether the passenger 
+was entering or exiting. 
+Data from the beam sensors is inherently noisy. ﾭ
+­
+gers entering or exiting, they often generate incorrect data when passengers are wearing large 
+ﾭ
+­
+curate. The MBTA buses are only equipped with beam sensors on the front doors of the bus, not 
+the back doors. 
+Buses are also equipped with security cameras. By default, the video feed from these cameras is 
+ﾭ
+­
+bined with computer-vision algorithms, results in passenger-count data that is 95-98% accurate. 
+The security cameras collect 5 frames of video per second; each frame is 240 Kbytes. The MBTA 
+buses are not equipped with devices to analyze the video feed; those algorithms must be run on 
+the MBTA’s in-house servers. 
+2.2.3 Payment Interface 
+Also installed at the front of the bus is the payment interface. The MBTA accepts three forms of 
+payment for buses: cash, tickets, and Charlie Cards. 
+When a passenger pays—regardless of the form of payment—the payment interface makes a 
+record of the transaction and sends that data to the bus control. When a passenger uses cash, the 
+transaction record only includes the timestamp (32-bit UTC timestamp) and the cost of the ride 
+(32-bit ﬂoating-point number). When a passenger uses a ticket or a Charlie Card, the transaction 
+record also includes the ID of the ticket or card (a 64-bit ID, read directly from the ticket/card), 
+as well as information about whether the passenger is transferring from a di erent bus. The 
+ticket/card IDs are unique, and generated when the passenger purchases the ticket or card. 
+For the purposes of this project, the primary di erence between these forms of payment is that 
+a passenger using a Charlie Card will use the same card over a long period of time (months, 
+or perhaps years), because passengers can add monetary value to the cards. Tickets cannot be 
+reloaded, and so are no longer used once their monetary value is zero. 
+4In reality, this is not true. For instance, GPS tends to be inaccurate in urban canyons. To deal with this, buses use 
+additional sensors to perform dead-reckoning, an alternate means of calculating position. 
+4 
+2.2.4 Bus-Operator Interface 
+The bus-operator interface is used to display route information to the bus operator. In particular, 
+it should always display the next three stops on the bus’s route. This route data is available from 
+the MBTA’s centralized servers. You will need to specify how that data is commu-nicated to 
+the bus-operator interface, both at the start of the day and at any points when route data may 
+need to be updated. The bus-operator interface can communicate directly with the bus control. 
+You can also assume that the bus operator has a radio transmitter and receiver that allow them to 
+talk to someone at the MBTA, though this set-up comes with some constraints. 
+2.3 Devices and Data at the MBTA 
+At its centralized warehouse, the MBTA has a small number of machines to serve as servers; how 
+you use each of these machines (which ones store what data, whether data is replicated across 
+servers, whether servers need to communicate, etc.) is up to you. Each of these machines have 10 
+TB of storage. These machines can communicate with each other via a wired connection. One of 
+them can communicate with the bus controls via the system-wide radio. 
+Of the pool of servers, one of them—the Reliable Server—never fails. The others may fail for up 
+to two minutes at a time. A failed server will recover after two minutes; no data stored on it will 
+be lost, and you are not responsible for describing this recovery process. 
+Additionally, the MBTA is expecting that your system is going to be used heavily; you will not be 
+able to assume that all of your data can be stored on a single server. 
+2.3.1 Data 
+The MBTA already has a number of datasets that it must store: 
+• Census data, which the MBTA uses to plan its bus routes, to determine which areas have 
+a high population density, and to determine which areas have a low average income. The 
+MBTA prioritizes both of these types of areas: high-density areas since more people require 
+more buses, and low-income areas since residents in low-income areas are typically more 
+dependent on public transportation. This dataset is 600 MB. 
+• Bus meta-dataﾭ
+­
+ator and route assignment, and some additional information (the bus’s make, model, etc.) 
+This dataset is 10 MB. 
+• Route and schedule data, which stores information about each route. Each route has a 
+unique 64-bit ID, as does each stop. The information about a route contains a list of the 
+stops (including their IDs, lat/lon, and a text description of the stop) and the timetables 
+for each day’s trips on that route. Those timetables specify the times at which a bus should 
+arrive at a particular stop. This dataset is 100 MB. 
+• Alternate stop dataﾭ
+­
+cations that might be used as alternative stops. This dataset is not needed during normal 
+operation, but may be useful as part of your failure-recovery plan. This dataset is 100 MB. 
+5 
+• Operator data, which stores information about each bus operator: their operator ID (a 
+unique, 64-bit ID), whether they are currently on duty, the route they are currently driv­
+ing, and a list of routes they have driven in the past month. This dataset is 10 MB. 
+You are responsible for specifying how the servers store these datasets. In addition, you are re-
+sponsible for specifying how the servers store the data from the buses. For example, what data 
+they store, how it’s formatted, how long they store the data for, etc. 
+Your buses will likely be transmitting data back to the MBTA servers. You can assume that along 
+with the servers, the MBTA has a single radio receiver—described in more detail below—that 
+receives this data. That data can quickly be pushed to a single server of your choice, and dissem­
+inated from that server to other servers if necessary (you would describe that process). You do 
+not need to consider a setup where each server has its own radio receiver, where di erent buses 
+communicate with di erent servers, etc. 
+To communicate in the other direction—from the warehouse to buses—you can assume a single 
+transmitter connected to the same server that the receiver is connected to. Data can be quickly 
+pushed from that server to the transmitter, and transmitted to buses. 
+Additionally, you may use the servers to run the computer-vision software that analyzes the video 
+feed from the bus cameras. 
+2.4 Networks 
+2.4.1 (Trunked) Radio Networks 
+Radio networks are wireless networks. In any wireless network, two users cannot transmit on the 
+same frequency at the same time; when this happens, their transmissions “collide” and cannot be 
+decoded. 
+Many wireless networks get around this problem by assigning di erent users di erent frequen­
+cies. When two users transmit on two di erent frequencies, their transmissions do not collide, 
+and can both be decoded at the receiver in a process known as frequency division multiplexing.5 
+The number of simultaneous transmissions is limited by the number of frequencies available to 
+the system, among other things. 
+A downside of this model is that, since each frequency is assigned to a di erent user from the start, 
+a user’s frequency goes to waste when they aren’t transmitting; other users don’t have a means to 
+“take over” that frequency for a period of time. 
+Trunked radio systems get around this limitation by not assigning frequencies up front. In a 
+very simple trunked radio system, when a user wants to transmit, it requests a frequency from 
+a centralized controller (there is a special frequency for communicating with the controller: the 
+control frequency, or “control channel”). The controller ﬁnds a vacant frequency and gives it to 
+the user to transmit on until its communication is complete. 
+The beneﬁt of trunked radio systems is that frequencies are not as easily wasted. However, these 
+systems can be quite complex. 
+5Technically, one also needs the frequencies to be “far enough apart” for this to work. 
+6 
+2.4.2 The MBTA Radio Network 
+Buses communicate with the MBTA warehouse via a trunked radio network, but for the purposes 
+of this project, we will make some simplifying assumptions, as well as some upgrades, that allow 
+you to ignore the complexities (and some drawbacks) of a trunked radio system while still reaping 
+its beneﬁts. 
+Bus-to-server communication: Each bus is equipped with a radio transmitter and receiver; the 
+warehouse also has a transmitter and receiver. When a bus needs to transmit to the server, it 
+will do so on whatever frequency is assigned to it by the trunk controller; you do not need to 
+specify any details about this request beyond that it happens. You can also assume that the 
+MBTA’s server will be listening on all relevant frequencies; it will receive all data that is sent to it 
+via the radio network. 
+Of course, there are limitations. The MBTA’s trunked radio network only has 10 frequencies 
+allocated to it, and there are 1036 buses in the system. As more buses attempt to communicate at 
+the same time, the delay to receive a vacant frequency will increase. You can assume the network 
+is reliable: transmissions between entities will not be dropped or corrupted. 
+Server-to-bus communication: If the MBTA server needs to transmit data to a bus, things go a 
+bit di erently. You can assume that the server has its own dedicated frequency—it doesn’t have to 
+worry about requesting anything from the controller—and that all bus receivers are tuned to that 
+frequency (that frequency e ectively provides broadcast from the server to the buses). This means 
+that buses can transmit data to and receive data from the server at the same time. Similarly, the 
+server can receive and transmit data simultaneously. To determine whether a piece of data from 
+the server is meant for it or for another bus, the bus receiver checks the destination address in the 
+packet header (see below). 
+On each frequency, the network is capable of transmitting 16 Mbit/sec.6 The average latency 
+between the bus and the server is 10 ms, but again, as more buses try to communicate at once, 
+that delay will increase. 
+For a network to work, each entity needs an address. In this network, each address is 48 bits. The 
+server’s address is ﬁxed as 0x00...0 (all zeroes). Buses are assigned an address at the beginning 
+of each day and remain ﬁxed for the day. By default, a bus’s network address is the same as its ID. 
+If you would like to design a di erent addressing scheme, you may. 
+In addition to sending data to a particular bus, the server can broadcast data to all buses simulta­
+neously by sending data to the address 0xFF...F (all ones). 
+All transmissions in this network have the same format: 
+|src addr | dst addr | data | 
+Where: 
+• src addr is the 48-bit source address (either the bus’s address or the server’s address). 
+• dst addr is the 48-bit destination address (which could be a bus address, the server’s ad­
+dress, or the broadcast address). The bus’s radio receiver uses this address to determine 
+6This is the primary networking upgrade that we have made for you. In reality, radio networks are much slower. 
+We’ve given you a network with speeds closer to 802.11 wireless in part because we want to see what cool things you do 
+with it, and also because it’s likely that in the near future such network speeds would be available for these purposes. 
+7 
+whether communication from the server is meant for it or for another bus (the server uses 
+this address to determine which bus is communicating with it). 
+• data contains the actual data of the communication, which you will specify. 
+2.4.3 Using the MBTA Radio Network for Voice Communication 
+The previous section describes using the radio network to transmit general data. It is possible to 
+use the network to transmit voice communications from a bus operator to a system administrator 
+at the MBTA. In that case: 
+• You do not need to describe the format of the data; you can assume it’s transmitted using a 
+standard audio format, which does not take up a large portion of network bandwidth. 
+• Beyond that, you can treat the conversation like any other data in this network: the bus 
+operator’s voice data will be transmitted over the bus’s assigned frequency, and the MBTA 
+system administrator’s voice data will be transmitted over the server’s frequency. Because 
+of how voice communication works, you should assume that those frequencies are occupied 
+for the duration of the conversation. 
+The bus operator’s primary job is to drive the bus. You should not expect to be able to use the 
+operator to, e.g., report the number of passengers who have boarded the bus. 
+2.4.4 Networks at the MBTA Warehouse 
+At the MBTA warehouse, there are a few other networks to consider: 
+• Whenever they are in the warehouse, buses can communicate with the server(s) via an in-
+warehouse wireless network. This is a faster network than the radio network, capable of 54 
+Mbit/sec. 
+• The MBTA servers can communicate with each other via a wired network. You can as­
+sume that it operates as a “normal” network, with a reliable-transport protocol already in 
+place. The average latency between servers is negligible. The maximum throughput between 
+servers is 1Gbit/second. 
+2.5 People 
+Bus Operators: The MBTA has 2000 bus operators, which you should consider to be a part of 
+your system. You are not responsible for dealing with bus-operator work schedules; MBTA man-
+agement handles that. 
+System Administrators: The MBTA also has 10 system administrators who are responsible for 
+managing the warehouse operations and data. You may choose to use them to make decisions that 
+you believe should not be automated. 
+Passengers: Though you are building this system for the MBTA, its performance impacts the 
+MBTA’s 446,700 daily bus passengers. You should consider their experience as you design your 
+system. 
+8 
+3 Requirements 
+The existing MBTA infrastructure already imposes some requirements on your system: you can­
+not exceed the storage or processing power of any component, nor the maximum speed of the 
+networks involved. 
+Moreover, your system must work at scale. Assume that, in the worst cases, all 1036 buses will 
+be running at once, all routes will covered, and the routes will span the entire Greater Boston 
+area. 
+3.1 Fleet Monitoring 
+In addition to those infrastructure-imposed requirements, the MBTA wants to monitor their sys­
+tem for availability, reliability, comfort, and quality. They will do this monitor using the data 
+available on their servers, most of which your system provides. 
+• Frequency of service: For the duration of the span of service, are buses departing on each 
+route at least once every twenty minutes on average? 
+• Coverage: How many citizens in the metro area live within .5 miles of a bus stop? The MBTA 
+plans its route coverage to meet their target in the presence of no failures. 
+• Reliability: How many buses are arriving at their origin, midpoint, and destination time-
+points within three minutes of their scheduled arrival time? 
+• Comfort: What is the maximum passenger-to-seat ratio for each ride? 
+• Total Load: How many total people are using the buses, and how many transit-dependent 
+passengers are there? These are passengers who use the bus routes in low-income areas. 
+• Value to network: How many passengers who use a bus transfer from one bus to another? 
+The number of transferring passengers gives the MBTA a sense of how valuable its network 
+is. 
+If your system does not allow for the accurate calculation of any of these metrics, you must justify 
+that decision. 
+3.2 Failures 
+Beyond basic ﬂeet monitoring, the MBTA will also use your system to detect and recover from 
+failures. They are concerned with three types of failures: 
+1. High demand. In a high-demand scenario, there is more demand for at least one bus route 
+than the route provides (indicated by a passenger-to-seat ratio higher than the MBTA’s tar­
+get). This scenario can occur when there are more people using a route than usual or when 
+the route is not meeting its frequency target, perhaps because a bus breaks down. When 
+there is high-demand on a route, the MBTA must choose whether to add more buses to that 
+route to compensate. 
+9 
+2. Route unavailability. A portion of a route can become unavailable for unexpected reasons: 
+ﬁre or policy activity, construction, etc. When this happens, the MBTA must decide how to 
+re-route the buses and how to alert passengers to the route change. 
+3. Unexpected routes. In some scenarios, the MBTA may have to add routes to its bus service. 
+For instance, when a portion of the subway system isn’t running, the MBTA will add routes 
+that parallel the subway routes. You can assume that the MBTA knows what those routes 
+should be; the problem here lies in making sure the MBTA can meet the demand that an 
+inﬂux of subway passengers will bring. 
+3.2.1 Failure Detection 
+Your system is responsible for detecting the ﬁrst type of failure (a high-demand scenario). Your 
+system is not responsible for detecting whether the second (route unavailability) or third (unex­
+pected routes) types of failure occur. In these cases, an MBTA system administrator will be alerted 
+(via some other means, for instance a police scanner). 
+3.2.2 Failure Recovery 
+In all three cases, your system must respond to the failure. Depending on its response, there may 
+need to be communication between the MBTA’s servers and one or more buses. You must describe 
+how that communication happens even in the cases where your system was not responsible for 
+detecting the failure. 
+In response to a failure, you may choose to: 
+• Re-route one or more buses. That is, calculate a new path from a bus’s current location to 
+the endpoint of its original route, and send the bus on this route. You can use the alternate 
+stop dataset as a resource in this process. (This response is most useful in the case where 
+a portion of a route has become unavailable; note that this is not the same as moving a bus 
+from one route to another.) 
+• Put a currently-idle bus into operation, sending it from the MBTA warehouse out to a route. 
+The idle bus can start its service at any stop on the route (i.e., not just the beginning of the 
+route); once it has started, it will traverse the entire route as it would normally. Keep in 
+mind that it will take a bus some time to travel from the MBTA’s warehouse to the route. 
+• Pull a bus o  of one route and add it to another. Buses can only be pulled o  a route when 
+they reach the route’s origin, destination, or midpoint. As in the previous scenario, it will 
+take a bus some time to travel from one route to another. 
+• Do nothing. 
+Whatever case(s) you choose, you must describe how that decision is made, and how it is executed. 
+For instance, if you choose to pull a bus o  of one route and move it to another, your design 
+should describe that process. This may include specifying what data gets updated, which part 
+of the system detects the failure, what messages are sent between the warehouse servers and the 
+buses, etc. Recall that in the cases of updating a bus’s routes, the bus-operator interface can alert 
+them to route updates. 
+10 
+Standard 
+Reliability 
+Coverage 
+Comfort 
+Target 
+75% of the time, buses should meet their frequency-of-service demands (arriving 
+at their origin, midpoint, or destination timepoints within three minutes of the 
+scheduled arrival time) 
+At least 75% of the Boston metro population should live within .5 miles of at least 
+one bus stop. 
+At least 85% of low-income households should be within .5 miles of at least one 
+bus stop. 
+96% of the time, the maximum passenger-to-seat ratio should be ≤ 1.4. 
+Table 1: MBTA Service Targets 
+In your consideration of how to handle these failures, it is helpful to know the MBTA’s service 
+targets: the level of service that it aims to provide to its passengers. Table 1 describes those 
+targets. 
+3.2.3 Expectations for Your Failure Recovery Algorithm 
+The algorithmic problem of optimally allocating resources in a setting such as this can become 
+arbitrarily complex. We are not asking you to ﬁnd an optimal algorithm for failure recovery. 
+We are asking you to make choices and justify your system’s response to failure recovery, taking 
+into account things such as the MBTA’s service targets and user experience. 
+Remember that most good system design is iterative: we start with a simple solution and iterate 
+from there. Starting out with a complex algorithm is a diÿcult design choice to justify from an 
+iterative-design standpoint. (Of course, starting out with an algorithm that will not allow the 
+MBTA to meet any of its service targets is also tough to justify.) 
+That said, we are not limiting your failure-recovery algorithm. If you want to build an algorithm 
+that works by chaining eight neural networks together and then feeding the output into six di er­
+ent linear programs, go for it. Just be prepared to justify that design to your audience. 
+3.3 Passenger Feedback 
+In addition to all of the metrics discussed, the MBTA can also get feedback from passengers to 
+evaluate its quality of service. The MBTA is considering multiple mechanisms for dealing with 
+this: 
+1. Using an integrated application. Users would download an app to their phone, which would 
+be capable of communicating with the bus control of the bus they were on. 
+2. Using an MBTA application, but not one that could communicate with the bus control. Such 
+an application might give a structured feedback form for the passengers to ﬁll out. 
+3. Using a “backchannel” that the MBTA does not control. For instance, getting customer 
+feedback via Twitter or other social media. One of the system administrators would monitor 
+the channel and respond to passengers when necessary. 
+4. Not using passenger feedback at all. 
+11 
+You do not need to design the MBTA’s system for passenger feedback. However, as part of your 
+proposal, you should recommend one of the four mechanisms, and justify your choice. 
+3.4 Security 
+While the MBTA has not imposed any security requirements on your system, they would like you 
+to think about the following threats: 
+• An MBTA employee, with access to the data from your system as well as other data that the 
+MBTA might collect (e.g., information about who purchased a CharlieCards). 
+• A person—not necessarily an MBTA employee—who is able to observe traÿc on the radio 
+network between the buses and the warehouse. 
+What ability to these two attackers have to track passengers? Could they track a passenger through 
+Boston over multiple days? Could they infer where a person lives or works? 
+If the data you are collecting allows passengers to be tracked in some way, you must justify that 
+decision. 
+4 Design Trade-o s, Use Cases, and Other Considerations 
+4.1 Design Trade-o s 
+While designing your system, you will be faced with a number of design trade-o s. We’ve sum-
+marized four of the biggest below. 
+• Data accuracy: In general, the more data you collect, the more accurately you can estimate 
+various quantities. How will you trade-o 
+the accuracy of your data with the performance of your system (for instance, the overhead 
+of storing and transmitting data)? 
+• Failure recovery: What will you prioritize when recovering from failures? There may be 
+cases when you cannot meet all of the MBTA’s service requirements; how will you defend 
+your choice of which ones to meet? How will your decisions impact the passenger experi­
+ence? 
+• Automation: Should all parts of your system be automated? Are there points where MBTA 
+operators should step in and make a decision? What are the repercussions of automating 
+every part of a system that has social implications? Appendix 5 describes the speciﬁc points 
+in your system where humans could potentially be helpful. 
+• Security: What are the security implications of your system by itself, and also if your system 
+is integrated with other MBTA systems? For instance, the MBTA may also keep track of 
+credit card numbers when customers purchase tickets or Charlie Cards. How would that 
+data interact with the data that your system collects? 
+12 
+4.2 Use Cases 
+As part of your proposal, you should describe how your system would work under each of the 
+following use cases. This is not an optional part of the design project; if your system cannot 
+handle one of these cases, you must explain why. 
+• Normal operation: The pool of idle buses is large, all routes are running smoothly, and there 
+are no unexpected failure conditions. 
+• High demand: There is a Red Sox game at Fenway park, and the D branch of the Green Line 
+is not running due to a track problem. Because of the length of that branch and the passenger 
+demand, it is unlikely that the pool of idle buses alone will be suÿcient for handling this 
+demand.7 
+• Construction: There is unexpected construction that a ects multiple bus routes. This con­
+struction occurs in a low-income area where many passengers depend on the a ected bus 
+routes to get to work. 
+• Historical Data: The MBTA wants to investigate a complaint from a passenger. The passen­
+ger reported that their bus was over thirty minutes late one day last week. 
+Also consider how your system would scale beyond the MBTA. Suppose that a larger city wants 
+to adopt your system. Will your system be able to adapt to such growth? 
+7 The insuÿciency of the idle pool of buses is a real problem for the MBTA. 
+13 
+5 Appendix - Humans vs. Robots 
+There are many points in your system in which you can choose to involve the MBTA system ad-
+ministrators. We outline a few below. 
+• Data veriﬁcation: There are some cases where humans can perform more accurate data 
+veriﬁcation. For instance, given the video feed from the buses, a human can more accurately 
+count the number of passengers on the bus than either the computer-vision methods or the 
+beam sensors. 
+• Bus re-routing: A human may be able to choose a better alternate route for a bus. It is easy 
+to automate shortest-path calculations, but humans have a better sense of traÿc patterns 
+and social implications of new bus routes (e.g., they can determine whether a proposed bus 
+route will take a bus down a narrow, diÿcult-to-navigate residential street). 
+• Adding buses: Humans can anticipate whether any portion of the idle-bus pool should be 
+reserved, for instance in preparation for a large sporting event happening later in the day. 
+14 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## S18networking_guide
+MIT 6.033 2017 
+Ten-minute Networking Extravaganza 
+This is not meant to be a comprehensive guide to networking. It contains the very
+basics that you need to know to understand how a network works; some terms have
+been intentionally deﬁned imprecisely, and many details have been left out.  We’ll ﬁll in a 
+lot of those details, and make a lot of deﬁnitions more precise, as the course goes on. 
+A computer network facilitates communication between two or more computers.  You can 
+imagine having, say, ten computers, all connected to one another with Ethernet cables.  That’s 
+one example of a computer network. We would say that each of those machines had a direct 
+connection to one another, or a point-to-point link. These point-to-point links don’t have to be
+Ethernet cables; they could be 802.11 wireless links, satellite links, cellular links, etc.  There are 
+many different physical technologies that one can build a network out of. 
+It isn’t feasible to have every computer in the world directly connected to every other computer. 
+Instead, most networks involve switches. Switches are devices that sit in the middle of the 
+network, and help move data from one machine to another. 
+Typically we’ll refer to machines such as your computer as “endpoints”, to differentiate them 
+from switches. Usually, endpoints initiate the sending of data, and data is sent to them; 
+switches help move data through the network. As you can see, data from multiple different 
+endpoints might pass through a single switch. 
+There are multiple ways to handle this — multiple ways to send more than one stream of data
+through a switch (to multiplex the network). The most common way is to use packet
+switching. In a packet-switched network, each piece of data — a packet — contains some 
+meta-information attached to it, called a header. This header contains things such as the
+source address: the address of the machine where the packet is headed. As the packet passes
+through different switches, they can look at the packet header and ﬁgure out where the packet 
+needs to go. 
+A contrasting idea is circuit switching, where the relevant state is kept on switches
+instead of attached to teach packet. 
+To actually get data from one place to another, a network ﬁrst needs to make sure every 
+endpoint has a unique address. Depending on the size of the network, the addressing scheme 
+may have to be clever in certain ways; for small networks, it’s ﬁne to just image that a 
+centralized service gives every endpoint a unique address. 
+In addition to addresses, a network needs a routing protocol. That is a protocol that helps it
+ﬁnd routes through the network. Once a switch has run a routing protocol, when it gets a packet
+destined for Machine A, it knows which switch to send the packet to next. 
+With addressing and routing, we now have a network that works, at least to an extent: endpoints
+can send data to one another.  Importantly, addressing and routing protocols don’t need to worry 
+about what physical technology is running “underneath”: a routing protocol can work over an
+Ethernet network, a wireless network, etc. This is thanks to layering: the physical layer need 
+not be concerned with what the network layer is doing, and vice versa. 
+Each switch is only capable of handling so many packets at once. Switches contain queues,
+which store packets that they’ve received but cannot send yet (because their outgoing link is
+busy sending other packets). If a packet arrives when the queue is full, that packet will be
+dropped; it disappears from the network. Full queues are one reason that a network might
+experience loss. Other reasons are if a switch crashes or if a link fails (e.g., an Ethernet cable
+gets cut). 
+For some applications, this type of loss is okay; others might desire reliable transport, where 
+more effort is made to deliver data reliably.  Reliable transport protocols provide reliable —
+but not perfect — transport. These protocols, and many others, are part of the transport layer,
+which sits above the network layer.  That implies that transport layer protocols don’t care what
+routing protocol the network is using, e.g. 
+This discussion also reveals yet another layer: the application layer. Ultimately, applications 
+— like Skype, Spotify, or other applications that you might run — generate the network trafﬁc.  
+As revealed, different applications desire different things. 
+Besides reliability, there are other ways to think about how the network performs: 
+- How much data can it transport over some unit of time? There are many ways to think about
+this: what is the physical speed that the underlying links are capable of? How much data is 
+the network actually sending (say, per second), which is based at least partly on how much
+trafﬁc the endpoints are generating? Etc. There are lots of terms you’ll see used to describe
+these concepts: the speed of a network, its bandwidth, its throughput, etc. 
+- How long does it take a packet to get from one end of the network to the other? This quantity
+is referred to as latency. The latency of a network is affected by its physical properties, as
+well as how much other data is in the network. 
+There are a number of other things we can ask of our networks: 
+- Does it provide multicast: the ability to send a piece of data to multiple endpoints at once,
+instead of just one? The implication there is that the underlying network replicates the data
+where appropriate; the sender sends a single copy, while somehow specifying the endpoints
+that should receive it. If a network provides the ability to multicast to all endpoints at once
+(sometimes, all in-range endpoints), we say that network provides broadcast. 
+- Does it allow for prioritization, where different types of data are treated differently?  For 
+instance, perhaps a switch prioritizes HTTP packets, sending those before all others. 
+- Does the network support any other policies? Usually, those policies are set by a human, 
+not automated by the network. Prioritizing certain types of data is one example of a policy. 
+In this discussion, we’ve presented a four-layer model: physical, network, transport, and
+application. One of the most widely-used models actually uses seven layers: a “link layer” sits
+between the physical and network layers, and the “session” and “presentation” layers sit
+between the transport and application layers. There’s no need to worry about the details of 
+those layers at the moment. 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## S18tut11
+Preparation for Tutorial 11
+6.033, SPRING 2018 
+The focus of Tutorial 11 is peer review. Peer review is a key part of both collaboration and 
+how we vet knowledge within any ﬁeld. This tutorial will allow you practice the skill of 
+both helping others generate a better design and argument, as well as helping you to 
+consider peer feedback and how to weigh it. 
+During that tutorial, your team will talk with another DP team about their current design, and 
+offer constructive feedback. That team will do the same for you. Our goal is for this peer review 
+exercise to be another avenue for you to get feedback on your design in preparation for the ﬁnal 
+report. 
+To prepare for this tutorial, you’ll need to read the other team’s preliminary report (or current 
+ﬁnal-report draft) beforehand. Since you normally don’t have to do a reading in advance of
+tutorial, we’ve canceled recitation 20 to compensate. 
+Your TA will contact you soon to let you know which team you’ll be exchanging drafts with. 
+You’ll email that team either a copy of your preliminary report, or a more recent draft of your 
+design if you’d prefer (and if such a draft exists). 
+As you read the other team’s draft, consider the following questions. These questions should 
+guide your initial feedback for the peer review, though you should also address other issues 
+(concerns and praise) that arose during your review. 
+1. Based on the introduction and system overview, what are the design priorities of the system
+and what technical challenges do they address?  
+2. What is/are the topology choice(s) made by the team? How is that choice justiﬁed?  
+3. What questions do you have after reading the preliminary report? 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
+
+######## s18_bgp
+Massachusetts Institute of Technology 
+Department of Electrical Engineering and Computer Science 
+6.033, Spring 2009 
+Wide-Area Internet Routing 
+January 2009 
+Abstract 
+Our goal is to explain how routing between diﬀerent administrative domains works in the In­
+ternet. We discuss how Internet Service Providers (ISPs) exchange routing information, packets, 
+and (above all) money between each other, and how the way in which they buy service from and 
+sell service to each other and their customers inﬂuences routing. We discuss the salient features 
+of the Border Gateway Protocol, Version 4 (BGP4, which we will refer to simply as BGP), the 
+current interdomain routing protocol in the Internet. Finally, we discuss a few interesting fail­
+ures and shortcomings of the routing system. These notes focus only on the essential elements 
+of interdomain routing, often sacriﬁcing detail for clarity and sweeping generality. 
+1 
+Autonomous Systems 
+Network attachment points for Internet hosts are identiﬁed using IP addresses, which are 32-bit (in 
+IPv4) numbers. The fundamental reason for the scalability of the Internet’s network layer is its use of 
+topological addressing. Unlike an Ethernet address that is location-independent and always identiﬁes 
+a host network interface independent of where it is connected in the network, an IP address of a 
+connected network interface depends on its location in the network topology. Topological addressing 
+allows routes to Internet destinations to be aggregated in the forwarding tables of the routers (as a 
+simple example of aggregation, any IP address of the form 18.* in the Internet is in MIT’s network, 
+so external routers need only maintain a routing entry for 18.* to correctly forward packets to 
+MIT’s network), and allows routes to be summarized and exchanged by the routers participating in 
+the Internet’s routing protocols. In the absence of aggressive aggregation, there would be no hope 
+for scaling the routing system to hundreds of millions of hosts connected over tens of millions of 
+networks located in tens of thousands of ISPs and organizations. 
+Routers use address preﬁxes to identify a contiguous range of IP addresses in their routing messages. 
+For example, an address preﬁx of the form 18.31.* identiﬁes the IP address range 18.31.0.0 to 
+18.31.255.255, a range whose size is 216. Each routing message involves a router telling a neighboring 
+router information of the form “To get to address preﬁx P, you can use the link on which you 
+heard me tell you this,”1 together with information about the route (the information depends on 
+the routing protocol and could include the number of hops, cost of the route, other ISPs on the 
+path, etc.). 
+An abstract, highly idealized view of the Internet is shown in Figure 1, where end-hosts hook up 
+to routers, which hook up with other routers to form a nice connected graph of essentially “peer” 
+routers that cooperate nicely using routing protocols that exchange “shortest-path” or similar 
+information and provide global connectivity. The same view posits that the graph induced by the 
+routers and their links has a large amount of redundancy and the Internet’s routing algorithms are 
+1It turns out that this simple description is not always true, notably in the iBGP scheme discussed later, but it’s 
+true most of the time. 
+c© 2001-2009 Hari Balakrishnan 
+designed to rapidly detect faults and problems in the routing substrate and route around them. 
+In addition to routing around failures, clever routing protocols performing load-sensitive routing 
+dynamically shed load away from congested paths on to less-loaded paths. 
+Unfortunately, while simple, this abstraction is actually quite misleading as far as the wide-area 
+Internet is concerned. The real story of the Internet routing infrastructure is that the Internet 
+service is provided by a large number of commercial enterprises, generally in competition with 
+each other. Cooperation, required for global connectivity, is generally at odds with the need to be 
+a proﬁtable commercial enterprise, which often occurs at the expense of one’s competitors—the 
+same people with whom one needs to cooperate. How this “competitive cooperation” is achieved 
+in practice (although there’s lots of room for improvement), and how we might improve things, 
+provides an interesting study of how good technical research can be shaped and challenged by 
+commercial realities. 
+Figure 2 depicts a more realistic view of what the Internet infrastructure looks like. Here, Internet 
+Service Providers (ISPs) cooperate to provide global connectivity to their respective customer 
+networks. An important point about ISPs is that they aren’t all equal; they come in a variety of 
+sizes and internal structure. Some are bigger and more “connected” than others, and others have 
+global reachability in their routing tables. A simpliﬁed, but useful, model is that they come in three 
+varieties, “small,” “large,” and “really huge”, and these colloquial descriptions have names given to 
+them. Tier-3 ISPs have a small number of usually localized (in geography) end-customers, Tier-2 
+ISPs generally have regional scope (e.g., state-wide, region-wide, or non-US country-wide), while 
+Tier-1 ISPs, of which there are a handful (nine in early 2008), have global scope in the sense that 
+their routing tables actually have explicit routes to all currently reachable Internet preﬁxes (i.e., 
+they have no default routes). Figure shows this organization. 
+The previous paragraph used the term “route”, which we deﬁne as a mapping from an IP preﬁx 
+(a range of addresses) to a link, with the property that packets for any destination within that 
+preﬁx may be sent along the corresponding link. A router adds such entries to its routing table 
+after selecting the best way to reach each preﬁx from among route advertisements sent by its 
+neighboring routers. 
+Routers exchange route advertisements with each other using a routing protocol. The current wide­
+area routing protocol in the Internet, which operates between routers at the boundary between 
+ISPs, is BGP (Border Gateway Protocol, Version 4) [11, 12]. More precisely, the wide-area routing 
+architecture is divided into autonomous systems (ASes) that exchange reachability information. An 
+AS is owned and administered by a single commercial entity, and implements some set of policies 
+in deciding how to route its packets to the rest of the Internet, and how to export its routes (its 
+own, those of its customers, and other routes it may have learned from other ASes) to other ASes. 
+Each AS is identiﬁed by a unique 16-bit number. 
+A diﬀerent routing protocol operates within each AS. These routing protocols are called Interior 
+Gateway Protocols (IGPs), and include protocols like the Routing Information Protocol (RIP) [6], 
+Open Shortest Paths First (OSPF) [8], Intermediate System-Intermediate System (IS-IS) [9], and 
+E-IGRP. In contrast, BGP is an interdomain routing protocol. Operationally, a key diﬀerence 
+between BGP and IGPs is that the former is concerned with exchanging reachability information 
+between ASes in a scalable manner while allowing each AS to implement autonomous routing 
+policies, whereas the latter are typically concerned with optimizing a path metric. In general, IGPs 
+don’t scale as well as BGP does with respect to the number of participants involved. 
+The rest of this paper is in two parts: ﬁrst, we will look at inter-AS relationships (transit and 
+peering); then, we will study some salient features of BGP. We won’t talk about IGPs like RIP and 
+©c 2001-2009 Hari Balakrishnan 
+E 
+B
+A 
+D 
+structure 
+C 
+“Internet” 
+End-hosts 
+Routers connected 
+in a fault-tolerant 
+Courtesy of Hari Balakrishnan. Used with permission. 
+Figure 1: A rather misleading view of the Internet routing system. 
+OSPF; to learn more about them, read a standard networking textbook (e.g., Peterson & Davie or 
+Kurose & Ross). 
+2 
+Inter-AS Relationships: Transit and Peering 
+The Internet is composed of many diﬀerent types of ASes, from universities to corporations to 
+regional ISPs to nation-wide ISPs. Smaller ASes (e.g., , universities, corporations, etc.) typically 
+purchase Internet connectivity from ISPs. Smaller regional ISPs, in turn, purchase connectivity 
+from larger ISPs with large “backbone” networks. 
+Consider the picture shown in Figure 3. It shows an ISP, X, directly connected to a provider (from 
+whom it buys Internet service) and a few customers (to whom it sells Internet service). In addition, 
+the ﬁgure shows two other ISPs to whom it is directly connected, with whom X exchanges routing 
+information via BGP. 
+The diﬀerent types of ASes lead to diﬀerent types of business relationships between them, which 
+in turn translate to diﬀerent policies for exchanging and selecting routes. There are two prevalent 
+forms of AS-AS interconnection. The ﬁrst form is provider-customer transit (aka “transit”), wherein 
+one ISP (the “provider” P in Figure 3) provides access to all (or most) destinations in its routing 
+tables. Transit almost always is meaningful in an inter-AS relationship where ﬁnancial settlement is 
+involved; the provider charges its customers for Internet access, in return for forwarding packets on 
+behalf of customers to destinations (and in the opposite direction in many cases). Another example 
+of a transit relationship in Figure 3 is between X and its customers (the Cis). 
+The second prevalent form of inter-AS interconnection is called peering. Here, two ASes (typically 
+ISPs) provide mutual access to a subset of each other’s routing tables. The subset of interest here 
+is their own transit customers (and the ISPs own internal addresses). Like transit, peering is a 
+business deal, but it may not involve ﬁnancial settlement. While paid peering is common in some 
+parts of the world, in many cases they are reciprocal agreements. As long as the traﬃc ratio between 
+the concerned ASs is not highly asymmetric (e.g., 4:1 is a commonly believed and quoted ratio), 
+c© 2001-2009 Hari Balakrishnan 
+Tier-1 ISP 
+(“Default-free”; 
+Has global reachability info) 
+Tier-3 ISP 
+(“Local”) 
+Tier-2 ISP 
+(“Regional or 
+country-wide) 
+Tier-2 ISP 
+End-hosts (ISP customers) 
+(Another) Tier-1 ISP 
+Customer 
+Provider 
+Provider
+Customer 
+Tier-2 ISP 
+Figure 2: A more accurate picture of the wide-area Internet routing system, with various types of 
+ISPs deﬁned by their respective reach. Tier-1 ISPs have “default-free” routing tables (i.e., they 
+don’t have any default routes), and have global reachability information. There are a handful of 
+these today (nine in early 2008). 
+there’s usually no ﬁnancial settlement. Peering deals are almost always under non-disclosure and 
+are conﬁdential. 
+2.1 
+Peering v. Transit 
+A key point to note about peering relationships is that they are often between business competitors. 
+There are two main reasons for peering relationships: 
+1. Tier-1 peering: An Internet that had only provider-customer transit relationships would 
+require a single (large) Tier-1 at the root, because cycles in the directed graph of ASes don’t 
+make sense (a cycle would require that the money paid by each AS to its provider would ﬂow 
+from an AS back to itself). That single Tier-1 would in eﬀect be a monopoly because it would 
+control all Internet traﬃc (before the commercialization of the Internet, the NSFNET was in 
+fact such a backbone). Commercial competition has led to the creation of a handful of large 
+Tier-1 ISPs (nine today, up from ﬁve a few years ago). In eﬀect, these ISPs act as a sort of 
+cartel because an ISP has to be of a certain size and control a reasonable chunk of traﬃc to 
+be able to enter into a peering relationship with any other Tier-1 provider. Peering between 
+Tier-1 ISPs ensures that they have explicit default-free routes to all Internet destinations 
+(preﬁxes). 
+2. Saving money: Peering isn’t restricted to large Tier-1’s, though. If a non-trivial fraction of 
+the packets emanating from a an AS (regardless of its size) or its customers is destined for 
+another AS or its customers, then each AS has an incentive to avoid paying transit costs to 
+its respective providers. Of course, the best thing for each AS to do would be to wean away 
+© 2001-2009 Hari Balakrishnan 
+c
+C1 
+X 
+ISP 
+Y
+Z 
+C2 
+C3 
+Peering 
+Peering 
+Transit ($$$) 
+Transit ($$) 
+Transit ($) 
+Transit ($$) 
+Z’s customers 
+Y’s customers 
+P 
+C’ P 
+Transit ($$) 
+Peering 
+Transit ($$$) 
+ISP 
+Figure 3: Common inter-AS relationships: transit and peering. 
+the other’s customers, but that may be hard to achieve. The next best thing, which would be 
+in their mutual interest, would be to avoid paying transit costs to their respective providers, 
+but instead set up a transit-free link between each other to forward packets for their direct 
+customers. In addition, this approach has the advantage that this more direct path would 
+lead to better end-to-end performance (in terms of latency, packet loss rate, and throughput) 
+for their customers. 
+Balancing these potential beneﬁts are some forces against peering. Transit relationships generate 
+revenue; peering relationships usually don’t. Peering relationships typically need to be renegotiated 
+often, and asymmetric traﬃc ratios require care to handle in a way that’s mutually satisfactory. 
+Above all, these relationships are often between competitors vying for the same customer base. 
+In the discussion so far, we have implicitly used an important property of current interdomain 
+routing: A route advertisement from B to A for a destination preﬁx is an agreement by B that it 
+will forward packets sent via A destined for any destination in the preﬁx. This (implicit) agreement 
+implies that one way to think about Internet economics is to view ISPs as charging customers for 
+entries in their routing tables. Of course, the data rate of the interconnection is also crucial, and is 
+the major determinant of an ISP’s pricing policy. 
+A word on pricing is in order. ISPs charge for Internet access in one of two ways. The ﬁrst is a 
+ﬁxed price for a certain speed of access (ﬁxed pricing is a common way to charge for home or small 
+business access in the US). The second measures traﬃc and charges according to the amount of 
+bandwidth used. A common approach is to measure usage in 5-minute windows over the duration 
+of the pricing period (typically one month). These 5-minute averages are samples that form a 
+distrubution. The ISP then calculates the 95th (or 90th) percentile of this distribution and charges 
+an amount that depends on this value, using the terms set in the contract. ISPs also oﬀer discounts 
+for outages experienced; some ISPs now have delay guarantees (through their network) set up in 
+the contract for certain kinds of traﬃc. It’s unclear to what extent customer networks can and do 
+go about verifying that providers comply with the all terms set in their contract. 
+©c 2001-2009 Hari Balakrishnan 
+0 
+0 
+The take-away lesson here is simple: providers make more money from a customer if the amount 
+of traﬃc sent on behalf of the customer increases. This simple observation is the basis for a large 
+number of complex routing policies that one sees in practice. In the rest of this section, we describe 
+some common examples of routing policy. 
+2.2 
+Exporting Routes to Make or Save Money 
+Each AS (ISP) needs to make decisions on which routes to export to its neighboring ISPs using 
+BGP. The reason why export policies are important is that no ISP wants to act as transit for 
+packets that it isn’t somehow making money on. Because packets ﬂow in the opposite direction to 
+the (best) route advertisement for any destination, an AS should advertise routes to neighbors with 
+care. 
+Transit customer routes. To an ISP, its customer routes are likely the most important, because 
+the view it provides to its customers is the sense that all potential senders in the Internet can 
+reach them. It is in the ISP’s best interest to advertise routes to its transit customers to as many 
+other connected ASes as possible. The more traﬃc that an ISP carries on behalf of a customer, the 
+“fatter” the pipe that the customer would need, implying higher revenue for the ISP. Hence, if a 
+destination were advertised from multiple neighbors, an ISP should prefer the advertisement made 
+from a customer over all other choices (in particular, over peers and transit providers). 
+Transit provider routes. Does an ISP want to provide transit to the routes exported by its 
+provider to it? Most likely not, because the ISP isn’t making any money on providing such transit 
+facilities. An example of this situation is shown in Figure 3, where C
+is a customer of P, and P
+P 
+has exported a route to C
+to X. It isn’t in X’s interest to advertise this route to everyone, e.g., 
+P 
+to other ISPs with whom X has a peering relationship. An important exception to this, of course, 
+is X’s transit customers who are paying X for service—the service X provides its customers Ci’s is 
+that they can reach any location on the Internet via X, so it makes sense for X to export as many 
+routes to X as possible. 
+Peer routes. It usually makes sense for an ISP to export only selected routes from its routing tables 
+to other peering ISPs. It obviously makes sense to export routes to all of ones transit customers. 
+It also makes sense to export routes to addresses within an ISP. However, it does not make sense 
+to export an ISP’s transit provider routes to other peering ISPs, because that may cause a peering 
+ISP to use the advertising ISP to reach a destination advertised by a transit provider. Doing so 
+would expend ISP resources but not lead to revenue. 
+The same situation applies to routes learned from other peering relationships. Consider ISP Z in 
+Figure 3, with its own transit customers. It doesn’t make sense for X to advertise routes to Z’s 
+customers to another peering ISP (Y ), because X doesn’t make any money on Y using X to get 
+packets to Z’s customers! 
+These arguments show that most ISPs end up providing selective transit: typically, full transit capa­
+bilities for their own transit customers in both directions, some transit (between mutual customers) 
+in a peering relationship, and transit only for one’s transit customers (and ISP-internal addresses) 
+to one’s providers. 
+The discussion so far may make it sound like BGP is the only way in which to exchange reachability 
+information between an ISP and its customers or between two ASes. That is not true in practice, 
+though; a large fraction of end-customers (typically customers who don’t provide large amounts of 
+further transit and/or aren’t ISPs) don’t run BGP sessions with their providers. The reason is that 
+© 2001-2009 Hari Balakrishnan 
+c
+BGP is complicated to conﬁgure, administer, and manage, and isn’t particularly useful if the set 
+of addresses in the customer’s network is relatively invariant. These customers interact with their 
+providers via static routes. These routes are usually manually conﬁgured. Of course, information 
+about customer address blocks will in general be exchanged by a provider using BGP to other ASes 
+(ISPs) to achieve global reachability to the customer premises. 
+For the several thousands of networks that run BGP, deciding which routes to export is an important 
+policy decision. Such decisions are expressed using route ﬁlters, which are rules that decide which 
+routes an AS’s routers should ﬁlter to routers of neighboring ASes. 
+2.3 
+Importing Routes to Make or Save Money 
+In addition to deciding how to ﬁlter routes while exporting them, when a router hears many possible 
+routes to a destination network, it needs to decide which route to import into its forwarding tables. 
+The problem boils down to ranking routes to each destination preﬁx. 
+Deciding which routes to import is a fairly involved process in BGP and requires a consideration 
+of several attributes of the advertised routes. For the time being, we consider only one of the many 
+things that an AS needs to consider, but it’s the most important concern, viz., who advertised the 
+route? 
+Typically, when a router (e.g., X in Figure 3) hears advertisements about its transit customers 
+from other ASes (e.g., because the customer is multi-homed), it needs to ensure that packets to 
+the customer do not traverse additional ASes unnecessarily. The main reason is that an AS doesn’t 
+want to spend money paying its providers for traﬃc destined to its direct customer, and wants 
+to increase its value as perceived by the customer. This requirement usually means that customer 
+routes are prioritized over routes to the same network advertised by providers or peers. Second, 
+peer routes are likely more preferable to provider routes, because the purpose of peering was to 
+exchange reachability information about mutual transit customers. These two observations imply 
+that typically routes are imported in the following priority order: 
+customer > peer > provider 
+This rule (and many others like it) can be implemented in BGP using a special attribute that’s 
+locally maintained by routers in an AS, called the LOCAL PREF attribute. The ﬁrst rule in route 
+selection with BGP is to rank routes according to the LOCAL PREF attribute and pick the one 
+with the highest value. It is only when this attribute is not set for a route that other attributes of 
+a route even considered in the ranking procedure. 
+That said, in practice most routes are not selected using the LOCAL PREF attribute; other attributes 
+like the length of the AS path tend to be quite common. We discuss these other route attributes 
+and the details of the BGP route selection process, also called the decision process, when we talk 
+about the main idea in BGP. 
+2.4 
+Routing Policy = Ranking + Filtering 
+Network operators express a wide range of routing policies, but to ﬁrst approximation, most of 
+them can be boiled down to ranking decisions and export ﬁlters. 
+© 2001-2009 Hari Balakrishnan 
+c
+3 
+BGP 
+We now turn to how reachability information is exchanged using BGP, and see how routing policies 
+like the ones explained in the previous section can be expressed and realized. We start with a 
+discussion of the main design goals in BGP and summarize the protocol. Most of the complexity 
+in wide-area routing is not in the protocol, but in how BGP routers are conﬁgured to implement 
+policy, and in how routes learned from other ASes are disseminated within an AS. The rest of the 
+section discusses these issues. 
+3.1 
+Design Goals 
+In the old NSFNET, the backbone routers exchanged routing information over a tree topology, 
+using a routing protocol called EGP (Exterior Gateway Protocol). Because the backbone routing 
+information was exchanged over a tree, the routing protocol was relatively simple. The evolution 
+of the Internet from a singly administered backbone to its current commercial structure made the 
+NSFNET EGP obsolete and required a more sophisticated protocol. 
+The design of BGP was motivated by three important needs: 
+1. Scalability. The division of the Internet into ASes under independent administration was 
+done while the backbone of the then Internet was under the administration of the NSFNet. 
+When the NSFNet was “turned oﬀ” in the early 1990s and the Internet routing infrastructure 
+opened up to competition in the US, a number of ISPs providing diﬀerent sizes sprang up. 
+The growth in the number of networks (and hosts) has continued to date. To support this 
+growth, routers must be able to handle an increasing number of preﬁxes, BGP must ensure 
+that the amount of advertisement traﬃc scales well with “churn” in the network (parts of 
+the network going down and coming up), and BGP must converge to correct loop-free paths 
+within a reasonable amount of time after any change. Achieving these goals is not easy. 
+2. Policy. The ability for each AS to implement and enforce various forms of routing policy was 
+an important design goal. One of the consequences of this was the development of the BGP 
+attribute structure for route announcements, allowing route ﬁltering, and allowing each AS 
+to rank its available routes arbitrarily. 
+3. Cooperation under competitive circumstances. BGP was designed in large part to 
+handle the transition from the NSFNet to a situation where the “backbone” Internet infras­
+tructure would no longer be run by a single administrative entity. This structure implies that 
+the routing protocol should allow ASes to make purely local decisions on how to route packets, 
+from among any set of choices. Moreover, BGP was designed to allow each AS to keep its 
+ranking and ﬁltering policies conﬁdential from other ASes. 
+But what about security? Ensuring the authenticity and integrity of messages was understood to 
+be a good goal, but there was a pressing need to get a reasonable routing system in place before the 
+security story was fully worked out. Eﬀorts to secure BGP, notably S-BGP [7], have been worked 
+out and involve external registries and infrastructure to maintain mappings between preﬁxes and 
+the ASes that own them, as well as the public keys for ASes. These approaches have not been 
+deployed in the Internet for a variety of reasons, including the fact that existing routing registries 
+tend to have a number of errors and omissions (so people can’t trust them a great deal). 
+© 2001-2009 Hari Balakrishnan 
+c
+Misconﬁgurations and malice cause connectivity outages from time to time because routing to 
+various destinations gets fouled up. The next section gives some examples of past routing problems 
+that have made the news; those examples illustrate the adage that complex systems fail for complex 
+reasons. 
+3.2 
+Protocol Details 
+As protocols go, BGP is not an overly complicated protocol (as we’ll see later, what makes its 
+operation complicated is the variety and complexity of BGP router conﬁgurations). The basic 
+operation of BGP—the protocol state machine, the format of routing messages, and the propagation 
+of routing updates—are all deﬁned in the protocol standard (RFC 4271, which obsoletes RFC 
+1771) [13]. BGP runs over TCP on a well-known port (179). To start participating in a BGP 
+session with another router, a router sends an OPEN message after establishing a TCP connection 
+to it on the BGP port. After the OPEN is completed, both routers exchange their tables of all 
+active routes (of course, applying all applicable route ﬁltering rules). Each router then integrates 
+the information obtained from its neighbor into its routing table. The entire process may take many 
+seconds to a few minutes to complete, especially on sessions that have a large number of active 
+routes. 
+After this initialization, there are two main types of messages on the BGP session. First, BGP 
+routers send route UPDATE messages sent on the session. These updates only send any routing 
+entries that have changed since the last update (or transmission of all active routes). There are 
+two kinds of updates: announcements, which are changes to existing routes or new routes, and 
+withdrawals, which are messages that inform the receiver that the named routes no longer exist. A 
+withdrawal usually happens when some previously announced route can no longer be used (e.g., 
+because of a failure or a change in policy). Because BGP uses TCP, which provides reliable and 
+in-order delivery, routes do not need to be periodically announced, unless they change. 
+But, in the absence of periodic routing updates, how does a router know whether the neighbor at 
+the other end of a session is still functioning properly? One possible solution might be for BGP to 
+run over a transport protocol that implements its own “is the peer alive” message protocol. Such 
+messages are also called “keepalive” messages. TCP, however, does not implement a transport-layer 
+“keepalive” (with good reason), so BGP uses its own. Each BGP session has a conﬁgurable keepalive 
+timer, and the router guarantees that it will attempt to send at least one BGP message during that 
+time. If there are no UPDATE messages, then the router sends the second type of message on the 
+session: KEEPALIVE messages. The absence of a certain number BGP KEEPALIVE messages on a 
+session causes the router to terminate that session. The number of missing messages depends on 
+a conﬁgurable times called the hold timer; the speciﬁcation recommends that the hold timer be at 
+least as long as the keepalive timer duration negotiated on the session. 
+More details about the BGP state machine may be found in [2, 13]. 
+Unlike many IGP’s, BGP does not simply optimize any metrics like shortest-paths or delays. Be­
+cause its goals are to provide reachability information and enable routing policies, its announcements 
+do not simply announce some metric like hop-count. Rather, they have the following format: 
+IP prefix : Attributes 
+where for each announced IP preﬁx (in the “A/m” format), one or more attributes are also an­
+nounced. There are a number of standardized attributes in BGP, and we’ll look at some of them 
+in more detail below. 
+©c 2001-2009 Hari Balakrishnan 
+R2 
+R1 
+Info 
+about D 
+D 
+iBGP 
+eBGP 
+Figure 4: eBGP and iBGP. 
+We already talked about one BGP attribute, LOCAL PREF. This attribute isn’t disseminated with 
+route announcements, but is an important attribute used locally while selecting a route for a 
+destination. When a route is advertised from a neighboring AS, the receiving BGP router consults 
+its conﬁguration and may set a LOCAL PREF for this route. 
+3.3 
+eBGP and iBGP 
+There are two types of BGP sessions: eBGP sessions are between BGP-speaking routers in diﬀerent 
+ASes, while iBGP sessions are between BGP routers in the same AS. They serve diﬀerent purposes, 
+but use the same protocol. 
+eBGP is the “standard” mode in which BGP is used; after all, BGP was designed to exchange 
+network routing information between diﬀerent ASes in the Internet. eBGP sessions are shown in 
+Figure 4, where the BGP routers implement route ﬁltering rules and exchange a subset of their 
+routes with routers in other ASes. These sessions generally operate over a one-hop IP path (i.e., 
+over directly connected IP links). 
+In general, each AS will have more than one router that participates in eBGP sessions with neigh­
+boring ASes. During this process, each router will obtain information about some subset of all the 
+preﬁxes that the entire AS knows about. Each such eBGP router must disseminate routes to the 
+external preﬁx to all the other routers in the AS. This dissemination must be done with care to 
+meet two important goals: 
+1. Loop-free forwarding. After the dissemination of eBGP learned routes, the resulting routes 
+(and the subsequent forwarding paths of packets sent along those routes) picked by all routers 
+should be free of deﬂections and forwarding loops [3, 5]. 
+2. Complete visibility. One of the goals of BGP is to allow each AS to be treated as a single 
+monolithic entity. This means that the several eBGP-speaking routes in the AS must exchange 
+external route information so that they have a complete view of all external routes. For 
+instance, consider Figure 4, and preﬁx D. Router R2 needs to know how to forward packets 
+© 2001-2009 Hari Balakrishnan 
+c
+Figure 5: Small ASes establish a “full mesh” of iBGP sessions. Each circle represents a router within 
+an AS. Only eBGP-learned routes are re-advertised over iBGP sessions. 
+destined for D, but R2 hasn’t heard a direct announcement on any of its eBGP sessions 
+2
+for D. By “complete visibility”, we mean the following: for every external destination, each 
+router picks the same route that it would have picked had it seen the best routes from each 
+eBGP router in the AS. 
+The dissemination of externally learned routes to routers inside an AS is done over internal 
+BGP (iBGP) sessions running in each AS. 
+An important question concerns the topology over which iBGP sessions should be run. One pos­
+sibility is to use an arbitrary connected graph and “ﬂood” updates of external routes to all BGP 
+routers in an AS. Of cours, an approach based on ﬂooding would require additional techniques 
+to avoid routing loops. The original BGP speciﬁcation solved this problem by simply setting up 
+a full mesh of iBGP sessions (see Figure 5, where every eBGP router maintains an iBGP session 
+with every other BGP router in the AS. Flooding updates is now straightforward; an eBGP router 
+simply sends UPDATE messages to its iBGP neighbors. An iBGP router does not have to send any 
+UPDATE messages because it does not have any eBGP sessions with a router in another AS. 
+It is important to note that iBGP is not an IGP like RIP or OSPF, and it cannot be used to 
+set up routing state that allows packets to be forwarded correctly between internal nodes in an 
+AS. Rather, iBGP sessions, running over TCP, provide a way by which routers inside an AS can 
+use BGP to exchange information about external routes. In fact, iBGP sessions and messages are 
+themselves routed between the BGP routers in the AS via whatever IGP is being used in the AS! 
+One might wonder why iBGP is needed, and why one can’t simply use whatever IGP is being 
+used in the AS to also send BGP updates. There are several reasons why introducing eBGP routes 
+into an IGP is inconvenient, though it’s possible to use that method. The ﬁrst reason is that most 
+IGPs don’t scale as well as BGP does with respect to the number of routes being sent, and often 
+rely on periodic routing announcements rather than incremental updates (i.e., their state machines 
+are diﬀerent). Second, IGPs usually don’t implement the rich set of attributes present in BGP. 
+To preserve all the information about routes gleaned from eBGP sessions, it is best to run BGP 
+sessions inside an AS as well. 
+The requirement that the iBGP routers be connected via a complete mesh limits scalability: a 
+network with e eBGP routers and i other interior routers requires e(e − 1)/2 + ei iBGP sessions 
+2It turns out that each router inside doesn’t (need to) know about all the external routes to a destination. Rather, 
+the goal is for each router to be able to discover the best routes of the border routers in the AS for a destination. 
+c© 2001-2009 Hari Balakrishnan 
+Route Attribute 
+Description 
+Next Hop 
+IP Address of the next-hop router along the path to 
+the destination. 
+On eBGP sessions, the next hop is set to the IP ad­
+dress of the border router. On iBGP sessions, the 
+next hop is not modiﬁed. 
+AS path 
+Sequence of AS identiﬁers that the route 
+advertisement has traversed. 
+Local Preference 
+This attribute is the ﬁrst criteria used to select 
+routes. It is not attached on routes learned via eBGP 
+sessions, but typically assigned by the import policy 
+of these sessions; preserved on iBGP sessions. 
+Multiple-Exit Discriminator (MED) 
+Used for comparing two or more routes from the 
+same neighboring AS. That neighboring AS can set 
+the MED values to indicate which router it prefers 
+to receive traﬃc for that destination. 
+By default, not comparable among routes from diﬀer­
+ent ASes. 
+Table 1: Important BGP route attributes. 
+in a full-mesh conﬁguration. While this quadratic scaling is not a problem for a small AS with 
+only a handful of routers, large backbone networks typically have more several hundred routers, 
+requiring tens of thousands of iBGP sessions. This quadratic scaling does not work well in those 
+cases. Appendix A discusses how to improve the scalability of iBGP sessions. 
+3.4 
+Key BGP Attributes 
+We’re now in a position to understand what the anatomy of a BGP route looks like and how 
+route announcements and withdrawals allow a router to compute a forwarding table from all the 
+routing information. This forwarding table typically has one chosen path in the form of the egress 
+interface (port) on the router, corresponding to the next neighboring IP address, to send a packet 
+destined for a preﬁx. Recall that each router implements the longest preﬁx match on each packet’s 
+destination IP address. 
+3.4.1 
+Exchanging Reachability: NEXT HOP Attribute 
+A BGP route announcement has a set of attributes associated with each announced preﬁx. One of 
+them is the NEXT HOP attribute, which gives the IP address of the router to send the packet to. As 
+the announcement propagates across an AS boundary, the NEXT HOP ﬁeld is changed; typically, 
+it gets changed to the IP address of the border router of the AS the announcement came from. 
+The above behavior is for eBGP speakers. For iBGP speakers, the ﬁrst router that introduces the 
+route into iBGP sets the NEXT HOP attribute to its so-called loopback address (the address that 
+all other routers within the AS can use to reach the ﬁrst router). All the other iBGP routers within 
+© 2001-2009 Hari Balakrishnan 
+c
+the AS preserve this setting, and use the ASes IGP to route any packets destined for the route (in 
+the reverse direction of the announcement) toward the NEXT HOP IP address. In general, packets 
+destined for a preﬁx ﬂow in the opposite direction to the route announcements for the preﬁx. 
+3.4.2 
+Length of AS Paths: ASPATH Attribute 
+Another attribute that changes as a route annoucement traverses diﬀerent ASes is the ASPATH 
+attribute, which is a vector that lists all the ASes (in reverse order) that this route announcement 
+has been through. Upon crossing an AS boundary, the ﬁrst router prepends the unique identiﬁer of 
+its own AS and propagates the announcement on (subject to its route ﬁltering rules). This use of 
+a “path vector”—a list of ASes per route—is the reason BGP is classiﬁed as a path vector protocol. 
+A path vector serves two purposes. The ﬁrst is loop avoidance. Upon crossing an AS boundary, the 
+router checks to see if its own AS identiﬁer is already in the vector. If it is, then it discards the 
+route announcement, since importing this route would simply cause a routing loop when packets 
+are forwarded. 
+The second purpose of the path vector is to help pick a suitable path from among multiple choices. 
+If no LOCAL PREF is present for a route, then the ASPATH length is used to decide on the route. 
+Shorter ASPATH lengths are preferred to longer ones. However, it is important to remember that 
+BGP isn’t a strict shortest-ASPATH protocol (classical path vector protocols would pick shortest 
+vectors), since it pays attention to routing policies. The LOCAL PREF attribute is always given 
+priority over ASPATH. Many routes in practice, though, end up being picked according to shortest-
+ASPATH. 
+3.5 
+Putting It All Together: BGP Path Selection 
+So far, we have seen the two most important BGP attributes: LOCAL PREF and ASPATH. There 
+are other attributes like the multi-exit discriminator (MED) that are popular in practice (see 
+Appendix B for a summary of MED, which is used to route between two ASes that are connected 
+at multiple locations; unfortunately, MED creates about as many problems as it solves!). We are 
+now in a position to discuss the set of rules that BGP routers in an AS use to select a route from 
+among multiple choices. 
+These rules are shown in Table 2, in priority order. These rules are actually slightly vendor-speciﬁc; 
+for instance, the Router ID tie-break is not the default on Cisco routers, which select the “oldest” 
+route in the hope that this route would be the most “stable.” 
+4 
+BGP in the Wild 
+From time to time, the fragility of the interdomain routing system manifests itself by disrupting 
+connectivity or causing other anomalies. These problems are usually caused by misconﬁgurations, 
+malice, or slow convergence. BGP is also increasingly used to allow customer networks to connect 
+to multiple diﬀerent providers for better load balance and fault-tolerance. Unfortunately, as we will 
+see, BGP doesn’t support this goal properly. 
+c© 2001-2009 Hari Balakrishnan 
+Priority 
+Rule 
+Remarks 
+1 
+LOCAL PREF 
+Highest LOCAL PREF (§2.3). 
+E.g., Prefer transit customer routes over peer and provider routes. 
+2 
+ASPATH 
+Shortest ASPATH length (§3.4.2) 
+Not shortest number of Internet hops or delay. 
+3 
+MED 
+Lowest MED preferred (§B). 
+May be ignored, esp. if no ﬁnancial incentive involved. 
+4 
+eBGP > iBGP 
+Did AS learn route via eBGP (preferred) or iBGP? 
+5 
+IGP path 
+Lowest IGP path cost to next hop (egress router). 
+If all else equal so far, pick shortest internal path. 
+6 
+Router ID 
+Smallest router ID (IP address). 
+A random (but unchanging) choice; some implementations 
+use a diﬀerent tie-break such as the oldest route. 
+Table 2: How a BGP-speaking router selects routes. There used to be another step between steps 
+2 and 3 in this table, but it’s not included in this table because it is now obsolete. 
+4.1 
+Hijacking Routes by Mistake or for Proﬁt 
+One set of problems stems from the lack of origin authentication, i.e., the lack of a reliable and 
+secure way to tell which AS owns any given preﬁx. The result is that it’s possible for any AS 
+(or BGP-speaking node) to originate a route for any preﬁx and possibly cause traﬃc from other 
+networks sent to any destination in the preﬁx to come to the AS. Here are two interesting examples 
+of this behavior: 
+1. YouTube diverted to Pakistan: On February 24 2008, YouTube, the popular video sharing 
+web site, became unreachable to most people on the Internet. To understand what happened, a few 
+facts are useful: 
+1. Internet routers use the route corresponding to the longest preﬁx match (LPM) to send pack­
+ets; i.e., if the destination IP address matches more than one preﬁx entry in the routing table, 
+use the entry with the longest match between the destination address and the preﬁx. 
+2. www.youtube.com resolves to multiple IP addresses, all in the same “/24”; i.e., the ﬁrst 24 
+bits of their IP addresses are all the same. 
+3. The Pakistani government had ordered all its ISPs to block access to YouTube. In general, 
+there are two ways to block traﬃc from an IP address; the ﬁrst is to simply drop all packets 
+to and from that address, while the second is to divert all traﬃc going to the address to a 
+diﬀerent location, where one might present the user with a web page that says something like 
+“We’re sorry, but your friendly government has decided that YouTube isn’t good for your 
+mental well-being.” The latter presumably is a better customer experience because it tells 
+users what’s going on, so they aren’t in the dark, don’t make unnecessary calls to customer 
+support, and don’t send a whole lot of traﬃc by repeatedly making requests to the web site. 
+(Such diversion is quite common; it’s used in many public WiFi spots that require a sign-on, 
+for example.) 
+© 2001-2009 Hari Balakrishnan 
+c
+Pakistan Telecom introduced a /24 routing table entry for the range of addresses to which www. 
+youtube.com resolves. So far, so good. Unfortunately, due to a misconﬁguration (presumably caused 
+by human error by a stressed or careless engineer) rather than malice, routers from Pakistan Telecom 
+leaked this /24 routing advertisement to one of its ISPs (PCCW in Hong Kong). Normally, this leak 
+should not have caused a problem if PCCW knew (as it should have) the valid set of IP preﬁxes 
+that Pakistan Telecom owned. Unfortunately, perhaps because of another error or oversight, PCCW 
+didn’t ignore this route, and in fact presumably prioritized this route over all the other routes it 
+already knew to the relevant addresses (recall that the typical rule is for customer routes to be 
+prioritized over peer and provider routes). At this stage, computers inside PCCW and its customer’s 
+networks would’ve been “blackholed” from YouTube, and all traﬃc destined there would’ve been 
+sent to Pakistan Telecom. 
+The problem was much worse because essentially the entire Internet was unable to get to YouTube. 
+That’s because of the LPM method used to ﬁnd the best route to a destination. Under normal 
+circumtances, there is no /24 advertised on behalf of YouTube by its ISPs; those routes are contained 
+in advertisements that cover a (much) wider range of IP addresses. So, when PCCW’s neighbors 
+saw PCCW advertising a more-speciﬁc route, they followed the rules and imported those routes 
+into their routing tables, readvertising them to their respective neighbors, until the entire Internet 
+(except, presumably, a few places such as YouTube’s internal network itself) had this poisoned 
+routing table entry for the IP addresses in question. 
+This discussion highlights a key theme about large systems: when they fail, the reasons are com­
+plicated. In this case, the following events all occurred: 
+1. The Pakistani government decided to censor a particular site because it was afraid that access 
+would create unrest. 
+2. Pakistan Telecom decided to divert traﬃc using a /24 and leaked it in error. 
+3. PCCW, which ought to have ignored the leaked advertisement, didn’t. 
+4. The original correct advertisements involved less-speciﬁc preﬁxes; in this case, had they been 
+/24s as well, the problem may not have been as widespread. 
+5. Pakistan Telecom inadvertently created a massive traﬃc attack on itself (and on PCCW) 
+because YouTube is a very popular site getting lots of requests. Presumably the amount of 
+traﬃc made diagnosis diﬃcult because packets from tools like traceroute might not have 
+progressed beyond points of congestion, which might have been upstream of Pakistan Telecom. 
+It appears that the ﬁrst indication of what might have really happened came from an in­
+vestigation of the logs of routing announcements that are available to various ISPs and also 
+publicly. They showed that a new AS had started originating a route to a preﬁx that was 
+previously always been originated by others. 
+This observation suggests that a combination of public “warning systems” that maintain such 
+information and ﬂag anomalies might be useful (though there are maany legitimate reasons 
+why routes often change origin ASes too). It also calls for the maintenance of a correct 
+registry containing preﬁx to owner AS mappings; studies have shown that current registries 
+unfortunately have a number of errors and omissions. 
+©c 2001-2009 Hari Balakrishnan 
+Far from being an isolated incident, such problems (black holes and hijacks) arise from time to 
+time.3 There are usually a few serious incidents of this kind every year, though selectively taking 
+down a popular site tends to make the headlines more easily. There are also several smaller-scale 
+incidents and anomalies that show up on a weekly basis. 
+2. Spam from hijacked preﬁxes: An interesting “application” of routing hijacks using principles 
+similar to the one discussed above is in transmitting hard-to-trace email spam. On the Internet, it 
+is easy for a source to spoof a source IP address and pretend to send packets from an IP address 
+that it hasn’t legitimately been assigned. Email, however, runs atop TCP, which uses a feedback 
+channel for acknowledgments, and email is a bi-directional protocol. So, untraceable source spooﬁng 
+is a bit trickier because the spoofer must also be able to receive packets at the spoofed IP address. 
+An ingenious solution to this problem is for the bad guy to convince one or more upstream ISPs 
+(which might themselves be a bit sketchy or just look the other way because they’re getting paid 
+to ignore questionable behavior) to pay attention to BGP routing announcements. The bad guy 
+temporarily hijacks a portion of the IP address space, typically an unassigned one (though it doesn’t 
+have to be), by sending announcements about that preﬁx. When that announcement propagates, 
+routers in the Internet know how to reach the corresponding addresses. The bad guy initiates a 
+large number of email connections, dumps a whole lot of spam, and then after 45 minutes or an hour 
+simply withdraws the advertised route and disappears. Later, when one tries to trace a path to the 
+oﬀending source IP addresses of the spam, there is absolutely no trace! A recent study found that 
+10% of spam received at a “spam trap” (a domain with a number of fake email receiver addresses 
+set up to receive spam to analyze its statistics) came from IP addresses that corresponded to such 
+route hijacks [10]. 
+Of course, if all BGP announcements were logged and carefully maintained, one can trace where 
+messages sent from hijacked routes came from, but oftentimes these logs aren’t maintained correctly 
+at a ﬁne-enough time granularity. In time, such logs will probably be maintained at multiple BGP 
+vantage points in the Internet, and at that time those wishing to send untraceable garbage may 
+have to invent some other way of achieving their goals. 
+4.2 
+Convergence Problems 
+With BGP, faults take many seconds to detect and it may take several minutes for routes to con­
+verge to a consistent state afterwards. Upon the detection of a fault, a router sends a withdrawal 
+message to its neighbors. To prevent routing advertisements from propagating through the entire 
+network and causing routing table calculations for failures or routing changes that might only 
+be transient, each router implements a route ﬂap damping scheme by not paying attention to 
+frequently changing advertisements from a router for a preﬁx. Damping is believed by many to 
+improve scalability, but it also increases convergence time. 
+In practice, researchers have found that wide-area routes are often unavailable. The empirical 
+observations summarized in Table 3 are worth noting. 
+©c 2001-2009 Hari Balakrishnan 
+Finding 
+Time-frame 
+Serious routing pathology rate of 3.3% 
+10% of routes available less than 95% of the time 
+Less than 35% of routes available 99.99% of the time 
+40% of path outages take 30+ minutes to repair 
+5% of faults last more than 2 hours, 45 minutes 
+Between 0.23% and 7.7% of “path-hours” experienced 
+serious 30-minute problems in 16-node overlay 
+Networks dual-homed to Tier-1 ISPs see many loss bursts on route change 
+50% of VoIP disruptions are highly correlated with BGP updates 
+Paxson 1995 
+Labovitz et al. 1997 
+Labovitz et al. 1997 
+Labovitz et al. 2000 
+Chandra et al. 2001 
+Andersen et al. 2001 
+Wang et al. 2006 
+Kushman 2006 
+Table 3: Internet path failure observations, as reported by several studies. 
+4.3 
+Multi-homing 
+BGP allows an AS to be multi-homed, supporting multiple links (and eBGP sessions) between 
+two ASes, as well an AS connecting to multiple providers. In fact, there is no restriction on the 
+AS topology that BGP itself imposes, though prevalent routing policies restrict the topologies one 
+observes in practice. Multi-homing is used to tolerate faults and balance load. An example is shown 
+in Figure 6, which shows the topology and address blocks of the concerned parties. This example 
+uses provider-based addressing for the customer, which allows the routing state in the Internet 
+backbones to scale better because transit providers can aggregate address blocks across several 
+customers into one or a small number of route announcements to their respective providers. 
+Achieving scalable and eﬃcient multi-homing with BGP is still an open research question. As the 
+number of multi-homed customer networks grows, the stress (in terms of routing churn, convergence 
+time, and routing table state) on the interdomain routing system will increase. In addition, the 
+interaction between LPM, failover and load balance goals, and hacks like the AS path padding 
+trick are complex and often cause unintended consequences. 
+5 
+Summary 
+The Internet routing system operates in an environment of “competitive cooperation”, in which 
+diﬀerent independently operating networks must cooperate to provide connectivity while competing 
+with each other. It must also support a range of routing policies, some of which we discussed in detail 
+(transit and peering), and must scale well to handle a large and increasing number of constituent 
+networks. 
+BGP, the interdomain routing protocol, is actually rather simple, but its operation in practice is 
+extremely complex. Its complexity stems from conﬁguration ﬂexibility, which allows for a rich set 
+of attributes to be exchanged in route announcements. There are a number of open and interesting 
+research problems in the area of wide-area routing, relating to failover, scalability, conﬁguration, cor­
+rectness, load balance (traﬃc engineering), security, and policy speciﬁcation. Despite much activity 
+3The “AS 7007” incident in 1997 was perhaps the ﬁrst massive outage that partitioned most of Sprint’s large 
+network and customer base from the rest of the Internet. In that incident, a small ISP in Florida (AS number 
+7007) was the party that originated the misconﬁgured route leak, but other ISPs were also culpable in heeding those 
+unrealistic route advertisements. 
+c© 2001-2009 Hari Balakrishnan 
+Customer, C, AS=3 
+10.0.0.0/16 
+“Backup” 
+P1 
+10.0.0.0/12 
+P2 
+10.0.0.0/12 AND 
+10.0.0.0/16 
+ASPATH {3 1} 
+10.0.0.0/16 
+ASPATH {3 3 3 701} 
+AS 1 
+AS 701 
+Announce 
+10.0.0.0/16 
+ASPATH {3 3 3} 
+Announce 
+10.0.0.0/16 
+ASPATH {3} 
+Figure 6: Customer C is multi-homed with providers P1 and P2 and uses provider-based addressing 
+from P1. C announces routes to itself on both P1 and P2, but to ensure that P2 is only a backup, it 
+might use a hack that pads the ASPATH attribute as shown above. However, notice that P1 must 
+announce (to its providers and peers) explicit routes on both its regular address block and on the 
+customer block, for otherwise the path through P2 would match based on longest preﬁx in the 
+upstream ASes. 
+and impressive progress over the past few years, interdomain routing remains hard to understand, 
+model, and make resilient. 
+Acknowledgments 
+These notes have evolved over the past few years. I thank Nick Feamster for a productive collabora­
+tion on various Internet routing problems that we had during his PhD research with me. Figures 5 
+and 7 are taken from Nick’s dissertation. Thanks also to Jennifer Rexford and Mythili Vutukuru 
+for several discussions on interdomain routing. 
+References 
+[1] T. Bates, R. Chandra, and E. Chen. BGP Route Reﬂection - An Alternative to Full Mesh 
+IBGP. Internet Engineering Task Force, Apr. 2000. RFC 2796. 
+[2] I. V. Beijnum. BGP. O’Reilly and Associates, Sept. 2002. 
+[3] R. Dube. A comparison of scaling techniques for BGP. ACM Computer Communications 
+Review, 29(3):44–46, July 1999. 
+©c 2001-2009 Hari Balakrishnan 
+[4] N. Feamster and H. Balakrishnan. Detecting BGP Conﬁguration Faults with Static Analysis. 
+In Proc. 2nd Symposium on Networked Systems Design and Implementation, Boston, MA, May 
+2005. 
+[5] T. Griﬃn and G. Wilfong. On the correctness of IBGP conﬁguration. In Proc. ACM SIG­
+COMM, Pittsburgh, PA, Aug. 2002. 
+[6] C. Hedrick. Routing Information Protocol. Internet Engineering Task Force, June 1988. RFC 
+1058. 
+[7] S. Kent, C. Lynn, and K. Seo. 
+Secure border gateway protocol (S-BGP). 
+IEEE JSAC, 
+18(4):582–592, Apr. 2000. 
+[8] J. Moy. OSPF Version 2, Mar. 1994. RFC 1583. 
+[9] D. Oran. OSI IS-IS intra-domain routing protocol. Internet Engineering Task Force, Feb. 1990. 
+RFC 1142. 
+[10] A. Ramachandran and N. Feamster. Understanding the network-level behavior of spammers. 
+In Proc. ACM SIGCOMM, Pisa, Italy, Aug. 2006. 
+[11] Y. Rekhter and T. Li. A Border Gateway Protocol 4 (BGP-4). Internet Engineering Task 
+Force, Mar. 1995. RFC 1771. 
+[12] Y. Rekhter, T. Li, and S. Hares. A Border Gateway Protocol 4 (BGP-4). Internet Engineering 
+Task Force, Nov. 2003. Internet Draft draft-ietf-idr-bgp4-23.txt; work in progress. 
+[13] Y. Rekhter, T. Li, and S. Hares. A Border Gateway Protocol 4 (BGP-4). Internet Engineering 
+Task Force, Jan. 2006. RFC 4271. 
+[14] P. Traina, D. McPherson, and J. Scudder. 
+Autonomous System Confederations for BGP. 
+Internet Engineering Task Force, Feb. 2001. RFC 3065. 
+©c 2001-2009 Hari Balakrishnan 
+(a) Routes learned from non-clients are re-advertised 
+(b) Routes learned from clients are re-advertised over 
+to clients only. 
+all iBGP sessions. 
+Figure 7: Larger ASes commonly use route reﬂectors, which advertise some iBGP-learned routes, 
+as described above. Directed edges between routers represent iBGP sessions from route reﬂectors to 
+clients (e.g., , router R2 is a route reﬂector with two clients). As in Figure 5, all routers re-advertise 
+eBGP-learned routes over all iBGP sessions. 
+A 
+Appendix: iBGP Scalability 
+Two methods to improve iBGP scalability are currently popular, both based on manual conﬁgu­
+ration of routers into some kind of hierarchy. The ﬁrst method is to use route reﬂectors [1], while 
+the second sets up confederations of BGP routers [14]. We brieﬂy summarize the main ideas in 
+route reﬂection here, and refer the interested reader to RFC 3065 [14] for a discussion of BGP 
+confederations. 
+A route reﬂector is a BGP router that can be conﬁgured to have client BGP routers. A route 
+reﬂector selects a single best route to each destination preﬁx and announces that route to all of its 
+clients. An AS with a route reﬂector conﬁguration follows the following rules in its route updates: 
+1. If a route reﬂector learns a route via eBGP or via iBGP from one of its clients, the it re-
+advertises that route over all of its sessions to its clients. 
+2. If a route reﬂector learns a route via iBGP from a router that is not one of its clients, then 
+it re-advertises the route to its client routers, but not over any other iBGP sessions. 
+Having only one route reﬂector in an AS causes a diﬀerent scaling problem, because it may have 
+to support a large number of client sessions. More importantly, if there are multiple egress links 
+from the AS to a destination preﬁx, a single route-reﬂector conﬁguration may not use them all well, 
+because all the clients would inherit the single choice made by the route reﬂector. To solve this 
+problem, many networks deploy multiple route reﬂectors, organizing them hierarchically. Figure 7 
+shows an example route reﬂector hierarchy and how routes propagate from various iBGP sessions. 
+BGP route updates propagate diﬀerently depending on whether the update is propagating over an 
+eBGP session or an iBGP session. An eBGP session is typically a point-to-point session: that is, 
+the IP addresses of the routers on either end of the session are directly connected with one another 
+and are typically on the same local area network. There are some exceptions to this practice 
+(i.e., “multi-hop eBGP”), but directly connected eBGP sessions is normal operating procedure. 
+©c 2001-2009 Hari Balakrishnan 
+C 
+P 
+DSF 
+NEXT HOP: SF 
+MED = 100 
+NEXT HOP: BOS 
+MED = 500 
+Figure 8: MED’s are useful in many situations, e.g., if C is a transit customer of P, to ensure that 
+cross-country packets to C traverse P’s (rather than C’s wide-area network). However, if C and P 
+are in a peering relationship, MED may (and often will) be ignored. In this example, the MED for 
+DSF is set to 100 at the SF exchange point, and 500 in Boston, so P can do the right thing if it 
+wants to. 
+In the case where an eBGP session is point-to-point, the next-hop attribute for the BGP route 
+is guaranteed to be reachable, as is the other end of the point-to-point connection. A router will 
+advertise a route over an eBGP session regardless of whether that route was originally learned via 
+eBGP or iBGP. 
+On the other hand, an iBGP session may exist between two routers that are not directly connected, 
+and it may be the case that the next-hop IP address for a route learned via iBGP is more than 
+one IP-level hop away. In fact, as the next-hop IP address of the route is typically one of the 
+border routers for the AS, this next hop may not even correspond to the router on the other end 
+of the iBGP session, but may be several iBGP hops away. In iBGP, the routers thus rely on the 
+AS’s internal routing protocol (i.e., its IGP) to both (1) establish connectivity between the two 
+endpoints of the BGP session and (2) establish the route to the next-hop IP address named in the 
+route attribute. 
+Conﬁguring an iBGP topology to correctly achieve loop-free forwarding and complete visibility is 
+non-trivial. Incorrect iBGP topology conﬁguration can create many types of incorrect behavior, 
+including persistent forwarding loops and oscillations [5]. Route reﬂection causes problems with 
+correctness because not all route reﬂector topologies satisfy visibility (see [4] and references therein). 
+B 
+Appendix: Choosing Between Multiple Exit Points with the 
+MED Attribute 
+There are many situations when two ASes are linked at multiple locations, and one of them may 
+prefer a particular transit point over another. This situation can’t be distinguished using LOCAL 
+©c 2001-2009 Hari Balakrishnan 
+PREF (which decides which AS’ announcement to import) or shortest ASPATH (since they would 
+be equal). A BGP attribute called MED, for multi-exit discriminator is used for this. 
+It’s best to understand MED using an example. Consider Figure 8 which shows a provider-customer 
+relationship where both the provider P and customer C have national footprints. Cross-country 
+bandwidth is a much more expensive resource than local bandwidth, and the customer would like 
+the provider to incur the cost of cross-country transit for the customer’s packets. Suppose we want 
+to route packets from the east coast (Boston) destined for DSF to traverse P’s network and not 
+C’s. We want to prevent P from transiting the packet to C in Boston, which would force C to use 
+its own resources and defeat the purpose of having P as its Internet provider. 
+A MED attribute allows an AS, in this case C, to tell another (P) how to choose between multiple 
+NEXT HOP’s for a preﬁx DSF . Each router will pick the smallest MED from among multiple choices 
+coming from the same neighbor AS. No semantics are associated with how MED values are picked, 
+but they must obviously be picked and announced consistently amongst the eBGP routers in an 
+AS. In our example, a MED of 100 for the SF NEXT HOP for preﬁx DSF and a MED of 500 for 
+the BOS NEXT HOP for the same preﬁx accomplishes the desired goal. 
+An important point to realize about MED’s is that they are usually ignored in AS-AS relation­
+ships that don’t have some form of ﬁnancial settlement (or explicit arrangement, in the absence of 
+money). In particular, most peering arrangements ignore MED. This leads to a substantial amount 
+of asymmetric routing in the wide-area Internet. For instance, if P and C were in a peering relation­
+ship in Figure 8, cross-country packets going from C to P would traverse P’s wide-area network, 
+while cross-country packets from P to C would traverse C’s wide-area network. Both P and C 
+would be in a hurry to get rid of the packet from their own network, a form of routing sometimes 
+called hot-potato routing. In contrast, a ﬁnancial arrangement would provide an incentive to honor 
+MED’s and allow “cold-potato routing” to be enforced. 
+The case of large content hosts peering with tier-1 ISPs is an excellent real-world example of cold-
+potato routing. For instance, an ISP might peer with a content-hosting provider to obtain direct 
+access to the latter’s customers (popular content-hosting sites), but does not want the hosting 
+provider to free-load on its backbone. To meet this requirement, the ISP can insist that its MEDs 
+be honored. 
+©c 2001-2009 Hari Balakrishnan 
+MIT OpenCourseWare 
+https://ocw.mit.edu 
+6.033 Computer System Engineering 
+Spring 2018 
+For information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms 
