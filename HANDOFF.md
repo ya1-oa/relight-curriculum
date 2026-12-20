@@ -28,7 +28,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 - **Read in full:**
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
-- **Not read:** everything else.
+  - 6.828 (in part): the xv6 book chapters 4 and 5; the in-class assignments on locking, barriers and user-level threads; the ticket-lock homework.
+- **Not read:** everything else, including the rest of 6.828.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -69,6 +70,14 @@ Then, on the same branch, R4 and Z1b:
 - Z1b gained a section on evaluating designs with 6.033's questions and a problem set (Z1b-6, 7 questions) on its five designs.
 
 The 6.033 mapping rows are done.
+
+## Done on 2026-12-20: 6.828, first part (P2)
+On branch `mit-6828-rebuild` (built on `mit-6033-rebuild`):
+- **Read for this curriculum** from 6.828 (Fall 2012): the xv6 book, revision 7, chapters 4 (locking) and 5 (scheduling); the in-class assignments on locking (the hash table), barriers and user-level threads; the ticket-lock homework. The reading ledger below lists exactly this.
+- **xvthreads** (`lab/xvthreads/`, Python): a deterministic interleaving simulator in which threads are generators and shared memory is touched only through atomic primitives. Three parts: spinlocks, the hash table and ordered locking; xv6's sleep and wakeup, pipes and barriers; ticket locks and semaphores. 11 checks. Verified: the starter fails all 11; the reference passes 40 seeds; all 15 broken variants are caught. Reference and mutation script in `relight-private/` (`xvthreads-reference.py`, `xvthreads-mutate.py`); `mkstarter.py` now also takes Python markers.
+- P2 gained lesson sections on what a lock protects, sleep and wakeup, and contexts and asyncio; a problem set (P2-7, 10 questions); a written defence (P2-8). New ref `mit6828`.
+
+Still to do on 6.828: C1 (needs the book's chapters 0, 2, 3 and 6 read first).
 
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
