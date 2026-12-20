@@ -70,7 +70,10 @@ self.onmessage = async e => {
       py = await loadPyodide({ indexURL: ${JSON.stringify(PYODIDE)} });
       py.runPython(${JSON.stringify(HARNESS)});
     })();
-    await ready;
+    try { await ready } catch (err) {
+      ready = null;
+      throw new Error('Python didn’t load in this browser (' + String(err && err.message || err).slice(0, 160) + '). Your code is saved. Try again, or use the steps for your own machine below.');
+    }
     if (m.pkgs && m.pkgs.length) { post('note', 'Loading ' + m.pkgs.join(', ') + '…'); await py.loadPackage(m.pkgs); }
     py.setStdout({ batched: s => post('out', s) }); py.setStderr({ batched: s => post('out', s) });
     py.FS.mkdirTree('/work');
