@@ -28,7 +28,9 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 - **Read in full:**
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
-- **Not read:** everything else.
+  - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
+  - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
+- **Not read:** everything else, including the rest of 6.828 and 6.004.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -54,9 +56,46 @@ Not done in that pass: the cases (20 onward), the mapping table's other rows, an
 
 **Flag:** `tools/res2/*.json` (marked above as private solutions) are in this repository, which is public on GitHub.
 
+## Done on 2026-12-20, second pass: the 6.033 block
+On branch `mit-6033-rebuild` (built on `mit-830-rebuild`), C4, C3 and Z1 now follow 6.033 (Spring 2018):
+- **netlab** (`lab/netlab/`), four parts on lectures 9 to 12: link-state and distance-vector routing (split horizon, count to infinity), a sliding-window sender and receiver with fast retransmit, AIMD through a shared drop-tail bottleneck, and RED, weighted round robin and deficit round robin. 25 checks. Verified: the starter fails all 25; the reference passes 40 seeds; 17 of 19 broken variants fail at least one check, and the other two are equivalent to the reference by construction.
+- **txlab** (`lab/txlab/`), three parts on lectures 16 to 18: reading from a log, undo/redo recovery and truncation; conflict graphs, serial orders and a two-phase-locking checker; two-phase commit with crashes on a lossy network, with the checker watching message order against the logs. 16 checks. Verified: the starter fails all 16; the reference passes 40 seeds; all 16 broken variants are caught.
+- Reference solutions and the mutation scripts are in the project's shared files (`relight-private/netlab-reference.mjs`, `txlab-reference.mjs`, `netlab-mutate.py`, `txlab-mutate.py`), not in this repository. `tools/build_sdbkit.py` now packs all three labs' starters and checkers into `relight/sdbkit.js`.
+- **Problem sets** with worked solutions: C4-8 (12: link state, count to infinity, BGP preference, bandwidth-delay product, slow start, the AIMD sawtooth, RED, WRR, DRR, queue delay), C3-8 (13: log reads, recovery, truncation, conflict graphs, 2PL, 2PC, RAID parity, disk failure rates, shadow-copy cost), Z1-5 (10: the 2018 design project's rates, storage, buffers, BLE limits with header overhead, gateway cost, thermostat traffic, crisis latency). All numbers are new and were computed by script.
+- **Lessons**: C4 gained sections on routing, BGP, windows, AIMD, in-switch scheduling and lecture 13; C3 on atomicity (shadow copies, the write-ahead log), isolation, two-phase commit and replication; Z1 on the design project, the report and its rubric, and the critique method. Written defences with rubrics: C4-9, C3-9, Z1-6 (a design report on 6.033's 40/35/25 weights) and Z1-7 (a critique on 6.033's rubric).
+- New ref `mit6033`. The 6.033 textbook and its papers are still not in the library.
+
+Then, on the same branch, R4 and Z1b:
+- **pbkv** (`lab/pbkv/`), three parts on lectures 19, 22 and 24: a view server, primary-backup replication that forwards reads and writes and transfers state before acknowledging a view, and a secure channel, Diffie-Hellman and a hash-chained log of signed transfers. 23 checks, every client history tested for single-copy consistency. Verified: the starter fails all 23; the reference passes 40 seeds; each of 20 broken variants is caught. Reference and mutation script in `relight-private/` (`pbkv-reference.mjs`, `pbkv-mutate.py`).
+- R4 gained lesson sections on primary-backup and the view server, secure channels and the public log, a problem set (R4-8, 11 questions) and a written defence (R4-9). Raft and PBFT are still cited from the existing lesson; 6.5840 is not in the library.
+- Z1b gained a section on evaluating designs with 6.033's questions and a problem set (Z1b-6, 7 questions) on its five designs.
+
+The 6.033 mapping rows are done.
+
+## Done on 2026-12-20: 6.828 (P2 and C1)
+On branch `mit-6828-rebuild` (built on `mit-6033-rebuild`):
+- **Read for this curriculum** from 6.828 (Fall 2012): the xv6 book, revision 7, chapters 4 (locking) and 5 (scheduling); the in-class assignments on locking (the hash table), barriers and user-level threads; the ticket-lock homework. The reading ledger lists exactly this.
+- **xvthreads** (`lab/xvthreads/`, Python): a deterministic interleaving simulator in which threads are generators and shared memory is touched only through atomic primitives. Three parts: spinlocks, the hash table and ordered locking; xv6's sleep and wakeup, pipes and barriers; ticket locks and semaphores. 11 checks. Verified: the starter fails all 11; the reference passes 40 seeds; all 15 broken variants are caught. Reference and mutation script in `relight-private/` (`xvthreads-reference.py`, `xvthreads-mutate.py`); `mkstarter.py` now also takes Python markers.
+- P2 gained lesson sections on what a lock protects, sleep and wakeup, and contexts and asyncio; a problem set (P2-7, 10 questions); a written defence (P2-8). New ref `mit6828`.
+
+Then C1, on the same branch:
+- **Read:** the xv6 book's chapters 0 (operating system interfaces), 2 (page tables) and 6 (file system), and the in-class "bigger files" assignment. Chapters 1 and 3 and the appendices are not read.
+- **xvkernel** (`lab/xvkernel/`, Python): file descriptors, fork, dup and pipes with the shell's pipeline code; two-level page tables with copy-on-write fork; xv6's log with crash recovery, and `bmap` with a doubly-indirect block. 13 checks. Verified: the starter fails all 13; the reference passes 40 seeds; all 22 broken variants are caught. Reference and mutation script in `relight-private/`.
+- C1 gained lesson sections on processes and descriptors, page tables and isolation, and the log; a problem set (C1-7, 10 questions); a written defence (C1-8).
+
+The 6.828 mapping rows are done.
+
+## Done on 2026-12-20: 6.004 (F1)
+On branch `mit-6004-rebuild` (built on `mit-6828-rebuild`):
+- **Read:** as the ledger says. The shell, Git and debugger half of F1 is not from 6.004 and is unchanged.
+- **beta** (`lab/beta/`, Python): entropy, Huffman, Hamming distance and two's complement; gates from NAND, a ripple-carry adder and the Beta's ALU with flags and a MUX shifter; a Beta that executes encoded instructions, with a given assembler, and a recursive `fib` under 6.004's calling convention; a set-associative LRU cache with write-back, checked against a stack-distance model and run on the caches worksheet's benchmark. 15 checks. Verified: the starter fails all 15; the reference passes 40 seeds; 29 of 31 broken variants are caught, and the other two are equivalent through the lab's interface (a write to R31 that `get` hides, and JMP's low bits, which the fetch masks). Reference and mutation script in `relight-private/` (`beta-reference.py`, `beta-mutate.py`).
+- F1 gained lesson sections on information, gates and the ALU, the Beta, procedures and the stack, and caches; two lab exercises (F1-5, F1-6); a problem set (F1-7, 17 questions); a written defence (F1-8). New ref `mit6004`.
+
+The 6.004 mapping row is done.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md: C3, C4, R4, Z1 and Z1b on 6.033 (read in full); then P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828 and 6.004 rows are done): F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
