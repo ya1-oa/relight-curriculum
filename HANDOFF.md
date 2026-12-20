@@ -30,7 +30,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
-- **Not read:** everything else, including the rest of 6.828 and 6.004.
+  - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
+- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.172.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -93,9 +94,18 @@ On branch `mit-6004-rebuild` (built on `mit-6828-rebuild`):
 
 The 6.004 mapping row is done.
 
+## Done on 2026-12-20: 6.172 (R9 and X2)
+On branch `mit-6172-rebuild` (from main):
+- **Read:** as the ledger says. R9's and X2's earlier exercises (Criterion, profiling, unsafe and Miri; layout, the thread pool, races and determinism under ThreadSanitizer) are kept.
+- **perflab** (`lab/perflab/`, Python, standard library only): geometric mean of ratios, an exact sign test and lecture 10's least-squares model; four bit hacks and a binned free-list allocator; an LRU cache simulator and loop, tiled and cache-oblivious matrix multiplies checked through the checker's own cache; work and span, a greedy scheduler, race detection, and an outcome enumerator for sequential consistency and TSO. 10 checks. Verified: the starter fails all 10; the reference passes 40 seeds; all 41 broken variants are caught (one equivalent variant dropped). Reference and mutation script in `relight-private/` (`perflab-reference.py`, `perflab-mutate.py`).
+- Refitting lecture 10's table gives b ≈ 17.1 ns where the slide prints 18.00 ns; the lesson says so.
+- R9 gained lessons on measurement, Bentley's rules and bit hacks, and storage allocation; a lab exercise (R9-5), a problem set (R9-6, 11 questions) and a benchmark-report rubric (R9-7). X2 gained lessons on caches and cache-oblivious algorithms, work and span, races and deadlock, and memory models; a lab exercise (X2-5), a problem set (X2-6, 11 questions) and a speedup rubric (X2-7). New ref `mit6172`.
+
+The 6.172 mapping row is done.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828 and 6.004 rows are done): F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. The mapping table in CURRICULUM_AUDIT.md is done once pull requests 5 (F2), 7 (F3 and F4), 8 (B6) and this one merge. The modules with no course in the library stay as they are.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
