@@ -29,7 +29,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
-- **Not read:** everything else, including the rest of 6.828.
+  - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
+- **Not read:** everything else, including the rest of 6.828 and 6.004.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -84,9 +85,17 @@ Then C1, on the same branch:
 
 The 6.828 mapping rows are done.
 
+## Done on 2026-12-20: 6.004 (F1)
+On branch `mit-6004-rebuild` (built on `mit-6828-rebuild`):
+- **Read:** as the ledger says. The shell, Git and debugger half of F1 is not from 6.004 and is unchanged.
+- **beta** (`lab/beta/`, Python): entropy, Huffman, Hamming distance and two's complement; gates from NAND, a ripple-carry adder and the Beta's ALU with flags and a MUX shifter; a Beta that executes encoded instructions, with a given assembler, and a recursive `fib` under 6.004's calling convention; a set-associative LRU cache with write-back, checked against a stack-distance model and run on the caches worksheet's benchmark. 15 checks. Verified: the starter fails all 15; the reference passes 40 seeds; 29 of 31 broken variants are caught, and the other two are equivalent through the lab's interface (a write to R31 that `get` hides, and JMP's low bits, which the fetch masks). Reference and mutation script in `relight-private/` (`beta-reference.py`, `beta-mutate.py`).
+- F1 gained lesson sections on information, gates and the ALU, the Beta, procedures and the stack, and caches; two lab exercises (F1-5, F1-6); a problem set (F1-7, 17 questions); a written defence (F1-8). New ref `mit6004`.
+
+The 6.004 mapping row is done.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033 and 6.828 rows are done): F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828 and 6.004 rows are done): F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
