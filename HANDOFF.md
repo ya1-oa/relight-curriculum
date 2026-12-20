@@ -30,7 +30,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
-- **Not read:** everything else, including the rest of 6.828 and 6.004.
+  - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
+- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.858.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -93,9 +94,17 @@ On branch `mit-6004-rebuild` (built on `mit-6828-rebuild`):
 
 The 6.004 mapping row is done.
 
+## Done on 2026-12-20: 6.858 (B6)
+On branch `mit-6858-rebuild` (from main):
+- **Read:** as the ledger says. B6's five earlier exercises (webhooks, JWTs, PKCE, retries, object-level authorisation) are kept.
+- **seclab** (`lab/seclab/`, Python, standard library only): salted PBKDF2 records with a floor on iterations, a guess throttle, an unambiguous field encoding, HMAC tokens with a signed expiry, a replay guard, a form-amount parser, zoobar's transfer under lab 3's two invariants, an object-level fetch, an HTML escaper checked by parsing, a parameterised SQL lookup and a path check. 11 checks. Verified: the starter fails all 11; the reference passes 40 seeds; all 40 broken variants are caught. Reference and mutation script in `relight-private/` (`seclab-reference.py`, `seclab-mutate.py`).
+- B6 gained lesson sections on policy and threat models, passwords, tokens and replay, the confused deputy and lab 3, and sanitization; two lab exercises (B6-6, B6-7); a problem set (B6-8, 13 questions); a written defence (B6-9). New ref `mit6858`.
+
+The 6.858 mapping row is done.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828 and 6.004 rows are done): F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004 and 6.858 rows are done; F2 and F3–F4 are in pull requests 5 and 7): R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
