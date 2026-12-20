@@ -54,9 +54,20 @@ Not done in that pass: the cases (20 onward), the mapping table's other rows, an
 
 **Flag:** `tools/res2/*.json` (marked above as private solutions) are in this repository, which is public on GitHub.
 
+## Done on 2026-12-20, second pass: the 6.033 block
+On branch `mit-6033-rebuild` (built on `mit-830-rebuild`), C4, C3 and Z1 now follow 6.033 (Spring 2018):
+- **netlab** (`lab/netlab/`), four parts on lectures 9 to 12: link-state and distance-vector routing (split horizon, count to infinity), a sliding-window sender and receiver with fast retransmit, AIMD through a shared drop-tail bottleneck, and RED, weighted round robin and deficit round robin. 25 checks. Verified: the starter fails all 25; the reference passes 40 seeds; 17 of 19 broken variants fail at least one check, and the other two are equivalent to the reference by construction.
+- **txlab** (`lab/txlab/`), three parts on lectures 16 to 18: reading from a log, undo/redo recovery and truncation; conflict graphs, serial orders and a two-phase-locking checker; two-phase commit with crashes on a lossy network, with the checker watching message order against the logs. 16 checks. Verified: the starter fails all 16; the reference passes 40 seeds; all 16 broken variants are caught.
+- Reference solutions and the mutation scripts are in the project's shared files (`relight-private/netlab-reference.mjs`, `txlab-reference.mjs`, `netlab-mutate.py`, `txlab-mutate.py`), not in this repository. `tools/build_sdbkit.py` now packs all three labs' starters and checkers into `relight/sdbkit.js`.
+- **Problem sets** with worked solutions: C4-8 (12: link state, count to infinity, BGP preference, bandwidth-delay product, slow start, the AIMD sawtooth, RED, WRR, DRR, queue delay), C3-8 (13: log reads, recovery, truncation, conflict graphs, 2PL, 2PC, RAID parity, disk failure rates, shadow-copy cost), Z1-5 (10: the 2018 design project's rates, storage, buffers, BLE limits with header overhead, gateway cost, thermostat traffic, crisis latency). All numbers are new and were computed by script.
+- **Lessons**: C4 gained sections on routing, BGP, windows, AIMD, in-switch scheduling and lecture 13; C3 on atomicity (shadow copies, the write-ahead log), isolation, two-phase commit and replication; Z1 on the design project, the report and its rubric, and the critique method. Written defences with rubrics: C4-9, C3-9, Z1-6 (a design report on 6.033's 40/35/25 weights) and Z1-7 (a critique on 6.033's rubric).
+- New ref `mit6033`. The 6.033 textbook and its papers are still not in the library.
+
+Still to do on 6.033: R4 (consensus; needs 6.5840 for a full lab, which is missing, though lecture 19's view server could carry a smaller one) and Z1b.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md: C3, C4, R4, Z1 and Z1b on 6.033 (read in full); then P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md: R4 and Z1b on 6.033 (C3, C4 and Z1 are done); then P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
