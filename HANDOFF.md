@@ -28,7 +28,7 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 - **Read in full:**
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
-  - 6.828 (in part): the xv6 book chapters 4 and 5; the in-class assignments on locking, barriers and user-level threads; the ticket-lock homework.
+  - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
 - **Not read:** everything else, including the rest of 6.828.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
@@ -71,17 +71,22 @@ Then, on the same branch, R4 and Z1b:
 
 The 6.033 mapping rows are done.
 
-## Done on 2026-12-20: 6.828, first part (P2)
+## Done on 2026-12-20: 6.828 (P2 and C1)
 On branch `mit-6828-rebuild` (built on `mit-6033-rebuild`):
 - **Read for this curriculum** from 6.828 (Fall 2012): the xv6 book, revision 7, chapters 4 (locking) and 5 (scheduling); the in-class assignments on locking (the hash table), barriers and user-level threads; the ticket-lock homework. The reading ledger lists exactly this.
 - **xvthreads** (`lab/xvthreads/`, Python): a deterministic interleaving simulator in which threads are generators and shared memory is touched only through atomic primitives. Three parts: spinlocks, the hash table and ordered locking; xv6's sleep and wakeup, pipes and barriers; ticket locks and semaphores. 11 checks. Verified: the starter fails all 11; the reference passes 40 seeds; all 15 broken variants are caught. Reference and mutation script in `relight-private/` (`xvthreads-reference.py`, `xvthreads-mutate.py`); `mkstarter.py` now also takes Python markers.
 - P2 gained lesson sections on what a lock protects, sleep and wakeup, and contexts and asyncio; a problem set (P2-7, 10 questions); a written defence (P2-8). New ref `mit6828`.
 
-Still to do on 6.828: C1 (needs the book's chapters 0, 2, 3 and 6 read first).
+Then C1, on the same branch:
+- **Read:** the xv6 book's chapters 0 (operating system interfaces), 2 (page tables) and 6 (file system), and the in-class "bigger files" assignment. Chapters 1 and 3 and the appendices are not read.
+- **xvkernel** (`lab/xvkernel/`, Python): file descriptors, fork, dup and pipes with the shell's pipeline code; two-level page tables with copy-on-write fork; xv6's log with crash recovery, and `bmap` with a doubly-indirect block. 13 checks. Verified: the starter fails all 13; the reference passes 40 seeds; all 22 broken variants are caught. Reference and mutation script in `relight-private/`.
+- C1 gained lesson sections on processes and descriptors, page tables and isolation, and the log; a problem set (C1-7, 10 questions); a written defence (C1-8).
+
+The 6.828 mapping rows are done.
 
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033 rows are done): P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033 and 6.828 rows are done): F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
