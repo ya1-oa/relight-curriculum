@@ -63,11 +63,16 @@ On branch `mit-6033-rebuild` (built on `mit-830-rebuild`), C4, C3 and Z1 now fol
 - **Lessons**: C4 gained sections on routing, BGP, windows, AIMD, in-switch scheduling and lecture 13; C3 on atomicity (shadow copies, the write-ahead log), isolation, two-phase commit and replication; Z1 on the design project, the report and its rubric, and the critique method. Written defences with rubrics: C4-9, C3-9, Z1-6 (a design report on 6.033's 40/35/25 weights) and Z1-7 (a critique on 6.033's rubric).
 - New ref `mit6033`. The 6.033 textbook and its papers are still not in the library.
 
-Still to do on 6.033: R4 (consensus; needs 6.5840 for a full lab, which is missing, though lecture 19's view server could carry a smaller one) and Z1b.
+Then, on the same branch, R4 and Z1b:
+- **pbkv** (`lab/pbkv/`), three parts on lectures 19, 22 and 24: a view server, primary-backup replication that forwards reads and writes and transfers state before acknowledging a view, and a secure channel, Diffie-Hellman and a hash-chained log of signed transfers. 23 checks, every client history tested for single-copy consistency. Verified: the starter fails all 23; the reference passes 40 seeds; each of 20 broken variants is caught. Reference and mutation script in `relight-private/` (`pbkv-reference.mjs`, `pbkv-mutate.py`).
+- R4 gained lesson sections on primary-backup and the view server, secure channels and the public log, a problem set (R4-8, 11 questions) and a written defence (R4-9). Raft and PBFT are still cited from the existing lesson; 6.5840 is not in the library.
+- Z1b gained a section on evaluating designs with 6.033's questions and a problem set (Z1b-6, 7 questions) on its five designs.
+
+The 6.033 mapping rows are done.
 
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md: R4 and Z1b on 6.033 (C3, C4 and Z1 are done); then P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033 rows are done): P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
