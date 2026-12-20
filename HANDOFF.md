@@ -1,6 +1,6 @@
 # Handoff: Relight field book, Residency and MIT library
 
-Written 2026-12-18, when the previous session ran out of usage. Read this first.
+Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
 - `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, last version `1797597170-4fc4`). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
@@ -41,7 +41,25 @@ Written 2026-12-18, when the previous session ran out of usage. Read this first.
   - Case 4 hands over formulas instead of having the reader derive them.
 - **The user's direction:** the MIT material should be integrated into the whole curriculum and inform it, cases included, rather than sitting in a separate block. Replace the slop with human-course rigour.
 
-## Next step (proposed, waiting for the user's yes)
+## Done on 2026-12-20
+The proposed rebuild of B2, B3 and R5 on 6.830 is done, on branch `mit-830-rebuild`:
+- **SimpleDB lab** (`lab/simpledb/`), five parts following 6.830 labs 1–5: heap pages and buffer pool; operators, writes and eviction; strict 2PL with NO STEAL and waits-for deadlock detection; histograms, cost model and Selinger DP; whole-page log rollback and recovery. 41 checks; randomised ones reseed every run. Verified: the starter fails all 41; a reference solution passes 20 seeds; 15 deliberately broken variants each fail at least one check. Part 4's join ordering is compared against an exhaustive search.
+- **Reference solution**: not in this repository (the repository is public). Kept in the project's shared files at `relight-private/simpledb-reference.mjs`, with `mkstarter.py` (generates the starter from it) and `mutate.py` (the broken-variant test).
+- **Problem sets** with worked solutions, a new exercise kind (`pset` in `resview.js`): B2-9 (14 questions: page layout, scan and index I/O, join I/O, histogram selectivity, Selinger cost), B3-6 (8: 3NF, lock counts, OCC, write skew, deadlock victim, isolation degrees), R5-6 (11: LRU/MRU/DBMIN, an ARIES log with CLRs, a lab-5 log, 2PC, group commit). All numbers are original, in the style of 6.830 PS2, PS3 and the 2008 quizzes, and were computed by script.
+- **Lessons**: B2, B3 and R5 each gained 6.830-grounded sections, cited to lecture, lab or quiz. New written defences with rubrics: B2-10, B3-7 (normalisation), B3-8, R5-7.
+- **Readings**: new refs `mit6830`, `selinger79`, `aries92`, `kung81`, `dbmin85`. The papers themselves are not in the library and have not been read; the refs say so, and the lessons cite only 6.830's notes and exams about them.
+- `tools/audit.js` now uses repository-relative paths and counts problem sets. Self-reported exercises: still 94, now of 235.
+
+Not done in that pass: the cases (20 onward), the mapping table's other rows, and publishing the new version of the artifact.
+
+**Flag:** `tools/res2/*.json` (marked above as private solutions) are in this repository, which is public on GitHub.
+
+## Next steps
+1. Publish the app's new version to the artifact once the branch is reviewed.
+2. Follow the mapping table in CURRICULUM_AUDIT.md: C3, C4, R4, Z1 and Z1b on 6.033 (read in full); then P2 and C1 on 6.828 after reading it; F1 on 6.004; F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
+
+## Earlier proposal (now done)
 Rebuild B2, B3 and R5 on 6.830. Each rebuilt module gets:
 - a numeric problem set with worked solutions (in the style of 6.830's PS2 and PS3 and its quizzes);
 - one cumulative lab, a browser-JS SimpleDB with heap pages and slot bitmaps, a buffer pool, iterator operators, strict two-phase locking with waits-for deadlock detection, a histogram and Selinger join ordering, and log-based undo/redo, with hidden tests;
