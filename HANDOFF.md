@@ -73,7 +73,7 @@ The 6.033 mapping rows are done.
 
 ## Done on 2026-12-20: 6.828, first part (P2)
 On branch `mit-6828-rebuild` (built on `mit-6033-rebuild`):
-- **Read for this curriculum** from 6.828 (Fall 2012): the xv6 book, revision 7, chapters 4 (locking) and 5 (scheduling); the in-class assignments on locking (the hash table), barriers and user-level threads; the ticket-lock homework. The reading ledger below lists exactly this.
+- **Read for this curriculum** from 6.828 (Fall 2012): the xv6 book, revision 7, chapters 4 (locking) and 5 (scheduling); the in-class assignments on locking (the hash table), barriers and user-level threads; the ticket-lock homework. The reading ledger lists exactly this.
 - **xvthreads** (`lab/xvthreads/`, Python): a deterministic interleaving simulator in which threads are generators and shared memory is touched only through atomic primitives. Three parts: spinlocks, the hash table and ordered locking; xv6's sleep and wakeup, pipes and barriers; ticket locks and semaphores. 11 checks. Verified: the starter fails all 11; the reference passes 40 seeds; all 15 broken variants are caught. Reference and mutation script in `relight-private/` (`xvthreads-reference.py`, `xvthreads-mutate.py`); `mkstarter.py` now also takes Python markers.
 - P2 gained lesson sections on what a lock protects, sleep and wakeup, and contexts and asyncio; a problem set (P2-7, 10 questions); a written defence (P2-8). New ref `mit6828`.
 
