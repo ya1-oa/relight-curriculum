@@ -1,0 +1,660 @@
+[
+  {
+    "archive": "archives/6-004-computation-structures-spring-2017.zip",
+    "size": 159318029,
+    "sha256": "f18647b1758bb01dd1330b449c501252ca75d20f5f4feb1e2fdda2494f4dd561",
+    "parts": [
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0000.part",
+        "sha256": "90a85df7ba70b06a99cf91ffa4f043ab88a08de9a6b5f38c94d30ca7b4cf656c"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0001.part",
+        "sha256": "6291072d12271d18d087352b8dbb17b5de0ab90dd0dd896a42accbe6ea83ffc2"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0002.part",
+        "sha256": "e4de9153060360c633b77c519df214c6b2b2cda6ea31b6a7683a6dc91dea7aea"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0003.part",
+        "sha256": "fe145783a717f724b2cf324c51ab54b5c5da0088217fbc2919c63408ae64faf8"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0004.part",
+        "sha256": "752d4899e101d9238f049e2836eb22799f81115e9d09cb842f5f81d34769af95"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0005.part",
+        "sha256": "d8fefadf366640402ad3739619d056ed85372a630da5a132db74ce77de03d2b6"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0006.part",
+        "sha256": "a5be2e57edd0d00afc469ded46bebf786ba79703a1fff42a61c469de65fd21ea"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0007.part",
+        "sha256": "be14d28cab5bf52447523c30433fb29a74c0f67c6184d691304c25ddb14f402d"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0008.part",
+        "sha256": "eb46d2de0e2b763ffcdff8335345023a364d3e80a94943364003cf1dc40d768b"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0009.part",
+        "sha256": "d3d828d453848a08afd9f2684c101d4869d624b37d701fee13c0631ab1d9c197"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0010.part",
+        "sha256": "ce9acb78cdea6f57ffd2701eadbf283adc6525f77b7a75dfbbd2dee24e7e902b"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0011.part",
+        "sha256": "99cc80ec57189c96664c00d9c9bcb46e126bc0066b71f6793d9d4c6a5b26284d"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0012.part",
+        "sha256": "b11976042b17931116b2f59bd5779a4f603531eeae88f954b2da9d65d0c48c1c"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0013.part",
+        "sha256": "cd8ad99111ce402402f40f9c7214eba99504ad2ad2af0333a27ca6d729a7f7c9"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0014.part",
+        "sha256": "883db367cf1ebd7c0850aec00ce47338c3cb0f115ebe4862d0d148b2a0c8e618"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0015.part",
+        "sha256": "8951ba28f64363eddfa2b0ae7697e971fe5d4651b538ff1549632be37ecda690"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0016.part",
+        "sha256": "5914ef1fea653ec7acd927204ae34c8190a2f94150c9e35c3a0eb0deee9e8dbe"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0017.part",
+        "sha256": "75d95a573fd8947e94bbe3ab873fdbd431071d2e87b18af5e9b3f958e4d0e045"
+      },
+      {
+        "path": "parts/archives/6-004-computation-structures-spring-2017/0018.part",
+        "sha256": "94b08f072b185035000d05c42f7e2770c1539a6d9a99d2c16217f54577f0ff71"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-006-introduction-to-algorithms-spring-2020.zip",
+    "size": 42713767,
+    "sha256": "a740b5a2e4cf0afddd4fa3d2621da342054379b6bd9c442430fd10160246198b",
+    "parts": [
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0000.part",
+        "sha256": "3d9f655eb99983309f2c402b83eae9ccb5f3357f086a66458c05e4892d354c9d"
+      },
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0001.part",
+        "sha256": "379075af66ac87880ca99a3a6886c4e9a2ab61b8af2698d898a5526be1575991"
+      },
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0002.part",
+        "sha256": "8674b803b8a1ad61588e538a19d0feaadb7a9002984c67dffd538c7bd2cfda7a"
+      },
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0003.part",
+        "sha256": "b2fc9173b2bda14a4953ee8533dad3840828189bf38eec3bd08fde61275f4a74"
+      },
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0004.part",
+        "sha256": "a9c2e8422375b78e917337647ea7420563e12f97d496c15eb3480636fff2a51d"
+      },
+      {
+        "path": "parts/archives/6-006-introduction-to-algorithms-spring-2020/0005.part",
+        "sha256": "e754281d7c904673c234182185c9b6fb32ad2efe136f99567bd95b6642f83155"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-033-computer-system-engineering-spring-2018.zip",
+    "size": 28605139,
+    "sha256": "a25f68027d250513f66774297620ba1e4b7aaf8d9263d71bce52218cff106f16",
+    "parts": [
+      {
+        "path": "parts/archives/6-033-computer-system-engineering-spring-2018/0000.part",
+        "sha256": "a19e522b8dc92a40eae7da42fcb4f6d2d74a62c7fbad7dc1c0fc79b5c4930267"
+      },
+      {
+        "path": "parts/archives/6-033-computer-system-engineering-spring-2018/0001.part",
+        "sha256": "6645739c23927d2cff5f6262d7760720597bdc9118e05a515eea758f43f2d2eb"
+      },
+      {
+        "path": "parts/archives/6-033-computer-system-engineering-spring-2018/0002.part",
+        "sha256": "342326b84b589aec37c34bee3b07faaf08db693a3c62f30cf4779d231c2de917"
+      },
+      {
+        "path": "parts/archives/6-033-computer-system-engineering-spring-2018/0003.part",
+        "sha256": "4dfcb5ee6390c390eb745a3e11de404fb394bc89674e647e634f2787174a0f3e"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-042j-mathematics-for-computer-science-spring-2015.zip",
+    "size": 34899659,
+    "sha256": "0c7aea8c9c70a757f6a5b4f4e7987e6198415e56f035f2b90f2b333badfe5914",
+    "parts": [
+      {
+        "path": "parts/archives/6-042j-mathematics-for-computer-science-spring-2015/0000.part",
+        "sha256": "460cf7e1462086b0008b198cc35ba0204659651d020ae5a9d720b3396e36ad63"
+      },
+      {
+        "path": "parts/archives/6-042j-mathematics-for-computer-science-spring-2015/0001.part",
+        "sha256": "80a0d66ddd9d5bfd019b118885f7366b25395bf228b1ceedb5638221a89baa05"
+      },
+      {
+        "path": "parts/archives/6-042j-mathematics-for-computer-science-spring-2015/0002.part",
+        "sha256": "23b3d2870778a91e76d8050be77e559d5e82b30d793cf0589921884fc35d3132"
+      },
+      {
+        "path": "parts/archives/6-042j-mathematics-for-computer-science-spring-2015/0003.part",
+        "sha256": "35f7ddd2ed908625f58a1adf0fef9ddfbe8c2f1a4014114b6519eaa6bc81226a"
+      },
+      {
+        "path": "parts/archives/6-042j-mathematics-for-computer-science-spring-2015/0004.part",
+        "sha256": "673543cba8ae8b40d93566ccfc0d2448e613ef3a0b6bd31b466db376592a2ed9"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-046j-design-and-analysis-of-algorithms-spring-2015.zip",
+    "size": 102927835,
+    "sha256": "b2e72c5a1a0b254f4dcc8d9f8f263b3ec835cc4ec1b7aea4fe7fb79f7b05aecd",
+    "parts": [
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0000.part",
+        "sha256": "9425f446dbc557e6fffce245a907c1cea2905589e0242745ec666083604c6ae0"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0001.part",
+        "sha256": "9ea2fbcb301a32146b7692d2a84b2557d5b9a2b0fcb5e60992cadecf4beb722b"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0002.part",
+        "sha256": "11da291c25e42b2a8947d01a57200a28b1a2778450111ef3c10bcb2b5ea09757"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0003.part",
+        "sha256": "f63f50065ebc98f8707fac994000daf6c1c01a48cc371a7d0f53b9d24f8418b8"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0004.part",
+        "sha256": "87000ec87b2df43d41462604030571103b52d8f48f5987ff4dbc66651658e5d6"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0005.part",
+        "sha256": "76869c18576df533a2cd5ec66198e99ddcf93ba322d9091aa4db42b0d0676d43"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0006.part",
+        "sha256": "eb448b61cbad773fac3f22861cda69c364ab5c7755feb751a432f29249fdbef0"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0007.part",
+        "sha256": "1734e136089d8ceb2de4dcacb0e17d782f8a0591a861db8545496e67036b6a57"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0008.part",
+        "sha256": "a2e87b83b8b5e2e044723fabd8edfaf802521a4a67cea917793d6a255b9f2080"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0009.part",
+        "sha256": "f1fa5b9efe8b1c4d16cbd07b77bea3e833b593b2377cb361e3cffad380ac6278"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0010.part",
+        "sha256": "7e8bd81cd881d3ad304233b41da53dcdc0a4423743c760e66c09c7a5923880a4"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0011.part",
+        "sha256": "3f5eb5b52cd2b312be981cac3ff7d166084a800a6e82ecabae04d0769feceee1"
+      },
+      {
+        "path": "parts/archives/6-046j-design-and-analysis-of-algorithms-spring-2015/0012.part",
+        "sha256": "20ac35e39547e1e6bd6b2cca6dbd070c9dcc7b361b5a488e653ef9f32ec2efe2"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-172-performance-engineering-of-software-systems-fall-2018.zip",
+    "size": 104367876,
+    "sha256": "724dc005fa564aa581d7d074407dafb5f5ccee07153b7ffbc03aca3dce6eb5c6",
+    "parts": [
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0000.part",
+        "sha256": "44dc4d42107d5d927b4e52c61e2dd457f249353d8c4abbb4946fbbdefee3cf3b"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0001.part",
+        "sha256": "804407d3504f7b446186b97b01bbe3c343da751dd5e4fb8b186f9d2831677101"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0002.part",
+        "sha256": "5ff2ccd5991e08d9abed1e09f758c4b710c22647c846079fceb7263f4c2ff564"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0003.part",
+        "sha256": "03cd2439140c4ee983b30b0b1aa334cbc725e54596b6f20a02632f6a0b88adee"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0004.part",
+        "sha256": "eda54fc28b1bf3a6ee69fd2da661b9010115a47131f5b32a66ece93d31674a07"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0005.part",
+        "sha256": "941abd5e29dd94a7b174e013f2694ee72cb69af812e4ca3a467821c269e5b34a"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0006.part",
+        "sha256": "2a31f80a541c8986c2b83e53ddcba37826b1338f253e8c9640c847a840cd00f0"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0007.part",
+        "sha256": "7deca8bbb947d5b0303516e6cb3abe887b8eba899dcf64edb0a8ff0a2a428f99"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0008.part",
+        "sha256": "acf3936ab64f3bb4e059efbab5b6d399a328270909bd3a798271ae4d270257f3"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0009.part",
+        "sha256": "a2d64879690c32e8129d3258d9eb644f3de68cea466ddcce64b9f962bdc9c2fc"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0010.part",
+        "sha256": "1d972031fadbe0d8de4fd4e8d7bd857ad29f27bdf7d96db013675b2d6b2a2c8f"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0011.part",
+        "sha256": "db4e4f9281c7e36961bd38c63e742b2a77bf783a54ca1b351761e3157c077e7e"
+      },
+      {
+        "path": "parts/archives/6-172-performance-engineering-of-software-systems-fall-2018/0012.part",
+        "sha256": "ca114c11ed17bd5ed1709b36ef5df7a6de2a23912299e598d75481531bb340d6"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-828-operating-system-engineering-fall-2012.zip",
+    "size": 38848454,
+    "sha256": "a13f369abc2cdef83b09049e249288ed9234db48ead6ee503d2eeae48d99852f",
+    "parts": [
+      {
+        "path": "parts/archives/6-828-operating-system-engineering-fall-2012/0000.part",
+        "sha256": "581cf68d8a0a229bdd12fd1946e3955a753f4fe1955eb268706ea4dd0038c940"
+      },
+      {
+        "path": "parts/archives/6-828-operating-system-engineering-fall-2012/0001.part",
+        "sha256": "4d33084323212512414e4d484c991ae8cf5443d2deeed479623237207bc626e9"
+      },
+      {
+        "path": "parts/archives/6-828-operating-system-engineering-fall-2012/0002.part",
+        "sha256": "40865a7c9301a45a746cfdc9a79f76410f8a38ae4a79f434363ce0b081df852a"
+      },
+      {
+        "path": "parts/archives/6-828-operating-system-engineering-fall-2012/0003.part",
+        "sha256": "07b02c80c863f43df3b71ce98b35d85e9f9047c1f7303b81d78818cfdb47d3ed"
+      },
+      {
+        "path": "parts/archives/6-828-operating-system-engineering-fall-2012/0004.part",
+        "sha256": "25fb6ed22cc3c49743accd668d08ee743cee5a8a2fc610d27351f5cd2e9e221f"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-830-database-systems-fall-2010.zip",
+    "size": 17390659,
+    "sha256": "876112f5b789af19cee1ef3d14a5fd96329b0412a38efb3def49e12085428b67",
+    "parts": [
+      {
+        "path": "parts/archives/6-830-database-systems-fall-2010/0000.part",
+        "sha256": "ee02e29cd7bfa0747cc2c97955ed7e97677df39c3deea01a0cd7a1c78c64e1e9"
+      },
+      {
+        "path": "parts/archives/6-830-database-systems-fall-2010/0001.part",
+        "sha256": "fc864a9de04a2a021d1fffd3d0c33f43c66ee485fa3b14a3ae66a7b6af14939f"
+      },
+      {
+        "path": "parts/archives/6-830-database-systems-fall-2010/0002.part",
+        "sha256": "157e74deb1be8a79d452d630b6591a57ddf32a28bdf7915216bb22804b0d7bdf"
+      }
+    ]
+  },
+  {
+    "archive": "archives/6-858-computer-systems-security-fall-2014.zip",
+    "size": 625109445,
+    "sha256": "8c484091ead6cb7e29e42b5eed09e4c93ad1a0605478d60af7373e29ee04f611",
+    "parts": [
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0000.part",
+        "sha256": "85934dfe028908560dacd2ac73dca65d8eaa43dbda18363ae34420291a6b96a0"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0001.part",
+        "sha256": "019581f4cc6e06f938c52b44d242c920712c8153d975255f6ae95af95b97b3f9"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0002.part",
+        "sha256": "7cc7ed86bca7716aab55c224a13290b9300aafd03cba81db0b7078d4d06fe947"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0003.part",
+        "sha256": "0be50b63ba57a75a7e6ef38dd1ff1c196f83fc9f0ba643bb46a8e95a0006856e"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0004.part",
+        "sha256": "bd837bb67fd1ae54dcb68f4892bbd21857430876811c8eb6bff2e06edb7bd3a8"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0005.part",
+        "sha256": "66be2f9b0f3ba5b158bc55c0bf01945bbca258904289c74cf0903adffa5eef0f"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0006.part",
+        "sha256": "56398a7ef1c50c140074693de905ec36bb01865fc8b88be6ce441d139ad154e0"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0007.part",
+        "sha256": "2c981a28b4fa8bc50d72f0643bc00e0f9ea5905c908547294968232165458243"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0008.part",
+        "sha256": "bd0d05ff1dbbbd70794857bc592b6e2b2b9ebd264a0785ef8c24d3e82ececf30"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0009.part",
+        "sha256": "efe76c0a250d6fdc1bda162af7819e121cec3031d31885f43651a49ca3a42335"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0010.part",
+        "sha256": "843ac6d0388c3ba37164c417ba2cc824f177f91e1d5dbf8654f359abc4324f2c"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0011.part",
+        "sha256": "04d2f14553aeb9bf5fc19891ff364521ea3b42b4cdc291ee6705747f301d32ae"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0012.part",
+        "sha256": "b3a310327bcf7b1ff533325cf21f69033387bba89bff0e82e7f14e7fac621935"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0013.part",
+        "sha256": "9e0f2ebbd8e100999c89058abce66e67efaa0cc9b7e7f653cdafc3d7d346588b"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0014.part",
+        "sha256": "2e03c50225ba1c0bfe324de31ae9515fe4e1c330da0eec777a5c1a10cb0f0b75"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0015.part",
+        "sha256": "7a0141a49a630907cddf126be5fbb9066889823e1b4bc736952c12c60576cd3b"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0016.part",
+        "sha256": "a57a3f1815d0dd4c8721a6e450e4db52dd47e697f5f788b3a80fcedbdb39c50a"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0017.part",
+        "sha256": "5e420d137dcd718914f3a9ffad2d7551dbdb15785ba2a0a7e228de96c148fce3"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0018.part",
+        "sha256": "db4f03a15fb69f1c2a547b096b235462b5e6d3d2af571c31aece3b3272c5207b"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0019.part",
+        "sha256": "7e4db0de6add6ade8f6076737a8fcfb1532b2b47e9c514c3ace5eaca44035872"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0020.part",
+        "sha256": "f41372801440b12f4ae46f4cceee98b0771dbeea5352e83f09f3c986f98396ca"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0021.part",
+        "sha256": "16d8142fde2dfba5a6c60a5d5f6377dc06d22fa9dc9335732c7856f067af54ca"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0022.part",
+        "sha256": "d8ab565f02e6b2e0ef05c317a6c8e2c43a78ca0c1891d85cecd65247778a664e"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0023.part",
+        "sha256": "3c02d0c92977d4939b09c60ee8ba745965468bcff9860c8250005be0585bbf84"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0024.part",
+        "sha256": "786d79908b0b85139b063ccd1767cd2be254766506252799554ce28f6d18e529"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0025.part",
+        "sha256": "8a99e9e99398363b31bd1fa5402bb011224d065190ec1021337ae61c916679a5"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0026.part",
+        "sha256": "facb092f5ed68d81e75d805f87b4d87695ea022d4ffac9e5ef2a17a8f454133a"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0027.part",
+        "sha256": "6b2ea1976519c55264c55e46538bd423af0672a33530e49a92832e16f4c13b16"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0028.part",
+        "sha256": "66e28f9caa25d1b463afb5c614e23392f8277a5d1ac15bb5a56193809407d8ff"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0029.part",
+        "sha256": "dd3cd2f26bb6ed1ddda9a6a4d73f7db20565ad860a57da4f2e0643f4b479beca"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0030.part",
+        "sha256": "9d5b50112e64b2483263a8149c02f812678373051ea27b9571f205551d09ab1e"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0031.part",
+        "sha256": "6ca186c99de5481a76d9717bce3da37c093865c4a7bb69d3c16c56c2c7954aaa"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0032.part",
+        "sha256": "b77a6c08d176027a81510796b64f622ea179c4b8ed9d58d6fe4355060e237be0"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0033.part",
+        "sha256": "75fb0cbcbd300ab9ff234eb4ea3a8e8fc084c15d7cd0633ef44347f45a29f874"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0034.part",
+        "sha256": "6eba3317edb9430d1d8777863a6e60852ff3e97b2e89af3c40cd45431695215c"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0035.part",
+        "sha256": "f0a0cb8a10481366fc1333c9eecd527012a710713bc647c4d043c45c60656ece"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0036.part",
+        "sha256": "321f4e00319f65cd606cfef7546702d8738ec9de9e2801ee01f2a84e46c032e9"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0037.part",
+        "sha256": "8bdfb186ecc5664885b99afa2cdfdf46e7fb49ade2dd9a9172e734d758d9c704"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0038.part",
+        "sha256": "398286d81660d735cfaf0e12a0af1dc1b07fa9466d96d4dc2fd91039f534cb9c"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0039.part",
+        "sha256": "6d894ad430f14621f60f851ccac3bcb0305775383e471dcb488179052591a3f6"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0040.part",
+        "sha256": "de4f8cb36508e859570ffc0579f119cd02d98e0c5543785d5a17f85382d310cd"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0041.part",
+        "sha256": "a421e83c33cecdac85bb8a9a2b4b57b93fbec559835c7d7c58c9ab7fd73b1b5f"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0042.part",
+        "sha256": "5a6765dd1ecbee9758531ea6ab0fd6621ce72f104b973ff2ee3034c3beec41ed"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0043.part",
+        "sha256": "7cba72e1c3b2ce2ad9c0ffa1d744fa7d7f39f917abcb8936da7e090c5fe98c50"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0044.part",
+        "sha256": "088973111b5b43d896375b21f3997e40afd7dfca8c3c2510ea889680a08bf346"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0045.part",
+        "sha256": "a5aa8909c9c1a357fe2ff0f91f87e32e5cb18e696075562f81c4048a5ffdd1d2"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0046.part",
+        "sha256": "ad78f5af0e6b426ce8bd245853f54b96d706ac0a57727adc3d4b04197861e698"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0047.part",
+        "sha256": "59b3d680d03f70f4fe27c66010378e9b82fbe5a8f8aa4aeeb0fbcc332fd5cfb1"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0048.part",
+        "sha256": "54523644104c841f2d62c5b0ddb4e9991e61e597e9da595819138a9fdead711d"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0049.part",
+        "sha256": "a8ab653423e7310922770428bd229409df41cf8e8563e66dcc313b6fde6b8901"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0050.part",
+        "sha256": "19fbda5835879253f694766007f1da40a9edabc39ef9408b2abe0c4d06fb02b4"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0051.part",
+        "sha256": "96d9c22aa36c433248eeadebfdd1a9a3119ba849d13b82e4bfcf68292d47c310"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0052.part",
+        "sha256": "d11e170df5040416fda3297d677193e248cc42a55a8ce77d24224a1c8f1d7a32"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0053.part",
+        "sha256": "bdf89d238ddec2e912a0104d6af7ca63b99b6e045f9bb1c42800aabc0c241dde"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0054.part",
+        "sha256": "8365ba63e4c8934d7f4a463516b8f1093fbd2838e52f203e3b9c23ac424600bc"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0055.part",
+        "sha256": "3aa97b162fb6fc9c38be3b3f44df6c69299295026afb90f6ff9458c8155f0366"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0056.part",
+        "sha256": "d653ee72b3723b11e3525975fbb64d2dff46f99643e0f17b8489e963365be875"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0057.part",
+        "sha256": "ecab399bf24ecf0b63f6ef45c85c647d22ad4cbcb0553dd7e9a364be3d1b093a"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0058.part",
+        "sha256": "e498f1c02908f1d42c17257860685ba2076c69da0688950c51450162efb0f511"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0059.part",
+        "sha256": "558f5e0e2e18f43e81fd23bd6b8c79f6a43c3ccf6d5d4625a7e5fedf4bf8edba"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0060.part",
+        "sha256": "63f7f21e5ab374913c1559b3acce71cef028f32725a700260b378204c90c8e8e"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0061.part",
+        "sha256": "349027fec51bd21ea2a89ed460594602965a8db90837dc0cb4352f55a99d3c26"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0062.part",
+        "sha256": "4a9b77cd57aa94d329a144ee6aa58a2d695e32f202a51473909f8d9d5c882453"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0063.part",
+        "sha256": "0f321c0936cf34c7b731edeabda7257da39c282c79725c5cb21c3cd6d4878d8d"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0064.part",
+        "sha256": "85b937ba475eb61e5840dd602c13e90528a9e6475190af84b8bcca6b0f527946"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0065.part",
+        "sha256": "bdb20cee8f6892ca379882edb3291269b6876857619098a65a3b74d52cd06fbf"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0066.part",
+        "sha256": "b95c25b85b76a4d02c6e367aa3958c86f79d170ae6def4e49864c5f402054c43"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0067.part",
+        "sha256": "903099c9f63da8d76bd6181ead61a849d8b81088489c304501f9fea111d03888"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0068.part",
+        "sha256": "d37e48a2a126035ea6802e0a95a34f14c16c609e74883d3f0507a0f31a985e2c"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0069.part",
+        "sha256": "ba6d727dde3c1277f8d1b94def658c288e6c1d785aee6e7305f4c58cd458cdde"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0070.part",
+        "sha256": "691ffa4b0e7443e7d0a7c9602c7e12fb4a97b421f02b4d390f39a41c8db84a35"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0071.part",
+        "sha256": "22a6af2cccec15eab18351dc908d4cf81b71ee338217a7bbc9e407ea4124ed7e"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0072.part",
+        "sha256": "80b6e0015d823f993baaf2c50ccc7a0000e1a4544a3b46d86fa5fe91809cfafb"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0073.part",
+        "sha256": "ce8e431fdc3dc560af4823eb7c8253b3b278f3be12ffdbe6fb2f16ebd4162b4f"
+      },
+      {
+        "path": "parts/archives/6-858-computer-systems-security-fall-2014/0074.part",
+        "sha256": "6eda23a70d602421ee12d5f8fd3d8fc0c809e4138cee114d99ac200aee66d5ee"
+      }
+    ]
+  },
+  {
+    "archive": "additional-material.zip",
+    "size": 32235074,
+    "sha256": "30944e5e626da12d07d2e835d377cba79fc6d4fa17f09e9dd28970b8fd98a81f",
+    "parts": [
+      {
+        "path": "parts/additional-material/0000.part",
+        "sha256": "0371e036b7571fb02e22cbc1456b4ed4132286b0d103e9fe77109ef7091a92f8"
+      },
+      {
+        "path": "parts/additional-material/0001.part",
+        "sha256": "ccce86dd484e710de7c435ddead7a108686869d1b5ce64f2f04665a9000a2ba6"
+      },
+      {
+        "path": "parts/additional-material/0002.part",
+        "sha256": "9dc6a9183a30722c6829633a5a66992e097ef36c650f94ad2e381147e2171d04"
+      },
+      {
+        "path": "parts/additional-material/0003.part",
+        "sha256": "b2acb1736d382ebc8b25be3f099cac45ac001f7ba8d7980cc33be987563d3997"
+      }
+    ]
+  }
+]
