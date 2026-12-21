@@ -1,10 +1,9 @@
 // Practice: Reflex (rewrite from memory), cards (spaced repetition), a spoken mock interview, and progress.
-// State lives in localStorage under relight-train, and is mirrored to the artifact's notes when that is available.
+// State lives in localStorage under relight-train; sync.js copies it to your account (notes/ls-relight-train) inside claude.ai.
 {
 const {$,el}=RB,K='relight-train',DAY=864e5,HOUR=36e5;
 let T={rx:{},cards:{},mock:[],days:{},pts:{rx:0,cards:0,mock:0}};
 try{const s=JSON.parse(localStorage.getItem(K)||'{}');T={...T,...s,pts:{...T.pts,...(s.pts||{})}}}catch{}
-let db=null;window.claude?.use?.('db').then(d=>db=d).catch(()=>{});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(T))}catch{}};
 const today=()=>new Date().toISOString().slice(0,10);
 const html=(t,h,p={})=>{const e=el(t,p);e.innerHTML=h;return e};
@@ -14,7 +13,7 @@ const when=t=>{const d=t-Date.now();if(d<=0)return'due now';if(d<HOUR)return'in 
 /* ---------- progress ---------- */
 const RANKS=[[0,'Intern'],[400,'Junior engineer'],[1200,'Engineer'],[2500,'Senior engineer'],[4500,'Staff engineer'],[7000,'Principal engineer'],[10000,'Distinguished engineer']];
 const resState=()=>{try{return JSON.parse(localStorage.getItem('relight-res')||'{}')}catch{return{}}};
-const resPassed=()=>{const R=window.RES||{},S=resState().done||{},out=[];for(const m in R)for(const x of R[m].ex||[])if(x.code&&S[x.id+':0'])out.push([m,x]);return out};
+const resPassed=()=>{const R=window.RES||{},S=resState().done||{},out=[];for(const m in R)for(const x of R[m].ex||[])if((x.code&&S[x.id+':0'])||(x.script&&window.RSANDBOX?.passed(x)))out.push([m,x]);return out};
 const casesSolved=()=>RB.solvedSet?[...RB.solvedSet()]:[];
 function xp(){return casesSolved().length*100+resPassed().length*40+T.pts.rx+T.pts.cards+T.pts.mock}
 const rankOf=x=>{let i=0;RANKS.forEach((r,k)=>{if(x>=r[0])i=k});return i};
@@ -25,7 +24,7 @@ function toast(b,t,c=''){let w=$('toasts');if(!w){w=el('div',{id:'toasts',ariaLi
 function hud(){const x=xp(),r=rankOf(x),nx=RANKS[r+1],s=streak(),box=$('hudR');if(!box)return;
   const bar=el('i');bar.style.width=(nx?Math.min(100,(x-RANKS[r][0])/(nx[0]-RANKS[r][0])*100):100)+'%';
   box.replaceChildren(el('a',{href:'#progress',className:'chip',title:'Progress'},el('b',{textContent:RANKS[r][1]}),el('span',{className:'xpbar'},bar),el('small',{textContent:x+' XP'+(s?` · ${s}-day streak`:'')})))}
-let syncT=0;function sync(){clearTimeout(syncT);syncT=setTimeout(()=>{db?.put?.('notes/train',T).catch?.(()=>{})},1500)}
+function sync(){} // sync.js mirrors relight-train whenever save() writes it
 
 /* ---------- Reflex: rewrite from memory ---------- */
 const sched=(r,v)=>{const ivl=r.ivl||0;if(v===0){r.ivl=0.01;r.n=0}else if(v===1)r.ivl=Math.max(1,ivl*1.2);else if(v===2){r.ivl=r.n?Math.max(3,ivl*2.5):3;r.n=(r.n||0)+1}else{r.ivl=r.n?Math.max(7,ivl*3.5):7;r.n=(r.n||0)+1}r.due=Date.now()+r.ivl*DAY;return r};
@@ -46,7 +45,7 @@ function rxOne(){const box=$('rxbox'),p=RX.q[RX.i];if(!p)return rxDone();const t
     if(r.e){say.textContent='';out.replaceChildren(el('li',{className:'no',textContent:r.e}));return}
     const ok=r.t.filter(v=>v===1).length;say.textContent=`${ok} of ${r.t.length} pass`;out.replaceChildren(...p.labels.map((l,i)=>el('li',{className:r.t[i]===1?'ok':'no',textContent:(r.t[i]===1?'✓ ':'✗ ')+l})));
     if(ok===r.t.length&&!passed){passed=true;secs=(Date.now()-t0)/1000;showRate()}}});
-  const peek=el('button',{textContent:'Show my last passing version',onclick(){if(!confirm('Looking counts this one as “again”. Show it?'))return;peeked=true;ta.value=p.peek()||'(No saved version.)';showRate()}});
+  const peek=el('button',{textContent:'Show my last passing version',onclick(){const b=this;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Looking counts this one as “again”. Tap again to show it';setTimeout(()=>{delete b.dataset.armed;b.textContent='Show my last passing version'},4000);return}peeked=true;ta.value=p.peek()||'(No saved version.)';showRate()}});
   function showRate(){const sug=peeked?0:secs<=p.mins*36&&runs<=1?3:secs<=p.mins*60?2:1;rate.hidden=false;rate.replaceChildren(el('span',{className:'src',textContent:peeked?'You looked, so this one comes back soon.':`Passed in ${fmt(secs*1000)} with ${runs} run${runs>1?'s':''}. How did it feel?`}),
       ...['Again','Hard','Good','Easy'].map((t,v)=>el('button',{textContent:t,className:v===sug?'go':'',disabled:peeked&&v>0,onclick(){const r=sched(T.rx[p.id]||{},v);r.last=v;r.secs=Math.round(secs);T.rx[p.id]=r;save();gain([0,10,20,30][v],['rx',`Recalled ${p.kind}`]);RX.i++;rxOne()}})))}
   box.replaceChildren(el('div',{className:'drillhead'},el('span',{className:'k',textContent:`${RX.i+1} of ${RX.q.length} · ${p.kind}`}),clock),el('h3',{textContent:p.title}),html('div',p.contract,{className:'contract'}),ta,el('div',{className:'row'},run,peek,el('button',{textContent:'Stop the round',onclick(){RX=null;rxList()}}),say),out,rate);tick()}
@@ -122,8 +121,8 @@ function progress(){const box=$('progbox'),x=xp(),r=rankOf(x),nx=RANKS[r+1],sol=
     el('p',{className:'src',textContent:'Ranks follow the usual engineering ladder. XP comes from work that can be checked: 100 per case, 40 per Residency exercise, and points for recall, cards and mock interviews.'}),
     el('table',{className:'tb'},el('tbody',{},...[['Cases solved',`${sol} of 35`],['Residency exercises passed',String(rp)],['Recalled from memory',`${rxn} different, ${T.pts.rx} XP`],['Cards scored',`${cn} different, ${T.pts.cards} XP`],['Mock interviews',`${T.mock.length}, ${T.pts.mock} XP`],['Streak',streak()===1?'1 day':`${streak()} days`]].map(([a,b])=>el('tr',{},el('th',{textContent:a}),el('td',{textContent:b}))))),
     el('h3',{textContent:'The last twelve weeks'}),el('div',{className:'cal'},...days),
-    el('h3',{textContent:'Backup'}),el('p',{textContent:'Everything is kept in this browser. Save a backup file now and then, and load it on another device.'}),
-    el('div',{className:'row'},el('button',{textContent:'Save a backup',onclick:backup}),(()=>{const f=el('input',{type:'file',accept:'application/json'}),l=el('label',{className:'file'},'Load a backup',f);f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(!confirm(`Replace this browser’s progress with the backup from ${j.saved||'an unknown date'}?`))return;for(const k in j.data)if(k.startsWith('relight'))localStorage.setItem(k,j.data[k]);location.reload()}catch{toast('Not loaded','That file isn’t a Relight backup.','bad')}};return l})(),el('span',{id:'bksay',className:'src'})))}
+    el('h3',{textContent:'Your devices'}),(()=>{const p=el('p');const f=st=>p.textContent=st==='account'?'Your progress, notes and lab code are saved to your Claude account, so the Claude app on your phone and claude.ai on a computer show the same place. A backup file is still a good idea now and then.':'Right now progress is kept in this browser only. Open Relight in the Claude app or on claude.ai to keep it on every device, or move it with a backup file.';window.RSYNC?f(RSYNC.state):f('local');window.RSYNC?.on(f);return p})(),
+    el('div',{className:'row'},el('button',{textContent:'Save a backup',onclick:backup}),(()=>{const f=el('input',{type:'file',accept:'application/json'}),l=el('label',{className:'file'},'Load a backup',f);f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(!j||!j.data)throw 0;const go=el('button',{className:'go',textContent:`Replace this browser’s progress with the backup from ${j.saved?j.saved.slice(0,10):'an unknown date'}`,onclick(){for(const k in j.data)if(k.startsWith('relight'))localStorage.setItem(k,j.data[k]);location.reload()}});$('bksay').replaceChildren(go)}catch{toast('Not loaded','That file isn’t a Relight backup.','bad')}};return l})(),el('span',{id:'bksay',className:'src'})))}
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 async function backup(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('relight'))data[k]=localStorage.getItem(k)}const s=JSON.stringify({saved:new Date().toISOString(),data}),name=`relight-backup-${today()}.json`,b=new Blob([s],{type:'application/json'});
   try{if(dl){await dl.save({filename:name,data:b});$('bksay').textContent='Saved.';return}}catch{}
