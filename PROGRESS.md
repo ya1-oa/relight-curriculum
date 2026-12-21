@@ -1,8 +1,48 @@
 # Progress receipts
 
-Newest first. Each receipt claims only what ran. A new session reads the latest receipt, then HANDOFF.md.
+Newest first. Each receipt claims only what ran. A new session reads the latest receipt, then HANDOFF.md, then the HANDOFF.md on whichever branch it continues.
 
 ## RELIGHT PROGRESS RECEIPT
+
+- checkpoint: CP-0003 (2026-12-21, main at c56675c, plus four unmerged branches)
+- curriculum phase: every row of the CURRICULUM_AUDIT.md mapping table whose course is in the library is now built. Four of those rows are still on branches and not merged: 6.042J, 6.006/6.046J, 6.858 and 6.172.
+- rebuilt on a read MIT course: 11/52 on main → 17/52 once the branches merge
+  - the new six: F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172
+- branches (each one commit from e666ca8, all dated 2026-12-20):
+  - `mit-6042-rebuild` 4f2170b (PR #5): F2 and the mathlab lab, 12 checks
+  - `mit-6006-rebuild` 9654ddd (PR #7): F3 and F4, the dslab lab (10 checks) and the graphlab lab (11)
+  - `mit-6858-rebuild` 4e2a3d9 (PR #8): B6 and the seclab lab, 11 checks
+  - `mit-6172-rebuild` 0dca6df: R9 and X2, and the perflab lab, 10 checks
+- exercises, all four merged: 263 → 285. Checked: 90 in the browser (411 tests), 53 by a local script or lab checker, 7 prediction drills, 17 problem sets. 24 are rubric-marked written defences. 94 are still self-reported. 8 modules still have no automatic check.
+- delta: 5 labs (54 checks), 6 problem sets, 6 written defences, refs mit6042, mit6006, mit6046 and mit6858, and mit6172 replacing the old `algo` ref in F3 and F4. Labs in total: 12 (198 checks).
+- completion: 21% → 33% of modules rebuilt (17/52), counting the branches. Cases rebuilt: still 0/34.
+- MIT read, from the branches' ledgers:
+  - 6.042J: sections 5.4, 8.2, 8.8–8.11, 16.4, 18.4 and 19.1–19.5
+  - 6.006: lectures 2–5, 7–13, 15 and 16
+  - 6.046J: lecture 12 and recitation 3
+  - 6.858: lectures 1, 6, 9, 13 and 17 (lecture 17's extraction is scrambled), and lab 3 with zoobar
+  - 6.172: lecture slides 2, 3, 7, 10, 11 and 14–17, and part of 8 (formulas are lost in the extraction)
+- changed in this block: PROGRESS.md only. Nothing was merged and no branch was edited.
+- tests run this checkpoint:
+  - `git merge` of each branch onto main, on a local scratch branch that wasn't pushed. 6.042J merges cleanly. 6.006, 6.858 and 6.172 conflict in HANDOFF.md, relight/resplan.js, relight/sdbkit.js and tools/build_sdbkit.py. Those are append-point conflicts: residency.js merged cleanly in every case.
+  - Each new lab's checker against its starter, `python3 -I check_<lab>.py`: mathlab 0/12, dslab 0/10, graphlab 0/11, seclab 0/11, perflab 0/10. That is expected.
+  - `node tools/audit.js` on e666ca8 and on each branch gives the counts above. The totals assume the four deltas simply add.
+- claimed by the branches, not rerun here: each reference passes 40 seeds; mutation results are mathlab 37/37, dslab 23/25, graphlab 26/29, seclab 40/40 and perflab 41/41. The references live in the claude.ai Project's `relight-private/`, not in the repo.
+- tests deferred:
+  - Running the references against the checkers.
+  - The browser checks (t2.py) and the case regression (t35) on the merged tree.
+  - A render check of the new psets at 390 px.
+  - Updating the artifact: it is still at 1797597170-4fc4, from before every rebuild.
+- blockers:
+  - **B1, still open:** the repo is public, and `tools/res2/*.json` holds the private solutions.
+  - B2: 6.005/6.031, 6.5840 and 6.837 are still missing.
+  - B3: the primary papers aren't in the library.
+  - B4: NUL bytes in some extractions.
+  - B5, new: four branches are unmerged and three of them conflict, with each other and with main, in the four shared files.
+  - B6, new: no linear algebra course, so F2's vectors and matrices stay as they were.
+- next contract: merge PRs #5, #7 and #8 and `mit-6172-rebuild` into main in that order, resolving the append-point conflicts by keeping every side. Then rebuild `relight/sdbkit.js` with `tools/build_sdbkit.py` instead of hand-merging it, run audit.js, t2.py and every lab checker on the merged tree, and update the artifact. After that: cases 20 onward and case 4 on Eberly, Gregory and primary papers, then the 35 modules with no course in the library.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
 
 - checkpoint: CP-0002 (2026-12-21, main at bde7efc)
 - curriculum phase: rebuilding the Residency on MIT courses (CURRICULUM_AUDIT.md mapping table). Rows for 6.830, 6.033, 6.828 and 6.004 are done. Rows for 6.042J, 6.006/6.046J, 6.858 and 6.172 haven't started.
