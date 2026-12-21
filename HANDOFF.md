@@ -32,6 +32,9 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
 - **Not read:** everything else, including the rest of 6.828, 6.004 and 6.042J.
+  - 6.006 (in part): the lecture notes for lectures 2 to 5, 7 to 13, 15 and 16.
+  - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
+- **Not read:** everything else, including the rest of 6.828, 6.004, 6.006 and 6.046J.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -105,6 +108,18 @@ The 6.042J mapping row is done.
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
 2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004 and 6.042J rows are done): F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+## Done on 2026-12-20: 6.006 and 6.046J (F3 and F4)
+On branch `mit-6006-rebuild` (from main after PR #4; F2's PR #5 is separate):
+- **Read:** as the ledger says. F3's and F4's existing in-browser exercises (F3-1 to F3-4, F4-1 to F4-4) are kept.
+- **dslab** (`lab/dslab/`, Python): a dynamic array that counts copies, a hash table with universal hashing, a binary heap with linear build and heap sort, merge, counting and radix sort. 10 checks. 23 of 25 broken variants caught; the other 2 only undercount the swap counter. Reference and mutation script in `relight-private/` (`dslab-reference.py`, `dslab-mutate.py`).
+- **graphlab** (`lab/graphlab/`, Python): BFS, full-DFS with topological order or cycle, invalidation, DAG relaxation, Bellman–Ford with −∞, Dijkstra, union-find, Kruskal, LCS, LIS, bowling and coin change, checked against brute force and Floyd–Warshall. 11 checks. 26 of 29 broken variants caught; the other 3 are equivalent. Reference and mutation script in `relight-private/`.
+- F3 and F4 each gained lesson sections, two lab exercises, a 12-question problem set and a written defence. New refs `mit6006` and `mit6046`; F3 and F4 now cite those in place of the older `algo` ref.
+
+The 6.006 and 6.046J mapping rows are done.
+
+## Next steps
+1. Publish the app's new version to the artifact once the branch is reviewed.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004, 6.006 and 6.046J rows are done, and 6.042J is in its own branch): B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
