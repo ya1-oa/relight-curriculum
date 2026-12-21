@@ -31,15 +31,12 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
-- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.042J.
   - 6.006 (in part): the lecture notes for lectures 2 to 5, 7 to 13, 15 and 16.
   - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
-- **Not read:** everything else, including the rest of 6.828, 6.004, 6.006 and 6.046J.
   - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
-- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.858.
   - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
-- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.172.
-- **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
+- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.006, 6.046J, 6.858 and 6.172. The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
+- **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
 - All 52 Residency modules have lessons, and the checks pass. The test results are in the claude.ai Project doc RELIGHT_TRACK.md.
@@ -109,9 +106,6 @@ On branch `mit-6042-rebuild` (from main after PR #4):
 
 The 6.042J mapping row is done.
 
-## Next steps
-1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004 and 6.042J rows are done): F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 ## Done on 2026-12-20: 6.006 and 6.046J (F3 and F4)
 On branch `mit-6006-rebuild` (from main after PR #4; F2's PR #5 is separate):
 - **Read:** as the ledger says. F3's and F4's existing in-browser exercises (F3-1 to F3-4, F4-1 to F4-4) are kept.
@@ -121,9 +115,6 @@ On branch `mit-6006-rebuild` (from main after PR #4; F2's PR #5 is separate):
 
 The 6.006 and 6.046J mapping rows are done.
 
-## Next steps
-1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004, 6.006 and 6.046J rows are done, and 6.042J is in its own branch): B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 ## Done on 2026-12-20: 6.858 (B6)
 On branch `mit-6858-rebuild` (from main):
 - **Read:** as the ledger says. B6's five earlier exercises (webhooks, JWTs, PKCE, retries, object-level authorisation) are kept.
@@ -132,9 +123,6 @@ On branch `mit-6858-rebuild` (from main):
 
 The 6.858 mapping row is done.
 
-## Next steps
-1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004 and 6.858 rows are done; F2 and F3–F4 are in pull requests 5 and 7): R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 ## Done on 2026-12-20: 6.172 (R9 and X2)
 On branch `mit-6172-rebuild` (from main):
 - **Read:** as the ledger says. R9's and X2's earlier exercises (Criterion, profiling, unsafe and Miri; layout, the thread pool, races and determinism under ThreadSanitizer) are kept.
@@ -145,9 +133,10 @@ On branch `mit-6172-rebuild` (from main):
 The 6.172 mapping row is done.
 
 ## Next steps
-1. Publish the app's new version to the artifact once the branch is reviewed.
-2. The mapping table in CURRICULUM_AUDIT.md is done once pull requests 5 (F2), 7 (F3 and F4), 8 (B6) and this one merge. The modules with no course in the library stay as they are.
+1. Update the artifact with the merged app. It is still at version 1797597170-4fc4, from before every rebuild.
+2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The modules with no course in the library stay as they are.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
+4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)
 Rebuild B2, B3 and R5 on 6.830. Each rebuilt module gets:

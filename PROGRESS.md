@@ -4,6 +4,42 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0004 (2026-12-21; all rebuild branches merged into main)
+- curriculum phase: every row of the CURRICULUM_AUDIT.md mapping table whose course is in the library is now built and on main. What remains is cases 20 onward and case 4, the 35 modules with no course in the library, and the missing courses.
+- rebuilt on a read MIT course: 11/52 → 17/52 on main (F2, F3, F4, B6, R9 and X2 added)
+- exercises: 285. Checked: 90 in the browser (411 tests), 53 by a local script or lab checker, 7 prediction drills, 17 problem sets. 24 are rubric-marked written defences. 94 are still self-reported. 8 modules still have no automatic check.
+- labs: 12, with 196 checks in total: simpledb 41, netlab 23 (its own HANDOFF section says 25; the checker prints 23), pbkv 23, txlab 16, beta 15, xvkernel 13, mathlab 12, graphlab 11, seclab 11, xvthreads 11, dslab 10, perflab 10. `relight/sdbkit.js` packs all 12.
+- completion: 33% of modules rebuilt (17/52). Cases rebuilt: 0/34.
+- changed in this block:
+  - Merged `mit-6042-rebuild` (cleanly), `mit-6006-rebuild`, `mit-6858-rebuild` and `mit-6172-rebuild`.
+  - The conflicts were all at append points, resolved as follows:
+    - `relight/resplan.js`: a structural three-way merge of its JSON, module by module and ref by ref. No field changed on both sides.
+    - `tools/build_sdbkit.py`: the union of the lab lists.
+    - `relight/sdbkit.js`: regenerated with the build script, not hand-merged.
+    - HANDOFF.md: unioned, then cleaned to one reading ledger, one "Not read" line and one "Next steps" section.
+  - The ledger now notes that the 6.033 textbook is in the repo but unread.
+- evidence: merge commits on main after 2c273fb (see `git log`). No lesson, lab or exercise content was edited by hand.
+- tests run this checkpoint:
+  - `node tools/audit.js` on the merged tree → the counts above. They equal the sum of the four branch deltas.
+  - `node --check` on every `relight/*.js` → OK. RESPLAN loads with 52 modules and refs mit6004, 6006, 6033, 6042, 6046, 6172, 6828, 6830 and 6858.
+  - Every lab checker against its starter → 0 passing in all 12 labs, which is expected.
+  - Headless Chromium on the merged app, modules D0, F1–F4, P2, B2, B3, B6, C1, C3, C4, R4, R5, R9, X2, Z1 and Z1b at 1280 px and 390 px. Every module renders its page, with no page errors and no horizontal overflow. The only console error is Google Fonts, which the sandbox blocks.
+- tests deferred:
+  - The reference solutions against the checkers (the references are in the claude.ai Project's `relight-private/`).
+  - t2.py against tools/res2 for the browser-checked exercises.
+  - The case regression (t35).
+  - Updating the artifact: it is still at 1797597170-4fc4.
+- blockers:
+  - **B1, still open:** the repo is public, and `tools/res2/*.json` holds the private solutions.
+  - B2: 6.005/6.031, 6.5840 and 6.837 are missing.
+  - B3: the primary papers aren't in the library.
+  - B4: NUL bytes in some extractions.
+  - B6: no linear algebra course.
+  - B5 is closed: everything is merged.
+- next contract: update the artifact with the merged app. Then rebuild cases 20 onward and case 4 on Eberly (with pages), Gregory (with sections) and primary papers, deriving formulas instead of handing them over and citing every figure. Then the self-reported exercises in modules that have no course.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0003 (2026-12-21, main at c56675c, plus four unmerged branches)
 - curriculum phase: every row of the CURRICULUM_AUDIT.md mapping table whose course is in the library is now built. Four of those rows are still on branches and not merged: 6.042J, 6.006/6.046J, 6.858 and 6.172.
 - rebuilt on a read MIT course: 11/52 on main → 17/52 once the branches merge
