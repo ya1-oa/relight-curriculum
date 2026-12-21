@@ -30,7 +30,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
-- **Not read:** everything else, including the rest of 6.828 and 6.004.
+  - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
+- **Not read:** everything else, including the rest of 6.828, 6.004 and 6.042J.
 - **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 textbook and its assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -93,9 +94,17 @@ On branch `mit-6004-rebuild` (built on `mit-6828-rebuild`):
 
 The 6.004 mapping row is done.
 
+## Done on 2026-12-20: 6.042J (F2)
+On branch `mit-6042-rebuild` (from main after PR #4):
+- **Read:** as the ledger says. F2's vector and matrix sections are not from 6.042J (the library has no linear algebra course) and are unchanged.
+- **mathlab** (`lab/mathlab/`, Python): preserved invariants and derived variables for Die Hard, fast exponentiation and binary search, checked on random states rather than runs; the Pulverizer, inverses, phi, modular exponentiation, RSA and the attack on Turing's code, with `pow` and `gcd` hidden; exact birthday, colliding-pair, retry and bound computations checked against enumeration. 12 checks. Verified: the starter fails all 12; the reference passes 40 seeds; all 37 broken variants are caught. Reference and mutation script in `relight-private/` (`mathlab-reference.py`, `mathlab-mutate.py`).
+- F2 gained lesson sections 5 to 7 (Floyd's method, number theory, probability); two lab exercises (F2-5, F2-6); a problem set (F2-7, 17 questions); a written defence (F2-8). New ref `mit6042`.
+
+The 6.042J mapping row is done.
+
 ## Next steps
 1. Publish the app's new version to the artifact once the branch is reviewed.
-2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828 and 6.004 rows are done): F2 on 6.042J; F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
+2. Follow the mapping table in CURRICULUM_AUDIT.md (the 6.033, 6.828, 6.004 and 6.042J rows are done): F3 and F4 on 6.006 and 6.046J; B6 on 6.858; R9 and X2 on 6.172. Each needs that course read first and the ledger updated.
 3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
 
 ## Earlier proposal (now done)
