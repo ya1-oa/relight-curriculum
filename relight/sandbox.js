@@ -12,6 +12,8 @@
 // window.RESCHECK (rescheck.js and sdbkit.js), so a new lab added there works here unchanged.
 {
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/';
+// Parts of the standard library that Pyodide ships as separate packages, and how a checker shows it needs them.
+const PKGS = [[/\bsqlite3\b/, 'sqlite3'], [/\b(pbkdf2_hmac|scrypt)\b/, 'hashlib']];
 const LIMIT_MS = 120000, KEY = 'relight-code';
 
 // Runs a checker the way `python3 check_x.py ARGS` would. asyncio.run cannot nest inside Pyodide's
@@ -46,10 +48,18 @@ def _relight_asyncio_run(main, *, debug=None):
         finally:
             loop.close(); asyncio.events._set_running_loop(prev)
 asyncio.run = _relight_asyncio_run
+# Pyodide has signal.SIGALRM but no alarm(). The checkers use it for a per-check time limit; here the
+# page's own limit on the whole run takes its place.
+import signal
+if not hasattr(signal, 'alarm'): signal.alarm = lambda seconds: 0
 def _relight_run(workdir, checker, args):
     os.chdir(workdir)
     sys.argv = [checker] + list(args)
     if workdir not in sys.path: sys.path.insert(0, workdir)
+    # hashlib picks up OpenSSL's functions (pbkdf2_hmac, scrypt) only when it is first imported, so if the
+    # hashlib package arrived after that, import it again.
+    if 'hashlib' in sys.modules and not hasattr(sys.modules['hashlib'], 'pbkdf2_hmac'):
+        for m in ('hashlib', 'hmac'): sys.modules.pop(m, None)
     for f in os.listdir(workdir):
         if f.endswith('.py'): sys.modules.pop(f[:-3], None)
     try:
@@ -125,7 +135,7 @@ function plan(x) {
     if (/pip install/.test(needs)) return { no: 'it needs packages from pip (' + needs.replace(/.*pip install/, '').trim() + ')' };
     if (/^\s*(import threading|from threading)|threading\.Thread|Thread\(/m.test(chk)) return { no: 'its checker starts threads, and Python in the browser can’t' };
     if (/start_server|open_connection|import socket|subprocess/.test(chk)) return { no: 'its checker opens network sockets, which the browser doesn’t allow' };
-    return { ...base, lang: 'py', label: 'Python 3.12, in your browser (Pyodide)', pkgs: /\bsqlite3\b/.test(chk) ? ['sqlite3'] : [] };
+    return { ...base, lang: 'py', label: 'Python 3.12, in your browser (Pyodide)', pkgs: PKGS.filter(([re]) => re.test(chk)).map(([, n]) => n) };
   }
   return { no: 'it needs ' + needs + ', which can’t run in a browser' };
 }
@@ -243,5 +253,5 @@ function box(x, opts = {}) {
     sum, con);
 }
 
-window.RSANDBOX = { plan, box, nodeless, HARNESS, passed(x) { const p = plan(x), r = C.runs[x.id] || {}; return !!p && !p.no && p.cmds.every((a, i) => r[i] && r[i].pass && !r[i].fail) } };
+window.RSANDBOX = { plan, box, nodeless, HARNESS, PKGS, passed(x) { const p = plan(x), r = C.runs[x.id] || {}; return !!p && !p.no && p.cmds.every((a, i) => r[i] && r[i].pass && !r[i].fail) } };
 }

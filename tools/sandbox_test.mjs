@@ -14,7 +14,7 @@ const [checkPath, yoursPath, ...args] = process.argv.slice(2);
 if (!checkPath || !yoursPath) { console.log('usage: node tools/sandbox_test.mjs CHECKER YOUR_FILE [ARGS]'); process.exit(2) }
 globalThis.window = { RESCHECK: {} }; globalThis.localStorage = { getItem: () => null, setItem() {} };
 new Function(fs.readFileSync(new URL('../relight/sandbox.js', import.meta.url), 'utf8'))();
-const { nodeless, HARNESS } = window.RSANDBOX, out = [], log = console.log;
+const { nodeless, HARNESS, PKGS } = window.RSANDBOX, out = [], log = console.log;
 const yoursName = path.basename(checkPath).replace(/^check_/, '');
 if (checkPath.endsWith('.mjs')) {
   const url = s => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
@@ -27,6 +27,8 @@ if (checkPath.endsWith('.mjs')) {
 } else {
   const { loadPyodide } = createRequire(path.join(process.cwd(), 'noop.js'))('pyodide');
   const py = await loadPyodide();
+  const src = fs.readFileSync(checkPath, 'utf8'), pkgs = PKGS.filter(([re]) => re.test(src)).map(([, n]) => n);
+  if (pkgs.length) await py.loadPackage(pkgs);
   py.setStdout({ batched: s => out.push(s) }); py.setStderr({ batched: s => out.push(s) });
   py.FS.mkdirTree('/work');
   py.FS.writeFile('/work/' + yoursName, fs.readFileSync(yoursPath, 'utf8'));

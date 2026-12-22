@@ -4,6 +4,39 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0005 (2026-12-21, branch `cp-0005`, from main at b59e31a)
+- curriculum phase: the artifact now holds the merged app, and the rebuild of the cases has started. Case 4 is done; cases 20 to 35 remain.
+- corrects CP-0004:
+  - "All rebuild branches merged" missed PR #6, `relight-app-sandbox` (labs in the browser, progress on every device).
+  - The artifact wasn't at 1797597170-4fc4. It was at 1797763881-2ce2, which was PR #6 file for file. Publishing main as it stood would have removed that work.
+- changed in this block:
+  - Merged `relight-app-sandbox` (no conflicts).
+  - Fixed `relight/sandbox.js`. All five labs added since PR #6 (mathlab, dslab, graphlab, seclab, perflab) stopped in the browser before their first check: Pyodide has no `signal.alarm`, and no `hashlib.pbkdf2_hmac` until its `hashlib` package is loaded.
+  - Rebuilt case 4 (sphere tracing): a proof that a step can't cross the surface, the Lipschitz bound, derived box and torus distances, which set operations are exact and which are bounds, the choice of h for normals, a step-count formula with a table, and the error at arrival. 10 hand traces (was 4), 13 checks (was 6), 5 questions (was 3). The function list is unchanged on purpose: `gives()` in lab.js reads a case's exports from its stub, so adding one would break saved solutions in every later case.
+  - `tools/res/t2.py` now reads the saved completion flag. Before, a full pass showed as an empty status.
+- sources read for case 4: Eberly pp. 663, 685–686 and 698–700 (2nd ed., from the project PDF). Hart 1996, the preprint, through a page-reading tool that answers questions rather than in full: Definitions 1–3, Theorems 1–3, Eq. 27, §§2.5, 4.2 and 4.3. Its formulas are partly garbled in extraction. Hart has no box formula.
+- completion: modules 17/52 (unchanged). Cases rebuilt: 1/34. Exercise counts are the same as CP-0004: 285, of which 94 are self-reported.
+- artifact: version 1797898985-14b3, private. Five files changed (cases.js, residency.js, resplan.js, sandbox.js, sdbkit.js), database rules kept.
+- tests run this checkpoint:
+  - The five labs in Chrome through the page's own Run buttons, on Pyodide 0.27.5 from its GitHub release: every starter fails every check, and a scratch solution passes all 54. The slowest part is perflab part 3, 21 s against a 120 s limit.
+  - `t2.py` over every stored solution set: 66 of 66 pass.
+  - Case 4 in Chrome: a correct solution passes 40 of 40 random runs, the stub passes 1 of 13, and 18 of 19 broken variants are caught. The other, a one-sided difference with a small h, is accurate enough to be right.
+  - 14 views of the app at 390 px: no page errors and no horizontal overflow.
+- tests deferred:
+  - The other 24 browser exercises (D0, F1–F4, P3, P4, Z1, Z1b) have no stored solution, so nothing proves they can be passed.
+  - The stored reference solutions in `relight-private/` weren't reachable. The scratch solutions used here aren't in the repo.
+  - Pyodide from jsDelivr itself, which this environment blocks. The files tested are the same release.
+  - The case regression (t35): the script isn't in the repo. Only case 4 was run.
+- blockers:
+  - **B1, still open:** the repo is public, and `tools/res2/*.json` holds the private solutions.
+  - B2: 6.005/6.031, 6.5840 and 6.837 are missing.
+  - B3: the primary papers aren't in the library.
+  - B4: NUL bytes in some extractions.
+  - B6: no linear algebra course.
+- next contract: case 28 (faces), the weakest by the audit: cut it to what can be derived and checked, cite or remove every figure, and fix section 28.7. Then cases 20 to 27 and 29 to 35 in order, each like case 4: read the pages first, derive, compute the numbers by script, test against broken variants. Don't add functions to a case's stub.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0004 (2026-12-21; all rebuild branches merged into main)
 - curriculum phase: every row of the CURRICULUM_AUDIT.md mapping table whose course is in the library is now built and on main. What remains is cases 20 onward and case 4, the 35 modules with no course in the library, and the missing courses.
 - rebuilt on a read MIT course: 11/52 → 17/52 on main (F2, F3, F4, B6, R9 and X2 added)
