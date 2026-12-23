@@ -3943,17 +3943,40 @@ gate: 'All checks pass, a contribution link with honest status, and a reproducib
 };
 
 RES.R0 = {
-why: `Rust gives you C++’s control over memory and performance with a compiler that refuses most memory and data-race bugs before the program runs. You have already met those bugs in X1 and X2 under the sanitizers; in Rust most of them are compile errors. This module is the toolchain and the everyday language, enough to write and test a small command-line program.`,
+why: `Rust gives C++’s control over memory, and its compiler refuses most of the memory errors that X1 and X2 found with sanitizers. This track follows the official book, <i>The Rust Programming Language</i>, since no MIT course in this library teaches Rust. This module covers its chapters 1 to 3, 6, 7, 9, 11 and 12: the tools, the everyday language, and errors as values.`,
 lesson: `
-<h3>The toolchain</h3>
-<p><code>rustup</code> installs and updates compilers; <code>cargo</code> builds, tests and manages dependencies. <code>cargo new --lib name</code> makes a library crate (<code>src/lib.rs</code>); <code>cargo new name</code> makes a binary (<code>src/main.rs</code>). A package can contain both, with <code>main.rs</code> calling into the library, which keeps the logic testable. <code>cargo check</code> type-checks without producing a binary and is the fast loop while editing; <code>cargo build</code> builds a debug binary in <code>target/debug</code>; <code>cargo build --release</code> builds an optimised one in <code>target/release</code>; <code>cargo test</code> runs unit tests (in <code>#[cfg(test)]</code> modules beside the code) and integration tests (each file in <code>tests/</code>, which sees only the crate’s public interface). <code>Cargo.lock</code> records exact dependency versions; commit it for binaries.</p>
-
-<h3>The everyday language</h3>
-<p>Variables are immutable unless declared <code>let mut</code>. Integer types say their size (<code>u8</code>, <code>i32</code>, <code>usize</code> for indexes and lengths). In debug builds, integer overflow panics; in release builds it wraps unless you ask otherwise, so use <code>checked_add</code>, <code>wrapping_add</code> or <code>saturating_add</code> when overflow is possible. <code>if</code> and <code>match</code> are expressions that produce values; <code>match</code> must cover every case. A slice <code>&amp;[T]</code> is a view of contiguous elements; <code>Vec&lt;T&gt;</code> owns a growable buffer. <code>String</code> owns UTF-8 text; <code>&amp;str</code> borrows it. Bytes and characters differ: <code>"é".len()</code> is 2.</p>
-
+<h3>The tools</h3>
+<p><code>rustup</code> installs compilers, and <code>cargo</code> builds, tests and fetches libraries. <code>cargo new name</code> makes a program (<code>src/main.rs</code>), and <code>cargo new --lib name</code> a library (<code>src/lib.rs</code>). A package may hold both. Put the logic in the library and let <code>main</code> be a few lines that call it. Then tests can call the logic too.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>cargo check</code></td><td>checks types, produces nothing; use it while editing</td></tr><tr><td><code>cargo build</code></td><td>builds with checks and little optimisation</td></tr><tr><td><code>cargo build --release</code></td><td>builds with optimisation</td></tr><tr><td><code>cargo test</code></td><td>builds and runs the tests</td></tr></tbody></table></div>
+<p><code>Cargo.toml</code> says which versions of a library are acceptable, and <code>Cargo.lock</code> records the exact ones chosen. Commit the second for a program, so that others build what you built.</p>
+<h3>Values and types</h3>
+<p>A variable can’t be changed unless declared <code>let mut</code>. Integer types state their size: <code>u8</code>, <code>i32</code>, and <code>usize</code> for lengths and indexes.</p>
+<p>What happens when an addition is too large? In a debug build the program stops with a <b>panic</b>. In a release build the value wraps round, so <code>255u8 + 1</code> is 0. The book calls relying on that an error. Say what you mean: <code>checked_add</code> returns an <code>Option</code>, <code>wrapping_add</code> wraps, <code>saturating_add</code> stops at the largest value.</p>
+<p><code>if</code>, <code>match</code> and blocks are expressions: each has a value. A <code>match</code> must cover every case, or it doesn’t compile. That is P3’s <code>never</code> check, built in.</p>
+<h3>Text</h3>
+<p>A <code>String</code> owns UTF-8 bytes on the heap. A <code>&amp;str</code> is a view of some: a pointer and a length. <code>"é".len()</code> is 2, because it counts bytes, and <code>"é".chars().count()</code> is 1. <code>s[0]</code> doesn’t compile, since a byte may be half of a character.</p>
 <h3>Errors are values</h3>
-<p>A function that can fail returns <code>Result&lt;T, E&gt;</code>. The caller must handle both cases with <code>match</code>, or pass the error up with <code>?</code>. <code>Option&lt;T&gt;</code> is <code>Some(value)</code> or <code>None</code>. <code>unwrap</code> turns an error into a panic and belongs in tests and prototypes, not in code that reads files a user names. A command-line program reports errors on standard error and sets a non-zero exit code; writing output to a <code>&amp;mut dyn Write</code> rather than straight to standard output lets tests capture it.</p>`,
-example: `<p><b>A different problem: summing the numbers in a file.</b> <code>fn sum(text: &amp;str) -&gt; Result&lt;i64, String&gt;</code> splits on whitespace, parses each word with <code>word.parse::&lt;i64&gt;()</code>, and returns <code>Err(format!("line {n}: {word:?} is not a number"))</code> on the first bad word; the binary prints the error to <code>eprintln!</code> and exits with <code>std::process::exit(1)</code>. The unit tests call <code>sum</code> directly; no file is needed.</p>`,
+<p>Rust has no exceptions. A function that can fail returns <code>Result&lt;T, E&gt;</code>, either <code>Ok(value)</code> or <code>Err(error)</code>. One that may find nothing returns <code>Option&lt;T&gt;</code>. The caller can’t use the value without dealing with the other case. In 6.005’s terms (P4), the failure is written in the postcondition, and the compiler checks that callers have read it.</p>
+<p><code>?</code> after a <code>Result</code> means: if it is an error, return it from this function, otherwise give me the value. It also converts the error type if a <code>From</code> exists.</p>
+<p><code>unwrap()</code> turns an error into a panic. Chapter 9 says when that is right: in tests and examples, or when you know something the compiler can’t. A missing file isn’t such a case. A user chose its name.</p>
+<h3>Tests and output</h3>
+<p>Unit tests live beside the code, in a module marked <code>#[cfg(test)]</code>, and can call private functions. Tests in <code>tests/</code> see only what is public, as a user would.</p>
+<p>A command-line program prints results on standard output, and errors on standard error, and ends with a code other than 0 if it failed, for the reasons in F1. If the function that prints takes <code>out: &amp;mut impl Write</code>, a test can pass it a <code>Vec&lt;u8&gt;</code> and look at the bytes.</p>`,
+example: `<p><b>Adding up the numbers in a file.</b></p>
+<pre>fn sum(text: &amp;str) -&gt; Result&lt;i64, String&gt; {
+    let mut total = 0i64;
+    for (n, line) in text.lines().enumerate() {
+        for word in line.split_whitespace() {
+            let x: i64 = word.parse()
+                .map_err(|_| format!("line {}: {word:?} is not a number", n + 1))?;
+            total = total.checked_add(x)
+                .ok_or(format!("line {}: the total is too large", n + 1))?;
+        }
+    }
+    Ok(total)
+}</pre>
+<p><code>parse</code> returns a <code>Result</code>. <code>map_err</code> replaces its error with one that says where, and <code>?</code> leaves the function with it. <code>checked_add</code> returns an <code>Option</code>, and <code>ok_or</code> turns <code>None</code> into an error. Every way of failing is visible in the text.</p>
+<p><code>sum("3 4\\n5")</code> is <code>Ok(12)</code>, <code>sum("3 x")</code> is an error naming line 1, and <code>sum("")</code> is <code>Ok(0)</code>. None of these tests needs a file, because reading the file is <code>main</code>’s job.</p>`,
 traps: ['<code>unwrap</code> on a file the user named.', 'Counting characters when the task says bytes.', 'Assuming release builds catch overflow.', 'Logic in <code>main.rs</code> where tests can’t reach it.', 'Assuming Rust’s <code>is_ascii_whitespace</code> matches C’s <code>isspace</code>: it leaves out vertical tab.'],
 ex: [
 { id: 'R0-1', title: 'From a blank file', task: 'Without looking anything up, write in one <code>main.rs</code>: a function with typed parameters; an <code>if</code> used as an expression; a <code>match</code> over an integer with ranges; a <code>while</code> and a <code>for</code> over a slice; a <code>Vec</code> that grows; and a unit test module. Run <code>cargo test</code>, then <code>cargo run</code>.', done: ['It compiles and the tests pass on the first or second try.', 'Each compiler error you hit, copied with the one-line reason in your own words.'], hints: ['<code>rustc --explain E0308</code> prints a full explanation of any error code.'] },
@@ -3972,21 +3995,44 @@ gate: 'All five checks pass, your binary matches wc, and you can rebuild R0-1 fr
 };
 
 RES.R1 = {
-why: `Ownership is the idea the rest of Rust rests on. Each value has one owner; when the owner goes out of scope the value is dropped; you can lend it out either to many readers or to one writer, never both at once. With those rules the compiler can prove that no reference outlives its value and no two threads write the same data, which is exactly the class of bug the sanitizers caught at run time in X1 and X2.`,
+why: `Every value in Rust has one owner. It can be lent to many readers or to one writer, and never to both at once. From these rules the compiler proves that no reference outlives its value, and that no two threads change the same data. Those are the errors X1 and X2 found at run time. This module follows chapter 4 of the Rust book, with chapters 8 and 10, and the reasons are those of MIT 6.005’s reading on aliasing (P1).`,
 lesson: `
-<h3>Moves</h3>
-<p>Assigning a <code>String</code>, or passing it to a function by value, <b>moves</b> it: the new variable owns the heap buffer and the old one may no longer be used (error E0382). This is C++’s move without a moved-from object to misuse. Types that are cheap to copy bitwise and own nothing (integers, <code>bool</code>, <code>char</code>, tuples of them) implement <code>Copy</code> and are copied instead. <code>clone</code> makes an explicit deep copy; it is correct, but it costs an allocation, so reach for it when you really need two owners, not to quiet the compiler.</p>
-
-<h3>Borrows</h3>
-<p>A reference <code>&amp;T</code> borrows without taking ownership; <code>&amp;mut T</code> borrows with permission to change. At any point you may have any number of <code>&amp;T</code> or exactly one <code>&amp;mut T</code> (E0499, E0502). This is what makes the C++ dangling-reference case from X1 impossible here: holding <code>&amp;v[0]</code> and then calling <code>v.push</code>, which needs <code>&amp;mut v</code>, is refused because the push might reallocate. A borrow lasts until its last use, not to the end of the block, so code that finishes with one borrow before starting the next compiles.</p>
-
+<h3>One owner</h3>
+<p>The book gives three rules. Each value has an owner. There is one owner at a time. When the owner goes out of scope, the value is dropped.</p>
+<p><code>let b = a;</code> for a <code>String</code> copies its three words, pointer, length and capacity, and then forbids the use of <code>a</code> (error E0382). The book calls this a <b>move</b>. If both stayed valid, both would free the same memory at the end. C++ leaves an emptied object behind (X1). Rust leaves nothing that you could use by mistake.</p>
+<p>Types whose values are only bits, such as integers, <code>bool</code>, and tuples of them, are <code>Copy</code>, and stay valid. <code>clone()</code> makes a second full copy, and allocates. Use it when you need two owners, not to make an error go away.</p>
+<h3>Lending</h3>
+<p><code>&amp;T</code> lends a value to read, and <code>&amp;mut T</code> lends it to change. At any moment there may be any number of the first or one of the second (E0499, E0502), and no reference may outlive its value.</p>
+<p>Aliasing does harm only together with mutation, as in P1. Rust allows either, and not both. So X1’s dangling reference can’t be written:</p>
+<pre>let mut v = vec![1, 2, 3];
+let first = &amp;v[0];
+v.push(4);              // error E0502: first is still in use
+println!("{first}");</pre>
+<p><code>push</code> may move the elements, and it needs <code>&amp;mut v</code>, while <code>first</code> holds a <code>&amp;v</code>. A loan ends at its <i>last use</i>, not at the end of the block, so if the <code>println!</code> came before the <code>push</code>, this would compile.</p>
 <h3>Lifetimes</h3>
-<p>A reference may not outlive what it points to (E0597). When a function returns a reference, the compiler must know which input it borrows from; if that is ambiguous you write it: <code>fn longest&lt;'a&gt;(a: &amp;'a str, b: &amp;'a str) -&gt; &amp;'a str</code> says the result lives no longer than both inputs. Lifetime annotations describe relationships; they never extend a value’s life.</p>
-
-<h3>Parsing with slices and enums</h3>
-<p>A parser that takes <code>&amp;[u8]</code> and returns how many bytes it used can work on a buffer without copying it. An <code>enum</code> lists the message kinds, an error <code>enum</code> lists the ways input can be bad, and <code>?</code> passes errors up. Use <code>buf.get(..n)</code> rather than <code>buf[..n]</code> when the buffer might be short: it returns <code>None</code> instead of panicking. This is C4-1’s framing problem, in a language that makes the bounds checks hard to forget.</p>
-<p>Drops run in reverse order of declaration at the end of a scope. <code>let _ = value;</code> drops the value immediately, while <code>let _name = value;</code> keeps it alive to the end of the scope.</p>`,
-example: `<p><b>A different problem: splitting a header line.</b> <code>fn split_header(line: &amp;str) -&gt; Option&lt;(&amp;str, &amp;str)&gt;</code> returns the name and value as slices of the input, with no allocation: <code>let (k, v) = line.split_once(':')?; Some((k.trim(), v.trim()))</code>. The returned slices borrow from <code>line</code>, so the compiler won’t let them outlive it. If you need to keep them after the line’s buffer is reused, call <code>.to_owned()</code> on each, deliberately.</p>`,
+<p>A reference can’t outlive what it points to (E0597). If a function returns a reference, the compiler has to know which argument it came from. With one it is clear. With two, you say:</p>
+<pre>fn longest&lt;'a&gt;(a: &amp;'a str, b: &amp;'a str) -&gt; &amp;'a str</pre>
+<p>The result is valid for as long as <i>both</i> arguments are. An annotation doesn’t make anything live longer. It states a relation, and the compiler checks it, in the function and at every call.</p>
+<h3>Slices, and reading bytes safely</h3>
+<p><code>&amp;[u8]</code> is a pointer and a length, so a parser can pass around pieces of its input without copying. <code>buf[..n]</code> panics if the buffer is shorter. <code>buf.get(..n)</code> returns <code>None</code>. In a parser use the second, since the length came from outside.</p>
+<p>C4’s frame reader becomes a function from a slice to a result: a message and the number of bytes used, or "not enough yet", or an error with a name. An <code>enum</code> lists the messages, another lists the errors, and every <code>match</code> on them must be complete.</p>
+<h3>When things are dropped</h3>
+<p>Local variables are dropped in reverse order. <code>let _guard = lock();</code> keeps the guard to the end of the block. <code>let _ = lock();</code> drops it at once, so the lock is released before the next line. It is a one-character error that compiles.</p>`,
+example: `<p><b>Splitting a header line, without copying.</b></p>
+<pre>fn split_header(line: &amp;str) -&gt; Option&lt;(&amp;str, &amp;str)&gt; {
+    let (name, value) = line.split_once(':')?;
+    Some((name.trim(), value.trim()))
+}</pre>
+<p><i>What it returns.</i> Two views into <code>line</code>. No memory is allocated. There is one reference among the arguments, so the compiler takes the results to come from it.</p>
+<p><i>What the caller can’t do:</i></p>
+<pre>let pair;
+{
+    let line = read_line();          // a String
+    pair = split_header(&amp;line);
+}                                    // line is dropped here
+println!("{pair:?}");                // E0597: line does not live long enough</pre>
+<p>In C++ this compiles, and prints whatever is in that memory now.</p>
+<p><i>If the pieces must outlast the line,</i> make owned copies: <code>(name.to_owned(), value.to_owned())</code>. Two allocations, visible in the code, at the place where they are needed.</p>`,
 traps: ['Cloning to silence a borrow error without asking why.', 'Indexing a short buffer with <code>[..n]</code> and panicking.', 'Reading a length field in the wrong byte order.', 'Thinking a lifetime annotation keeps a value alive.', 'Writing <code>let _ = guard;</code> and dropping the guard at once.'],
 ex: [
 { id: 'R1-1', title: 'Does it compile?',
@@ -4006,28 +4052,39 @@ ex: [
 ],
 viva: { q: 'What does ownership buy you over C++, and what do moves, borrows and lifetimes each mean?',
   points: ['One owner; drop at end of scope; no double free or leak by default', 'A move transfers ownership and the old name becomes unusable; Copy types are copied', 'Many shared borrows or one mutable borrow, never both; this rules out iterator invalidation and data races', 'A borrow ends at its last use', 'Lifetimes relate references to what they borrow; they never extend a value’s life', 'clone is explicit and has a cost'] },
-reads: ['rust', 'rustlings', 'nomicon'],
+reads: ['rust', 'rustlings', 'nomicon', 'mit6005'],
 gate: 'R1-1 all predicted, R1-2 five of five, and the storage trait working with both implementations.'
 };
 
 RES.R7 = {
-why: `Most everyday Rust is collections and iterators: parse rows, group them, rank them, keep a window of recent events. The standard library has the structures you used in F3 and C4, and iterator chains that compile to the same machine code as hand-written loops. Writing them well means choosing the structure by access pattern, borrowing keys instead of cloning them, and testing against a simple reference.`,
+why: `Most everyday programs put things into collections and go over them. F3 showed what each structure costs. This module uses the ones in Rust’s standard library, from chapters 8 and 13 of the Rust book and the library’s documentation, and tests them against slow versions that are easy to believe, as in B5.`,
 lesson: `
-<h3>Choosing a collection</h3>
-<p><code>Vec</code> for sequences; <code>VecDeque</code> for a queue with cheap pushes and pops at both ends (a ring buffer, as in the Real code reading of the reader-writer queue); <code>HashMap</code> for lookup by key in expected constant time with no order; <code>BTreeMap</code> when you need keys in sorted order or range queries; <code>BinaryHeap</code> for repeatedly taking the largest element. <code>BinaryHeap</code> is a max-heap; wrap items in <code>std::cmp::Reverse</code> to get a min-heap. To keep the top <i>k</i> of <i>n</i> items, keep a min-heap of size <i>k</i> whose root is the worst item kept: O(<i>n</i> log <i>k</i>) time and O(<i>k</i>) memory, against O(<i>n</i> log <i>n</i>) and O(<i>n</i>) for sorting everything (F3-3).</p>
-
+<h3>F3’s structures, under their Rust names</h3>
+<div class="scroll"><table class="tb"><thead><tr><th>Need</th><th>Type</th><th>Structure</th></tr></thead><tbody><tr><td>a sequence</td><td><code>Vec</code></td><td>dynamic array</td></tr><tr><td>a queue</td><td><code>VecDeque</code></td><td>ring buffer: O(1) at both ends</td></tr><tr><td>find by key</td><td><code>HashMap</code></td><td>hash table, seeded at random</td></tr><tr><td>keys in order, or ranges</td><td><code>BTreeMap</code></td><td>B-tree</td></tr><tr><td>the largest, repeatedly</td><td><code>BinaryHeap</code></td><td>binary max-heap</td></tr></tbody></table></div>
+<p>For a min-heap, wrap the items in <code>std::cmp::Reverse</code>. The order of a <code>HashMap</code> changes from run to run, because its hash is chosen at random, for the reason in F3. If the output must be the same every time, sort it, or use a <code>BTreeMap</code>.</p>
 <h3>Iterators</h3>
-<p><code>iter()</code> borrows each element, <code>iter_mut()</code> borrows mutably, <code>into_iter()</code> takes ownership. Adapters such as <code>map</code>, <code>filter</code>, <code>enumerate</code> and <code>zip</code> are lazy; nothing runs until a consumer such as <code>collect</code>, <code>sum</code> or <code>fold</code> pulls values through. Closures capture their environment by reference unless you write <code>move</code>. Iterator chains compile to tight loops; prefer them when they read clearly, and fall back to a <code>for</code> loop when a chain needs several pieces of mutable state.</p>
-
+<p><code>iter()</code> lends each element, <code>iter_mut()</code> lends it to be changed, and <code>into_iter()</code> gives it away. <code>map</code>, <code>filter</code>, <code>zip</code> and <code>enumerate</code> are lazy: they build a description, and nothing runs until something like <code>collect</code>, <code>sum</code> or <code>for</code> asks for values. The book measures them against a loop, and calls them a zero-cost abstraction, because both compile to about the same code.</p>
+<p>Use a chain if it says what is computed. If it needs two variables that change along the way, write the loop.</p>
 <h3>Borrowed keys</h3>
-<p>A map that totals rows by account doesn’t need to own a copy of every account name. <code>BTreeMap&lt;&amp;str, i64&gt;</code> borrows the names from the rows; the compiler ties the map’s lifetime to the rows. The <code>entry</code> API inserts or updates in one lookup: <code>*map.entry(k).or_insert(0) += v</code>.</p>
+<p>To add up amounts by account, a map doesn’t need its own copy of each name. In <code>BTreeMap&lt;&amp;str, i64&gt;</code> the keys are views into the rows. The compiler makes sure that the map doesn’t outlive them. For a million rows and a hundred accounts, that saves a million allocations.</p>
+<p><code>*map.entry(name).or_insert(0) += cents</code> looks up once, and inserts if needed. Checking <code>contains_key</code> first and then inserting looks up twice.</p>
+<h3>Money</h3>
+<p>0.1 has no finite form in binary, so <code>0.1 + 0.2 == 0.3</code> is false for <code>f64</code>. Turn an amount into whole cents where it enters the program, and refuse what doesn’t fit: <code>0.999</code> is an error to report, not to round. Watch the sign too. For "-0.50", the whole part reads as 0, which has none, so a parser that takes the sign from it gives +50.</p>
+<h3>The k largest</h3>
+<p>F3 proved the method: a min-heap of size k, O(n log k). The oracle is obvious and slow: sort everything and take k. Generate small random lists with many equal values, compare, and print the seed if they differ. Choose the order of ties in the specification, or the two will differ for no good reason.</p>`,
+example: `<p><b>A sliding window: events in the last 60 seconds.</b> Times arrive in order. <code>count(now)</code> returns how many are later than now − 60.</p>
+<pre>struct Window { times: VecDeque&lt;u64&gt; }
 
-<h3>Money is not a float</h3>
-<p>Parse amounts into integer cents (or a decimal type) at the boundary. <code>0.1 + 0.2</code> is not 0.3 in binary floating point, and an amount like <code>0.999</code> should be rejected, not rounded silently.</p>
-
-<h3>Testing against a reference</h3>
-<p>For a structure like a top-<i>k</i> heap, the reference is obvious and slow: sort everything and take the first <i>k</i>. Generate hundreds of small random inputs (a fixed-seed generator keeps failures reproducible), compare, and print the seed on failure. This is the property testing of B5, done by hand; the <code>proptest</code> crate adds shrinking.</p>`,
-example: `<p><b>A different problem: the five busiest platforms in a day of departures.</b> Count departures per platform with <code>HashMap&lt;&amp;str, u32&gt;</code> borrowing names from the timetable; push each <code>(count, Reverse(name))</code> through a size-5 min-heap; sort the five survivors for display. A random test compares with sorting all counts.</p>`,
+fn count(&amp;mut self, now: u64) -&gt; usize {
+    while let Some(&amp;t) = self.times.front() {
+        if t + 60 &gt; now { break; }
+        self.times.pop_front();
+    }
+    self.times.len()
+}</pre>
+<p><i>Cost.</i> One call may remove many. But each event is added once and removed at most once, so n events cost at most n removals in total: O(1) amortized, by F3’s aggregate method.</p>
+<p><i>The boundary.</i> Is an event exactly 60 s old inside? Here it isn’t, since 60 + 0 &gt; 60 is false. Test 59, 60 and 61.</p>
+<p>*Why not <code>now - 60</code>?* The types are unsigned. At now = 30 the subtraction panics in a debug build, and wraps to a huge number in a release build. Adding to the other side avoids it.</p>`,
 traps: ['Sorting everything to take the top ten.', 'Cloning every key into a map.', 'Parsing money as <code>f64</code>.', 'Forgetting that a heap’s iteration order is not sorted.', 'Ties broken differently in the fast and reference versions.'],
 ex: [
 { id: 'R7-1', title: 'Loops and chains, side by side', task: 'Write the same four functions twice, once with <code>for</code> loops and once with iterator chains: the sum of the even numbers in a slice; the indexes of the words longer than <i>n</i>; pairs of adjacent elements whose difference exceeds <i>d</i> (<code>windows(2)</code>); and the running maximum. Test that both versions agree on random inputs.', done: ['Both versions pass the same tests.', 'One sentence for each: which version you would keep, and why.'], hints: ['<code>scan</code> carries state through a chain; it suits the running maximum.'] },
@@ -4041,26 +4098,43 @@ ex: [
 ],
 viva: { q: 'How do you choose between Vec, VecDeque, HashMap, BTreeMap and BinaryHeap? What does it cost to keep the top k of n?',
   points: ['Choose by access pattern: sequence, both ends, lookup, ordered keys, repeated max', 'Top k with a size-k min-heap: O(n log k) time, O(k) memory', 'iter, iter_mut and into_iter borrow, borrow mutably or take ownership', 'Adapters are lazy until consumed', 'Borrowed keys avoid clones; the entry API does insert-or-update in one lookup', 'Money in integer cents, parsed at the boundary', 'Test against a slow reference on random inputs with a fixed seed'] },
-reads: ['rust', 'rustlings'],
+reads: ['rust', 'rustlings', 'mit6006'],
 gate: 'R7-2 five of five in release mode, and a proptest property that caught a planted bug.'
 };
 
 RES.R2 = {
-why: `Async Rust with Tokio runs many network connections on a few threads, as Python’s asyncio does in P2, but with the compiler checking what may cross threads. This module rebuilds C4’s length-prefixed framing on a real byte stream and P2’s bounded fetcher, with timeouts and cancellation that you can test in virtual time.`,
+why: `A server that waits on many connections can do so on a few threads. P2 did it with Python’s asyncio, and this module does it with Tokio, whose tutorial it follows, together with chapters 16 and 17 of the Rust book. The compiler now also checks what may pass between threads. You build C4’s framing on a real stream, and test timeouts in a clock that you control.`,
 lesson: `
-<h3>Futures and the runtime</h3>
-<p>An <code>async fn</code> returns a future: a value that does nothing until it is polled. A runtime (Tokio) polls futures when the operating system reports that a socket or timer is ready. <code>.await</code> suspends the current future until the awaited one completes. <code>tokio::spawn</code> starts a task that runs independently and must own its data (<code>'static</code>) and be <code>Send</code> if the runtime is multi-threaded; that is where <code>Arc</code> and <code>move</code> closures come in.</p>
-
-<h3>TCP is a byte stream</h3>
-<p><code>read</code> returns whatever has arrived, which may be part of a frame, or several frames. A frame reader loops until it has exactly the bytes it needs (<code>read_exact</code> does this for you), distinguishes a clean end of stream between frames (no more messages) from an end in the middle of one (truncated), and checks the declared length against a maximum <i>before</i> allocating, so a hostile peer can’t make you allocate four gigabytes with four bytes.</p>
-
-<h3>Bounding work</h3>
-<p>A semaphore with <i>n</i> permits limits how many operations run at once; each operation acquires a permit and releases it when the permit is dropped. <code>tokio::time::timeout(d, fut)</code> returns an error if <code>fut</code> hasn’t finished within <i>d</i>, and drops <code>fut</code>, which cancels it: in Rust, cancellation is dropping a future. Code that must clean up on cancellation does so in <code>Drop</code>, and code with side effects must be safe to stop at any <code>.await</code>. A spawned task, by contrast, keeps running when its handle is dropped; abort it explicitly if you no longer want it.</p>
-
-<h3>Testing time</h3>
-<p>With <code>#[tokio::test(start_paused = true)]</code> (the <code>test-util</code> feature), Tokio’s clock is virtual: when every task is waiting on a timer, the clock jumps to the next deadline. A test of a ten-second timeout finishes instantly and deterministically.</p>
-<p><code>Arc&lt;Mutex&lt;T&gt;&gt;</code> shares state between tasks; an actor (a task that owns the state and receives messages over a channel) avoids the lock. Prefer the actor when the state has invariants that span several operations.</p>`,
-example: `<p><b>A different problem: a heartbeat monitor.</b> Each of 200 lamps sends a heartbeat frame every second over one TCP connection. The server reads frames with a 4 KB limit; each lamp has a <code>tokio::time::timeout</code> of three seconds around its next heartbeat; a lamp that misses one is marked dark. In a paused-clock test, one simulated lamp stops sending and is marked dark at exactly three seconds of virtual time.</p>`,
+<h3>A future does nothing by itself</h3>
+<p>Calling an <code>async fn</code> returns a <b>future</b>: a value that describes the work and starts none of it. Python’s coroutines are the same. Something has to <b>poll</b> it. The poll runs it until it finishes, or until it needs something that isn’t ready. The runtime polls it again when the operating system says that the socket or timer is ready.</p>
+<p>The compiler turns the function into a state machine, with one state for each <code>.await</code>, holding the local variables that are still needed there. P2 saved a thread’s registers and stack. Here only those variables are saved, so a waiting task is small.</p>
+<p><code>tokio::spawn</code> starts a task that runs by itself. It may outlive the function that started it and may move between threads, so its data must be owned (<code>'static</code>) and safe to send (<code>Send</code>). Hence <code>async move</code>, and <code>Arc</code> for what is shared. The data races of X2 become compile errors.</p>
+<h3>Reading frames</h3>
+<p><code>read</code> returns whatever has arrived (C4). <code>read_exact(&amp;mut buf)</code> loops until the buffer is full. A frame reader has to tell three endings apart:</p>
+<ul><li>the stream ends <i>between</i> frames: finished, no error;</li><li>it ends <i>inside</i> one: the message was cut off, which is an error;</li><li>the length is larger than the limit: refuse, before allocating.</li></ul>
+<h3>Limits</h3>
+<p>A <code>Semaphore</code> with n permits lets n operations run. A permit is given back when it is dropped, however the function ends. That is RAII. Take it <i>before</i> starting the clock for the operation, or time spent in the queue counts against the timeout.</p>
+<p><code>tokio::time::timeout(d, fut)</code> gives an error if <code>fut</code> isn’t finished within d.</p>
+<h3>Cancelling means dropping</h3>
+<p>In asyncio, cancelling raises an exception inside the coroutine. In Tokio, as its tutorial says, it is done by dropping the future. The future is never polled again. Its local variables are dropped, so <code>Drop</code> is the only code that runs, and it can’t await. Every <code>.await</code> is therefore a place where the function may simply end.</p>
+<p>Ask at each one: if it stopped here, what would be half done? <code>read_exact</code> inside a <code>select!</code> is the classic case. If another branch wins, the bytes read so far are lost, and the next read starts in the middle of a frame. Keep the partial data in a buffer that outlives the future.</p>
+<p>A <i>spawned</i> task is different. Dropping its handle leaves it running. Call <code>abort</code> to stop it.</p>
+<h3>Sharing state</h3>
+<p>Either put the state behind a lock, or give it to one task and send that task messages. For the lock, Tokio’s tutorial advises the ordinary <code>std::sync::Mutex</code>, provided it isn’t held across an <code>.await</code>. If it is, other tasks can block on it while its holder is asleep. The second way, an <b>actor</b>, suits a rule that covers several operations: one task handles one message at a time, so each is atomic without a lock.</p>
+<h3>A clock that jumps</h3>
+<p>With <code>#[tokio::test(start_paused = true)]</code>, time stands still while any task can run. When all are waiting for timers, it jumps to the next one. A test of a 30-second timeout takes no time, and always gives the same result. P2-4 passed the clock in as a parameter for the same reason.</p>`,
+example: `<p><b>Marking a silent lamp dark.</b> Each lamp should send a frame every second. If nothing comes for 3 s, mark it dark.</p>
+<pre>loop {
+    match timeout(Duration::from_secs(3), frames.next()).await {
+        Ok(Ok(Some(_)))  =&gt; mark(Lit),
+        Ok(Ok(None))     =&gt; break,            // closed between frames
+        Ok(Err(e))       =&gt; return Err(e),    // cut off, or too long
+        Err(_elapsed)    =&gt; mark(Dark),
+    }
+}</pre>
+<p><i>Four outcomes, four branches,</i> and the compiler checks that none is missing.</p>
+<p><i>A hidden error.</i> When the timeout fires, the future from <code>frames.next()</code> is dropped. If it had read 2 of the 4 length bytes into a local variable, those are gone, and the next call takes the wrong 4 bytes as a length. <code>frames</code> must keep its buffer in <code>self</code>.</p>
+<p><i>The test.</i> With the clock paused, send frames at 0, 1 and 2 s and then stop. Assert that the lamp is lit at 4.9 s and dark at 5.1 s. Then send half a frame, wait 4 s, send the other half, and check that the frame arrives whole. The second test finds the hidden error, and the first doesn’t.</p>`,
 traps: ['Assuming one <code>read</code> returns one frame.', 'Allocating the declared length before checking it.', 'Unbounded <code>join_all</code> over thousands of requests.', 'Spawned tasks that outlive their purpose.', 'Holding a <code>std::sync::Mutex</code> guard across an <code>.await</code>.'],
 ex: [
 { id: 'R2-1', title: 'Frames and a bounded fetcher, on Tokio',
@@ -4075,7 +4149,7 @@ ex: [
 ],
 viva: { q: 'What is a future, what does .await do, and how are cancellation and timeouts handled in Tokio?',
   points: ['A future does nothing until polled; the runtime polls it when I/O or timers are ready', 'await suspends the current future without blocking the thread', 'Spawned tasks must own their data and be Send on a multi-threaded runtime', 'TCP is a byte stream; frame readers loop, check length before allocating, and tell a clean end from truncation', 'A semaphore bounds work; timeout drops the future, which cancels it', 'A spawned task keeps running unless aborted', 'Virtual time makes timeout tests instant and deterministic'] },
-reads: ['tokio', 'rustasync'],
+reads: ['tokio', 'rust', 'rustasync'],
 gate: 'R2-1 four of four, the echo server under load with clean shutdown, and an honest comparison with the Python version.'
 };
 
@@ -4172,20 +4246,32 @@ gate: "R5-2 five of five, and a benchmark against SQLite with an honest reading 
 };
 
 RES.R3 = {
-why: `Ledgers, package registries, certificate logs and multiplayer save files all need the same guarantees: the bytes mean exactly one thing, nobody changed them, and you can prove an entry is in the record without sending the whole record. Those guarantees come from canonical encodings, signatures and Merkle trees, used through maintained libraries and checked against published test vectors.`,
+why: `Ledgers, package registries and save files need the same three things: bytes with one meaning, proof that nobody changed them, and proof that an entry is in a record without sending the whole record. MIT 6.858’s lecture 13 and 6.033’s lecture 24 explain why (B6, R4). This module builds them, following RFC 9162 for the tree and checking against published test values.`,
 lesson: `
-<h3>Canonical bytes</h3>
-<p>A signature or a hash covers bytes, not meaning. If the same message can be encoded two ways (JSON with keys in different orders, numbers as <code>1</code> or <code>1.0</code>), two honest parties compute different hashes. Define one encoding: fixed field order, fixed integer widths and byte order, lengths before variable data, a version byte, and a <b>domain separator</b> that says what kind of thing the bytes are (<code>"hall-save-v1"</code>), so a signature on one kind of message can’t be replayed as another. Then write <b>golden vectors</b>: fixed inputs with their expected bytes in hex, checked into the repository and tested forever.</p>
-
-<h3>Signatures and replay</h3>
-<p>Use a maintained library (in Rust, <code>ed25519-dalek</code> or <code>ring</code>; never your own curve arithmetic). A valid signature proves the holder of the private key signed those bytes; it says nothing about whether the message is new. Prevent replay with a counter or nonce inside the signed bytes and a record of what you have accepted. Test the failure cases deliberately: the wrong key, one altered byte, a replayed message, a message signed for another domain.</p>
-
-<h3>Merkle trees</h3>
-<p>A Merkle tree hashes each entry, then hashes pairs of hashes up to a single root. Anyone holding the root can check that an entry is included from a <b>proof</b> of about log₂ <i>n</i> hashes: the sibling hashes along the path to the root. Certificate Transparency (RFC 6962, and RFC 9162 which replaces it) defines one precise version. A leaf hash is SHA-256 of a zero byte followed by the entry; an interior node is SHA-256 of a one byte followed by the two child hashes. The prefixes keep a leaf from ever being mistaken for an interior node, which closes a second-preimage attack. A tree that is not a power of two is split at the largest power of two smaller than its size, so no node is duplicated. (Bitcoin’s tree instead duplicates the last node of an odd level, so the lists [a, b, c] and [a, b, c, c] have the same root; Forrest Voight’s 2012 disclosure, CVE-2012-2459, showed how that let an attacker make nodes reject a valid block.) The empty tree’s hash is SHA-256 of the empty string.</p>
-
-<h3>Untrusted input</h3>
-<p>A parser that reads files or network messages from others must cap every length, use checked arithmetic for sizes and offsets, and never panic on malformed input. Fuzzing (<code>cargo fuzz</code>, built on libFuzzer) feeds it millions of mutated inputs and reports any crash with the input that caused it.</p>`,
-example: `<p><b>A different problem: proving a save file wasn’t edited.</b> The game writes the world as canonical bytes prefixed with <code>"hall-save-v1"</code> and the format version, and stores an Ed25519 signature over them made with a key that lives on your server. On load, it checks the signature before parsing; a hand-edited file fails at the first changed byte. The golden-vector test pins the encoding so a refactor can’t silently change it.</p>`,
+<h3>One meaning, one encoding</h3>
+<p>A hash or a signature covers bytes and knows nothing of meaning. If a message can be written in two ways, two honest programs get two hashes. JSON allows any order of keys, any spacing, and <code>1</code> or <code>1.0</code>. So define a <b>canonical</b> encoding: fields in a fixed order, integers of fixed size and byte order, and a length before anything of variable size.</p>
+<p>The length isn’t a detail. Without it, ("ab", "c") and ("a", "bc") are both <code>abc</code>, and a signature on one is a signature on the other. 6.858’s lecture 13 breaks a real cookie with this.</p>
+<p>Begin with a label for the kind of message and a version, such as <code>hall-save-v1</code>. Then a signature made for one purpose can’t be used for another. The decoder must refuse whatever the encoder wouldn’t produce: keys out of order, a key twice, bytes left over. Otherwise there are again two encodings.</p>
+<p>Finally, write down a few inputs and their exact bytes in hex, and test against them. If a later change alters the encoding, that test fails, and not your users’ files.</p>
+<h3>Signatures</h3>
+<p>A valid signature shows that the holder of the private key signed these bytes. It doesn’t show when, or that this is the first time. Put a sequence number inside, and refuse one that isn’t higher than the last accepted from that signer.</p>
+<p>Use a maintained library. Test what it must <i>refuse</i>: another key, one changed bit, a message sent again, a message with another label.</p>
+<h3>A tree of hashes</h3>
+<p>How can a server show that your entry is among a million, without sending them all? Hash each entry. Hash the hashes in pairs, and those in pairs, up to one <b>root</b>. To show that an entry is included, send the hash beside each node on the way from it to the root. For a million entries that is 20 hashes of 32 bytes: 640 bytes. The checker hashes upwards and compares the result with the root it trusts.</p>
+<p><b>Why it is convincing.</b> Suppose a false entry passed. Going up from it, and up from the true entry in the same place, the two paths start with different values and end with the same root. So at some level two different inputs gave the same hash. That is a collision, and finding one for SHA-256 isn’t considered possible.</p>
+<p>The argument needs one more thing. RFC 9162 hashes a leaf as SHA-256(0x00 ‖ entry) and an inner node as SHA-256(0x01 ‖ left ‖ right). Without the first byte, an inner node’s 64 bytes could be presented as an <i>entry</i> with the same hash, in a tree one level shorter.</p>
+<p>If n isn’t a power of two, RFC 9162 splits at the largest power of two smaller than n. For 5 entries: 4 on the left and 1 on the right. So the last entry’s proof has 1 hash, and the others have 3.</p>
+<h3>Input from a stranger</h3>
+<p>Limit every length before using it. Compute sizes with <code>checked_add</code> and <code>checked_mul</code>. Return an error for bad input and never panic, because a panic in a server is a way to stop it.</p>
+<p><b>Fuzzing</b> tests this. <code>cargo fuzz</code> runs the decoder on millions of altered inputs, keeps those that reach new code, and saves any that crash. Give it a property as well: if <code>decode(b)</code> succeeds, <code>encode</code> of the result must be exactly <code>b</code>. That checks the encoding is canonical.</p>`,
+example: `<p><b>Four entries, by hand.</b> Let a, b, c, d be the leaf hashes, H(0x00 ‖ entry), and N(x, y) = H(0x01 ‖ x ‖ y).</p>
+<pre>        root = N(p, q)
+       /              \\
+  p = N(a, b)      q = N(c, d)</pre>
+<p><i>Prove that the third entry is included.</i> Send its index, 2, the size, 4, and the hashes [d, p].</p>
+<p><i>Check.</i> Compute c from the entry. Index 2 is 10 in binary. The last bit is 0, so c is a left child: N(c, d) = q. The next bit is 1, so q is a right child: N(p, q). Compare with the root.</p>
+<p><i>Get the order wrong</i> and N(d, c) is another hash, so the proof fails. The index decides the order. That is also why the checker must reject an index that isn’t less than the size.</p>
+<p><i>Add a fifth entry e.</i> The new root is N(old root, e). Nothing else in the old tree changed, and this is what lets a log prove that it only ever added.</p>`,
 traps: ['Hashing JSON as if it were canonical.', 'A signature with no domain separator or nonce.', 'Writing your own cryptography.', 'Merkle trees without leaf and node prefixes.', 'Duplicating the last node of an odd level.', 'A parser that panics on a hostile length.'],
 ex: [
 { id: 'R3-1', title: 'An encoding with golden vectors', task: 'Specify a canonical binary encoding for a small message (a version byte, a domain separator, a u64 sequence number, a key-value map with keys sorted bytewise, a byte string), implement encode and decode in Rust, and check in five golden vectors in hex.', done: ['Golden-vector tests pass; decoding then encoding each vector returns identical bytes.', 'A test that two maps built in different insertion orders encode identically.', 'Decoding rejects trailing bytes, unsorted keys and duplicate keys.'], hints: ['A <code>BTreeMap</code> iterates in sorted order.'] },
@@ -4200,28 +4286,41 @@ ex: [
 ],
 viva: { q: 'Why must signed or hashed data be canonical, and how does a Merkle inclusion proof work?',
   points: ['Signatures and hashes cover bytes; several encodings of one meaning break verification', 'Canonical encoding: fixed order and widths, lengths, version, domain separator; pinned by golden vectors', 'A signature proves authorship of bytes, not freshness; a counter or nonce prevents replay', 'Merkle proof: sibling hashes along the path, about log2 n of them', 'Leaf and node prefixes prevent second preimages; split at the largest power of two, no duplication', 'Use maintained libraries; test the failure cases; fuzz parsers'] },
-reads: ['rfc9162', 'tdmerkle', 'merkle', 'cosign'],
+reads: ['mit6858', 'mit6033', 'rfc9162', 'tdmerkle', 'merkle', 'cosign'],
 gate: 'R3-3 four of four against the published vectors, and signature tests for every failure case.'
 };
 
 RES.R6 = {
-why: `Traits are how Rust code stays general without losing speed or safety: the same function works for many types, checked at compile time. Knowing when to use a generic, a trait object or an enum, and how lifetimes let a parser hand out slices of its input without copying, is the difference between Rust that fights you and Rust that reads like the problem.`,
+why: `One function can work for many types in three ways: a separate copy for each type, a call through a table at run time, or a list of cases. Each has a cost. This module follows chapters 10, 13 and 18 of the Rust book, and takes its idea of an interface from MIT 6.005 (P4).`,
 lesson: `
-<h3>Bounds say what a generic may do</h3>
-<p>A generic function <code>fn largest&lt;T&gt;(xs: &amp;[T]) -&gt; &amp;T</code> can do nothing with a <code>T</code> beyond what its bounds allow; comparing two of them needs <code>T: PartialOrd</code> (otherwise error E0369). The compiler generates a separate copy of the function for each concrete type used (<b>monomorphisation</b>), so calls are direct and can be inlined, at the cost of larger binaries. <code>impl Trait</code> in argument position is shorthand for a generic; in return position it means “one concrete type that implements the trait, which I won’t name”, so every branch must return the same type (E0308).</p>
+<h3>A bound is a precondition on a type</h3>
+<p><code>fn largest&lt;T&gt;(xs: &amp;[T]) -&gt; &amp;T</code> can do nothing with a <code>T</code> that isn’t promised. To compare two, it must require <code>T: PartialOrd</code> (otherwise E0369). The bound is part of the specification, and the compiler checks both sides: the body uses nothing more, and each caller supplies it.</p>
+<p>For each concrete type used, the compiler makes its own copy of the function. The book calls this <b>monomorphization</b>. Calls are direct and can be inlined, so nothing is lost in speed. The program is larger, and takes longer to compile.</p>
+<p><code>impl Trait</code> as an argument is short for a generic. As a return type it means "one type, which I won’t name". Two branches that return two types are an error (E0308), even if both implement the trait.</p>
+<h3>Deciding at run time</h3>
+<p><code>Box&lt;dyn Shape&gt;</code> holds any type that implements <code>Shape</code>. It is two pointers: one to the value, one to a table of that type’s functions. A call reads the table and jumps. The compiler usually can’t inline it.</p>
+<p>Use it for a list of mixed types, or for one chosen from a configuration. A trait can be used this way only if every method has one signature that fits the table. A method that returns <code>Self</code>, or is itself generic, has none (E0038).</p>
+<h3>A list of cases</h3>
+<p>If all the alternatives are known, an <code>enum</code> is often best. There is no allocation and no table, and each <code>match</code> is checked for completeness.</p>
+<div class="scroll"><table class="tb"><thead><tr><th></th><th>Adding a type</th><th>Adding an operation</th></tr></thead><tbody><tr><td><code>enum</code></td><td>change every <code>match</code></td><td>write one function</td></tr><tr><td>trait</td><td>write one <code>impl</code></td><td>change every <code>impl</code></td></tr></tbody></table></div>
+<p>Ask which of the two will happen more often. R6-4 has you do both, and count the edits.</p>
+<h3>Traits you should implement</h3>
+<p><code>Debug</code> for printing while you work, <code>Clone</code>, <code>PartialEq</code> for tests, and <code>Display</code> for people. <code>From&lt;A&gt; for B</code> lets <code>?</code> convert errors. Most can be derived. Deriving <code>Hash</code> and <code>Eq</code> together keeps the rule from P1, that equal values have equal hashes.</p>
+<h3>A struct that borrows</h3>
+<pre>struct Fields&lt;'a&gt; { rest: &amp;'a str }
 
-<h3>Trait objects</h3>
-<p><code>Box&lt;dyn Shape&gt;</code> or <code>&amp;dyn Shape</code> holds any type implementing <code>Shape</code>, decided at run time; calls go through a table of function pointers (a vtable), like C++ virtual functions. Use it for a collection of different types, or for plugins chosen at run time. Not every trait can be made into an object: a method returning <code>Self</code>, or a generic method, has no single signature to put in the vtable (E0038). An <code>enum</code> is the third option, best when the set of alternatives is closed and known: a <code>match</code> is checked for completeness and needs no allocation.</p>
-
-<h3>Default methods and the standard traits</h3>
-<p>A trait can supply default method bodies that implementers may override. Implement the standard traits your types should support (<code>Debug</code>, <code>Clone</code>, <code>PartialEq</code>, <code>Display</code>, <code>From</code>) so they work with the rest of the ecosystem; most can be derived.</p>
-
-<h3>Lifetimes in structs</h3>
-<p>A struct that holds a reference needs a lifetime parameter: <code>struct Parser&lt;'a&gt; { rest: &amp;'a str }</code>. A method that returns <code>&amp;'a str</code> promises a slice of the original input, not of the parser, so several returned fields can be held at once while the parser keeps going. This is how zero-copy parsers (and the standard <code>split</code> iterators) work. When the compiler’s elision rules can connect an output reference to a single input, you need not write the lifetime.</p>
-
-<h3>Closures and the Fn traits</h3>
-<p>A closure implements <code>Fn</code> if it only reads what it captures, <code>FnMut</code> if it changes it, and <code>FnOnce</code> if it consumes it. A closure that moves a captured <code>String</code> out can be called once (E0382 on the second call). Accept the most general bound your function needs: <code>FnOnce</code> if you call it once.</p>`,
-example: `<p><b>A different problem: renderers for the same frame.</b> Your engine draws a frame to a terminal, a PNG or a test buffer. In a tight per-pixel loop, a generic <code>fn draw&lt;T: Target&gt;(t: &amp;mut T, frame: &amp;Frame)</code> lets the compiler inline each target’s <code>put</code>. For a list of targets configured at start-up, <code>Vec&lt;Box&lt;dyn Target&gt;&gt;</code> is simpler and the per-frame call cost is negligible. Measure before choosing for speed.</p>`,
+impl&lt;'a&gt; Iterator for Fields&lt;'a&gt; {
+    type Item = &amp;'a str;
+    fn next(&amp;mut self) -&gt; Option&lt;&amp;'a str&gt; { … }
+}</pre>
+<p>The items have the lifetime <code>'a</code> of the <i>text</i>, and not that of the call to <code>next</code>. So a caller may collect them all, and drop the iterator, and the pieces stay valid while the text does. If you leave the <code>'a</code> out of the return type, the compiler ties each item to the borrow of <code>self</code>, and the second call to <code>next</code> is refused while the first item is still held.</p>
+<h3>Closures</h3>
+<p>A closure is a struct that holds what it captured, and one method. If it only reads, it implements <code>Fn</code>. If it changes what it captured, <code>FnMut</code>. If it gives something away, <code>FnOnce</code>, and can be called once. Ask for the weakest you need: a function that calls it once should accept <code>FnOnce</code>, because every closure is one. That is the weaker precondition of P4.</p>`,
+example: `<p><b>Three ways to draw to several targets.</b> A frame can go to a terminal, to a PNG file, or to a buffer in a test.</p>
+<p><i>Generic:</i> <code>fn draw&lt;T: Target&gt;(t: &amp;mut T, f: &amp;Frame)</code>. There are three copies in the program, and <code>t.put(x, y, c)</code> can be inlined.</p>
+<p><i>Trait object:</i> <code>fn draw(t: &amp;mut dyn Target, f: &amp;Frame)</code>. One copy, and a jump through a table for each of 12,000 cells. At about 2 ns each that is 24 µs a frame, or 0.15% of the 16.7 ms available. It allows <code>Vec&lt;Box&lt;dyn Target&gt;&gt;</code>, filled from the command line.</p>
+<p><i>Better than both:</i> change the interface. Let <code>Target</code> have <code>fn put_row(&amp;mut self, y: usize, cells: &amp;[Cell])</code>. Now there are 60 calls for each frame instead of 12,000, and the choice between the first two hardly matters.</p>
+<p>The number of calls is a property of the interface. Look at that before choosing how they are dispatched.</p>`,
 traps: ['Generics with no bounds, then wondering why <code>&gt;</code> fails.', 'Returning different types from an <code>impl Trait</code> function.', 'Trait objects for traits with methods returning <code>Self</code>.', 'Returning a slice tied to the parser instead of the input.', 'Requiring <code>Fn</code> when <code>FnOnce</code> would do.'],
 ex: [
 { id: 'R6-1', title: 'Traits and lifetimes: does it compile?',
@@ -4236,7 +4335,7 @@ ex: [
 ],
 viva: { q: 'Compare generics, trait objects and enums. What does a lifetime parameter on a struct mean?',
   points: ['Generics are monomorphised: fast, inlinable, larger binaries; bounds state what T can do', 'Trait objects dispatch through a vtable at run time; for heterogeneous collections and run-time choice; object safety rules', 'Enums for closed sets: exhaustive match, no allocation', 'impl Trait return is one hidden concrete type', 'A struct lifetime ties the references it holds, and the slices it returns, to the borrowed input', 'Fn, FnMut, FnOnce by what a closure does with its captures; accept the most general'] },
-reads: ['rust', 'rustlings', 'nomicon'],
+reads: ['rust', 'rustlings', 'nomicon', 'mit6005'],
 gate: 'R6-1 all predicted, and the zero-copy parser with its tests.'
 };
 
@@ -4301,23 +4400,27 @@ gate: 'The character walks, idles and acts in your engine without sliding or bro
 };
 
 RES.R8 = {
-why: `A web service is where Rust meets the work you already do in Python: typed requests, database transactions, idempotency, limits and logs. Writing the same service in both languages shows what each actually buys you, measured rather than assumed.`,
+why: `This module builds B1’s service again, in Rust with axum. The design doesn’t change: check what comes in, keep the three kinds of data apart, make repeats safe. What changes is how much the compiler checks. The ideas are from MIT 6.005 (P4) and 6.830 (B3), and the details from the documentation and examples of axum, Tokio and PostgreSQL.`,
 lesson: `
-<h3>Typed edges</h3>
-<p>In axum (the Tokio project’s web framework), a handler is an async function whose arguments are <b>extractors</b>: <code>Path</code>, <code>Query</code>, <code>Json&lt;T&gt;</code>, shared <code>State</code>. <code>Json&lt;T&gt;</code> deserialises the body with serde into your type, so a malformed body never reaches your code. Deserialising proves shape, not validity, exactly as with Pydantic in B1: ranges, cross-field rules and business checks still need code. Keep request types, response types and database rows as separate structs so internal fields never leak.</p>
-
-<h3>One error type, one mapping</h3>
-<p>Define an error enum for the service (<code>BadInput</code>, <code>NotFound</code>, <code>Conflict</code>, <code>Internal</code>) and implement axum’s <code>IntoResponse</code> for it once: 400, 404, 409 and 500, with a JSON body that never includes internal details for a 500. Handlers return <code>Result&lt;Json&lt;T&gt;, ApiError&gt;</code> and use <code>?</code>; conversions with <code>From</code> turn database errors into the right variant (a unique-constraint violation becomes <code>Conflict</code>).</p>
-
-<h3>Persistence and idempotency</h3>
-<p>Put the repository behind a trait so tests can use an in-memory version, and test the real one against Postgres. sqlx runs queries asynchronously, and its <code>query!</code> macros check SQL against a database at compile time. Idempotency is the same as in B1 and C3: a unique constraint on the idempotency key, inside the transaction that does the work, so a retried request finds the first result rather than repeating the effect.</p>
-
-<h3>Limits and observability</h3>
-<p>tower-http provides layers that wrap every route: a request body limit, a timeout, tracing of each request. Add a health endpoint that checks the database. Use the <code>tracing</code> crate for structured logs with a request id, as in C4.</p>
-
-<h3>Comparing honestly</h3>
-<p>Run the Rust and Python services with the same database, the same endpoints, the same payloads and the same load generator. Report throughput, latency percentiles, CPU and memory at a stated concurrency, and remember the cost of writing and maintaining each.</p>`,
-example: `<p><b>A different problem: a booking endpoint for platform benches.</b> <code>POST /bookings</code> with an <code>Idempotency-Key</code> header and <code>{bench, from, to}</code>; the handler validates <code>from &lt; to</code> (400), checks the bench exists (404), inserts within a transaction where a unique constraint on <code>(bench, slot)</code> turns a double booking into 409, and stores the response under the idempotency key so a retry returns the same booking.</p>`,
+<h3>Handlers and extractors</h3>
+<p>An axum handler is an async function. Each argument is an <b>extractor</b>, a type that knows how to get itself out of a request: <code>Path&lt;u64&gt;</code>, <code>Query&lt;T&gt;</code>, <code>Json&lt;T&gt;</code>, <code>State&lt;App&gt;</code>. If one fails, the handler isn’t called and the client gets a 4xx. <code>Json&lt;T&gt;</code> uses the body, so it has to be the last argument.</p>
+<p>As with Pydantic in B1, a <code>T</code> that arrives has the right shape. It isn’t yet valid. Make a second type for that: <code>struct Slot { from, to }</code> with private fields and one constructor that requires from &lt; to. After that, any function that takes a <code>Slot</code> can rely on it. It is P4’s rep invariant, and the compiler won’t let anyone go round it.</p>
+<h3>One error type</h3>
+<pre>enum ApiError { BadInput(String), NotFound, Conflict, Internal(anyhow::Error) }</pre>
+<p>Implement <code>IntoResponse</code> for it once: 400, 404, 409, 500. For <code>Internal</code>, log the cause and send the client nothing but an id to quote. Implement <code>From&lt;sqlx::Error&gt;</code>, turning a broken unique constraint into <code>Conflict</code> and the rest into <code>Internal</code>. Then <code>?</code> does the right thing everywhere, and the choice of a status code is in one place.</p>
+<h3>Storage behind a trait</h3>
+<p><code>trait Store { async fn create(…) -&gt; Result&lt;…&gt;; }</code>, with one version in memory for tests and one on Postgres. Both must meet the same specification, so write one set of tests and run it against both. A memory version that quietly allows duplicates would let a wrong handler pass.</p>
+<p><code>sqlx::query!</code> checks each statement against a real database while compiling, so a misspelled column is a compile error.</p>
+<h3>Safe to repeat</h3>
+<p>The rules are B1’s. In Postgres, in <i>one</i> transaction: insert the key, with a unique constraint; if it was there already, read the stored answer and return it; otherwise do the work and store the answer. Two requests with one key that arrive together both try to insert. The second waits for the first transaction to end, and then sees its key. If the insert and the work were two transactions, a crash between them would leave a key with no answer, and every retry would get nothing.</p>
+<h3>Limits around every route</h3>
+<p>Middleware wraps the handlers: a limit on the body’s size, a timeout, an id for each request. The order matters. The limit must come before anything that reads the body, and the id before anything that logs. Remember R2: when the timeout fires, the handler is <i>dropped</i> at an <code>.await</code>. A transaction that is dropped is rolled back, which is what you want. A message already sent can’t be.</p>
+<h3>Is it faster?</h3>
+<p>Compare it with the Python service on the same machine, database, data and load. Report the median and p99 at a stated number of connections, and memory and processor time. If the database takes 4 ms of a 5 ms request, a handler that is ten times faster changes 1 ms to 0.1, and 5 ms to 4.1. Say that, as well as the larger number.</p>`,
+example: `<p>**Booking a bench: <code>POST /bookings {bench, from, to}</code>.**</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Request</th><th>Answer</th><th>Decided by</th></tr></thead><tbody><tr><td><code>from</code> is text</td><td>4xx from the extractor</td><td>the type</td></tr><tr><td>to ≤ from</td><td>400</td><td>the constructor of <code>Slot</code></td></tr><tr><td>no such bench</td><td>404</td><td>a foreign key, or a lookup</td></tr><tr><td>overlaps another booking</td><td>409</td><td>the database</td></tr><tr><td>same key, same body</td><td>the first answer again</td><td>the key table</td></tr><tr><td>same key, other body</td><td>an error</td><td>comparing a stored hash of the body</td></tr></tbody></table></div>
+<p><i>Why the database for overlaps?</i> Checking first and then inserting is B2’s race. A unique constraint on (bench, from) isn’t enough, since 10:00–11:00 and 10:30–11:30 have different starts. B3’s exclusion constraint on the bench and the time range is exactly the rule.</p>
+<p><i>Test it:</i> send 20 overlapping requests at once, with 20 keys. One must get 201, and 19 must get 409. Then send one key 20 times at once: 20 identical answers, and one row.</p>`,
 traps: ['Treating successful deserialisation as validation.', 'Leaking database error text in a 500.', 'Checking for duplicates with a SELECT before the INSERT.', 'No body limit or timeout.', 'Comparing a debug build with an optimised Python setup.'],
 ex: [
 { id: 'R8-1', title: 'Contract and errors', task: 'Write the API for a small service (Chronoscope’s observation endpoint from B1, or the bench booking) in axum: request and response types, an error enum with one <code>IntoResponse</code>, and tests for every status code using <code>tower::ServiceExt::oneshot</code> without a network.', done: ['Tests for 200, 400, 404, 409 and 500 pass; the 500 body contains no internal detail.'], hints: ['<code>Router::oneshot(request)</code> calls the app directly in a test.'] },
@@ -4327,7 +4430,7 @@ ex: [
 ],
 viva: { q: 'How do you design error handling and idempotency in a Rust web service, and how would you compare it fairly with Python?',
   points: ['Extractors deserialise typed requests; validation still needed', 'Separate request, response and storage types', 'One error enum mapped once to status codes; no internals in 500s', 'Unique constraint in the same transaction for idempotency', 'Body limits, timeouts, health checks, structured tracing with request ids', 'Same workload, same database, percentiles and resources, plus development cost'] },
-reads: ['axum', 'tokio', 'pg', 'stripe'],
+reads: ['axum', 'tokio', 'pg', 'stripe', 'mit6830'],
 gate: 'Every status code tested, concurrent idempotency proven, and a fair benchmark against your Python service.'
 };
 
@@ -4410,20 +4513,27 @@ gate: "A Criterion-measured improvement found by profiling, and Miri catching an
 };
 
 RES.R10 = {
-why: `Build tools, test runners and agent sandboxes all start other programs, wait for them, limit them and collect their output. Done carelessly, this is how commands get injected, secrets leak into child environments, and zombie processes pile up. Rust’s process APIs make the safe way straightforward.`,
+why: `Build tools, test runners and sandboxes start other programs, limit them and collect what they print. MIT 6.828 showed how a shell does it, with fork, exec, pipes and wait (C1), and 6.858 how it goes wrong. This module does it in Rust with the standard library and Tokio.`,
 lesson: `
-<h3>Starting a program without a shell</h3>
-<p><code>std::process::Command::new(path).args([...])</code> runs the program directly; arguments are passed as separate strings and never interpreted by a shell, so a file name like <code>; rm -rf ~</code> is just a strange file name. Run only programs on an allowlist, by absolute path. <code>env_clear()</code> then setting only the variables the child needs keeps your secrets out of its environment; <code>current_dir</code> confines its working directory.</p>
-
-<h3>Output and limits</h3>
-<p>Pipe standard output and error, and read them with a cap: a child can print gigabytes. Read both streams concurrently, or a child blocked writing to a full stderr pipe will never finish stdout. An exit status has a code when the program exited and none on Unix when a signal killed it; report the two differently.</p>
-
-<h3>Timeouts and cleanup</h3>
-<p>Wait with a timeout. When it fires, kill the child, then wait for it to reap it, or it stays a zombie in the process table. With Tokio, <code>tokio::process::Command</code> gives an async child, <code>kill_on_drop(true)</code> kills it if its handle is dropped (for example by a cancelled task), and <code>tokio::time::timeout</code> bounds the wait. A program can start its own children; killing the parent doesn’t kill them, so a supervisor that must clean up everything starts the child in its own process group and signals the group.</p>
-
-<h3>Trace events</h3>
-<p>Record each run as structured events (started, output chunk, exited, timed out, killed) with timestamps and a run id, written as JSON lines. A viewer in TypeScript can replay them, as P3’s replay viewer did for task states.</p>`,
-example: `<p><b>A different problem: running a learner’s test file safely.</b> The runner accepts only <code>python3</code> and <code>cargo</code> from fixed paths, clears the environment except <code>PATH</code> and <code>HOME</code> (set to a scratch directory), caps captured output at 1 MB per stream, kills after 30 seconds, and writes one JSON line per event. A test feeds it a script that prints forever and one that sleeps forever; both end in time with the right outcome recorded.</p>`,
+<h3>Without a shell</h3>
+<p><code>Command::new("/usr/bin/python3").args(["run.py", name])</code> passes each argument as a separate string to <code>exec</code>. Nothing interprets them, so a file called <code>; rm -rf ~</code> is only a file with an odd name. Build one string and give it to <code>sh -c</code>, and the shell reads the semicolon. That is 6.858’s code injection: data that became code.</p>
+<p>Decide what may run from a list of absolute paths, not from what the caller sends. Call <code>env_clear()</code> and set the few variables the child needs. A child inherits all of yours otherwise, passwords included. File descriptors are inherited too unless marked close-on-exec, which Rust’s standard library does for the ones it opens.</p>
+<h3>Two pipes</h3>
+<p>A pipe holds a limited amount, commonly 64 KB on Linux. A child that writes more than that must wait for a reader.</p>
+<p>Suppose you read all of standard output and then all of standard error. The child writes 100 KB of errors. The error pipe fills, and the child waits. You are waiting for output that never ends. Neither can move. It is X2’s deadlock, with pipes in place of locks. So read both at the same time.</p>
+<p>Set a limit on how much you <i>keep</i>, and go on reading and throwing away after that. If you stop reading, the child blocks.</p>
+<h3>How it ended</h3>
+<p>A process ends in one of two ways: it exits with a code, or a signal kills it. <code>status.code()</code> is <code>None</code> in the second case. Record them separately. An exit code of 1 is a failed test, and a segmentation fault is something else.</p>
+<h3>Timeouts</h3>
+<p>Wait with a limit. When it passes, kill the child and then <b>wait for it</b>. A process that has ended stays in the table, as a zombie, until its parent collects the status. A runner that forgets this fills the table.</p>
+<p>Killing the child doesn’t kill the child’s children. If they hold the write end of a pipe, your read won’t end either, although the child is dead. Start the child in its own <b>process group</b>, and send the signal to the group. <code>kill_on_drop(true)</code> in Tokio covers the case where the task that waits is itself cancelled (R2), but only for the direct child.</p>
+<h3>What this doesn’t protect against</h3>
+<p>A cleared environment, a time limit and a cap on output are limits on a <i>well-meaning</i> program. A hostile one still has your files, your network and your user id. For that, use the kernel’s isolation: C1’s namespaces and control groups, a separate user, or a virtual machine. Say in the documentation which of the two you built.</p>
+<h3>A record of each run</h3>
+<p>Write one line of JSON for each event: started, output, ended, timed out, with a time and an id for the run. An append-only record can be replayed in P3’s viewer, and shows afterwards what happened in a run that nobody was watching.</p>`,
+example: `<p><b>Running a student’s test file.</b> Limits: 30 s, and 1 MB from each stream. Four programs to try it with:</p>
+<ul><li><i>Prints for ever.</i> The runner keeps 1 MB and reads on. At 30 s it kills the group. Outcome: timed out, output cut.</li><li>*<code>time.sleep(1000)</code>.* Nothing to read. Timed out, output complete and empty.</li><li><i>Starts a child that sleeps, then exits 0.</i> The exit comes at once. But the grandchild inherited the output pipe, so the pipe doesn’t close, and a runner that reads to the end waits for the full 30 s. After the main process ends, allow a short time more, then kill the group.</li><li><i>Writes 200 KB to standard error and then "done" to standard output.</i> It passes only if both are read together.</li></ul>
+<p>The third is the one that most runners get wrong. Check it by listing processes afterwards: there should be none left from the group.</p>`,
 traps: ['Building a command string and passing it to <code>sh -c</code>.', 'Inheriting the parent’s environment, secrets included.', 'Reading stdout to the end before stderr.', 'Killing without waiting, leaving zombies.', 'Treating “killed by signal” as an ordinary failure code.'],
 ex: [
 { id: 'R10-1', title: 'A safe runner', task: 'Write <code>run(spec) -&gt; Outcome</code> that starts an allowlisted program with arguments, a cleared environment, a working directory and capped output, and returns exit code, signal, truncated flags and output.', done: ['Tests: a normal exit, a non-zero exit, a program not on the allowlist, a program printing 100 MB, an argument containing shell metacharacters passed through literally.'], hints: ['<code>Read::take(cap)</code> limits how much you read; then drain the rest or close the pipe.'] },
@@ -4433,25 +4543,32 @@ ex: [
 ],
 viva: { q: 'How do you run untrusted or semi-trusted commands safely from a service?',
   points: ['No shell; program on an allowlist by absolute path; arguments passed separately', 'Cleared environment with only what is needed; confined working directory', 'Capped output, both streams read concurrently', 'Timeout, then kill and reap; process groups for grandchildren', 'Exit code versus signal versus timeout versus failed to start', 'Structured trace events for replay and audit'] },
-reads: ['rust', 'tokio', 'ostep'],
+reads: ['mit6828', 'mit6858', 'rust', 'tokio', 'ostep'],
 gate: 'The runner passes every listed test, leaves no processes behind, and a timed-out run replays in the viewer.'
 };
 
 RES.R11 = {
-why: `Software becomes real when someone else can install it, run it and trust that the binary matches the source. Release engineering is the checks, builds and records that make that true, and the design defence is being able to explain all of it to an interviewer in three minutes.`,
+why: `A program is finished when someone else can install it, run it, and check that it is what you built. This module covers the build, the command line as an interface, the checks on every change, and the release, from the Cargo book and Rust book chapter 14. Its last part is MIT 6.033’s kind of examination: explain your design and answer for it.`,
 lesson: `
-<h3>Reproducible builds</h3>
-<p><code>cargo build --release --locked</code> refuses to build if <code>Cargo.lock</code> would change, so the dependency versions are the ones you tested. Pin the toolchain with a <code>rust-toolchain.toml</code>. Release builds can be tuned in <code>[profile.release]</code> (<code>lto</code>, <code>codegen-units = 1</code>, <code>strip</code>); measure size and speed before keeping a setting.</p>
-
-<h3>A command-line contract</h3>
-<p>A CLI’s interface is its arguments, its output and its exit codes. clap generates parsing, help and error messages from a struct; it exits with code 2 for usage errors, a common convention. Use 0 for success and 1 for failure, write results to stdout and diagnostics to stderr, and test all of it, including bad input and paths with spaces, on every platform you claim to support.</p>
-
-<h3>Continuous integration</h3>
-<p>On every push: <code>cargo fmt --check</code>, <code>cargo clippy -- -D warnings</code>, <code>cargo test --locked</code> on Linux, macOS and Windows. On a version tag only: build release binaries for each target, compute SHA-256 checksums, and attach both to the release. Verify a download yourself by checking its checksum and running it on a clean machine. Signing the artifacts (Sigstore’s cosign, from C5) lets users check who built them.</p>
-
-<h3>The defence</h3>
-<p>For each project, be ready to explain in three minutes: the problem and who it serves, the design and the main alternative you rejected, the failure you tested for, a number you measured, and what you would change. Then write its core from a blank file, unaided.</p>`,
-example: `<p><b>A different problem: releasing <code>wordcount</code>.</b> Tag <code>v0.1.0</code>; the release job builds Linux, macOS and Windows binaries with <code>--locked</code>, writes <code>SHA256SUMS</code>, and attaches both. On a fresh machine you download the Windows binary, check its hash with <code>certutil -hashfile wordcount.exe SHA256</code>, and run it on a file with a space in its name.</p>`,
+<h3>A build that repeats</h3>
+<p><code>cargo build --release --locked</code> fails if <code>Cargo.lock</code> would have to change. So the versions you tested are the versions you release. Fix the compiler too, with a <code>rust-toolchain.toml</code>.</p>
+<p>That isn’t yet a <b>reproducible</b> build, where anyone who builds the same source gets the same bytes. Paths and times can end up in a program. If you claim it, show it: build in two directories, or on two machines, and compare the hashes.</p>
+<p><code>[profile.release]</code> has settings that trade build time for speed or size: <code>lto</code>, <code>codegen-units = 1</code>, <code>strip</code>. Measure each (R9) before keeping it. <code>panic = "abort"</code> makes the program smaller, and also stops destructors from running on a panic.</p>
+<h3>The command line is an interface</h3>
+<p>Scripts will depend on it, so it has a specification (P4): its arguments, what it prints where, and its exit codes. Use 0 for success, 1 for "it ran and the answer is failure", and 2 for "you called it wrongly", which is what <code>clap</code> does. Results go to standard output and everything else to standard error, so <code>tool &gt; file</code> never puts a warning in the file. Changing any of this breaks somebody, so it needs a new major version.</p>
+<p>Test the built program and not only its functions. Include a missing file, a path with a space, no arguments, and output to a closed pipe (<code>tool | head -1</code>).</p>
+<h3>Checks on every change</h3>
+<ul><li><code>cargo fmt --check</code> and <code>cargo clippy -- -D warnings</code></li><li><code>cargo test --locked</code>, on each system you say you support</li><li>on a version tag only: build each binary, hash them, attach both</li></ul>
+<p>Run the same commands on your own machine before pushing. A check that can only be run by the server is found out about late.</p>
+<h3>What a hash proves</h3>
+<p>A SHA-256 beside a download shows that the file arrived whole. It doesn’t show who made it: whoever could replace the file could replace the hash. A signature does, if the key was obtained some other way. That is 6.858’s question again: what does the attacker control?</p>
+<p>Then download your own release on a machine that has never seen the source, check it and run it. Half of all release problems, such as a missing library, appear only there.</p>
+<h3>Defending it</h3>
+<p>For each project, prepare three minutes, in the order of 6.033’s reports: the problem and its limits, the design, the main alternative and why you rejected it, one failure you tested for, one number you measured, and what you would change. Then answer questions. Finally write the core again from an empty file. What you can’t rebuild, you don’t yet understand, and the exercise tells you which part.</p>`,
+example: `<p>**Releasing <code>wordcount</code> 0.1.0.**</p>
+<ol><li>The tag <code>v0.1.0</code> starts the job. It checks that the tag matches the version in <code>Cargo.toml</code>. Without that check, <code>wordcount --version</code> can print another number for ever.</li><li>It builds for three systems with <code>--locked</code>, writes <code>SHA256SUMS</code>, and attaches four files.</li><li>On a clean Windows machine: download, <code>certutil -hashfile wordcount.exe SHA256</code>, compare, run it on <code>my notes.txt</code>.</li></ol>
+<p><i>A mistake is found.</i> Don’t replace the files under the same tag. Somebody has the old ones, and now two different programs are called 0.1.0. Release 0.1.1.</p>
+<p><i>A question to expect:</i> "Why does your count differ from <code>wc</code> on this file?" The answer is in your specification: what is a word, and what happens with bytes that aren’t valid UTF-8? If it isn’t there, that is the next thing to write.</p>`,
 traps: ['Releases built from a laptop with an unlocked dependency tree.', 'Errors on stdout and results on stderr.', 'CI that tests one operating system and claims three.', 'Checksums published but never checked.', 'A design defence that is a feature list.'],
 ex: [
 { id: 'R11-1', title: 'Debug, release and locked', task: 'Build <code>wordcount</code> or <code>logkv</code> in debug and release, with and without <code>lto</code> and <code>strip</code>, and run its tests with <code>--locked</code>.', done: ['A table of binary sizes and one timing per configuration.', 'The configuration you kept and why.'], hints: ['<code>ls -l target/release/</code> for size; Criterion or <code>hyperfine</code> for time.'] },
@@ -4461,7 +4578,7 @@ ex: [
 ],
 viva: { q: 'How do you release a Rust tool so users can trust it, and how do you defend its design?',
   points: ['--locked builds, a pinned toolchain, measured profile settings', 'A CLI contract: arguments, stdout versus stderr, exit codes, tested', 'CI: fmt, clippy, tests on every platform claimed', 'Release on tags with binaries and SHA-256 checksums, verified; signing optional', 'Defence: problem, design, alternative, failure, measurement, change'] },
-reads: ['cargo', 'cosign', 'rust'],
+reads: ['cargo', 'rust', 'cosign', 'mit6033'],
 gate: 'A verified release from CI, and a recorded defence with an unaided rebuild.'
 };
 
