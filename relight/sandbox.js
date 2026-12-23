@@ -134,7 +134,7 @@ function plan(x) {
   if (/\.mjs$/.test(s.file)) return { ...base, lang: 'js', label: 'JavaScript, in a worker' };
   if (/\.py$/.test(s.file)) {
     if (/pip install/.test(needs)) return { no: 'it needs packages from pip (' + needs.replace(/.*pip install/, '').trim() + ')' };
-    if (/^\s*(import threading|from threading)|threading\.Thread|Thread\(/m.test(chk)) return { no: 'its checker starts threads, and Python in the browser can’t' };
+    if (!s.web && /^\s*(import threading|from threading)|threading\.Thread|Thread\(/m.test(chk)) return { no: 'its checker starts threads, and Python in the browser can’t' };
     if (!s.web && /start_server|open_connection|import socket|subprocess/.test(chk)) return { no: 'its checker opens network sockets, which the browser doesn’t allow' };
     return { ...base, lang: 'py', label: 'Python 3.12, in your browser (Pyodide)', pkgs: PKGS.filter(([re]) => re.test(chk)).map(([, n]) => n) };
   }

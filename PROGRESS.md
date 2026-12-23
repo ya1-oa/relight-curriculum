@@ -4,6 +4,25 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0013 (2026-12-23, branch `cp-0013`, built on `cp-0011`, which is PR #16)
+- curriculum phase: the Build your own track. N1 to N4 are written. 15 of its 19 projects are still only staged.
+- changed in this block:
+  - **N4, Git's object store** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/vcslab/` (Python, 26 checks in 4 parts: objects; folders, history and checkout; packs and deltas; clone). Key `vc` in sdbkit.js. Parts 1 to 3 run in the browser. Part 4 needs git: it serves repositories on the local machine and asks `git fsck` and `git status` about the copy.
+  - `sandbox.js`: `web: true` now also covers a checker that contains threads for a part that doesn't run in the browser.
+  - Stage map: 23 planned modules in 6 stages.
+- sources read: Git's documentation, gitformat-loose, gitformat-pack, gitprotocol-common, and the parts of gitprotocol-pack and gitprotocol-http on fetching; CodeCrafters' seven stage texts.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds, and 12 more after the checker's last change. The starter fails 26 of 26. All 60 broken variants are caught.
+  - The private solution cloned `ya1-oa/ya1-oa.github.io` from GitHub: 85 commits, `git fsck` silent, `git status` clean.
+  - Parts 1 to 3 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The page of N4 at 390 and 1280 px. 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests; the lab on macOS, WSL or Termux; the other pages at both widths since CP-0011.
+- artifact: version 1798041878-7a40, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N8, a regular-expression matcher.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0012 (2026-12-23, branch `cp-0011`, after CP-0011)
 - curriculum phase: the Build your own track. N1, N2 and N3 are written. 16 of its 19 projects are still only staged.
 - changed in this block:
