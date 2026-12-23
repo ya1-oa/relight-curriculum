@@ -4,6 +4,25 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0012 (2026-12-23, branch `cp-0011`, after CP-0011)
+- curriculum phase: the Build your own track. N1, N2 and N3 are written. 16 of its 19 projects are still only staged.
+- changed in this block:
+  - **N3, a shell** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/shlab/` (Python, 25 checks in 4 parts: words; variables; programs, redirections and built-in commands; pipelines, conditions and jobs). Key `sh` in sdbkit.js. Parts 1 and 2 run in the browser. Parts 3 and 4 start real processes and run the same scripts in the learner's shell and in bash, so they need Linux, macOS, WSL or Termux.
+  - `sandbox.js`: a lab part can say `local: 'reason'` (not in the browser) or `web: true` (runs there although its checker contains `subprocess`).
+  - Stage map: 24 planned modules in 6 stages.
+- sources read: the xv6 book (RISC-V edition), chapter 1, sections on processes, descriptors and pipes; CodeCrafters' stage texts for the base, quoting, redirection, pipeline, background-job and variable stages. The completion and history stages were not read and are not in the lab.
+- tests run this checkpoint:
+  - A private solution passes 12 seeds in a row. The starter fails 25 of 25. All 43 broken variants are caught.
+  - Parts 1 and 2 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted; the numbers were checked in bash or Python where they can be.
+  - The page of N3 at 390 and 1280 px; 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests (they need an account); the lab on macOS, WSL or Termux.
+- artifact: version 1798027267-7332, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N4, Git's object store.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0011 (2026-12-23, branch `cp-0011`, from main at 44a0ffb)
 - curriculum phase: the parts listed as not reviewed in CP-0009 are rewritten.
 - changed in this block:
