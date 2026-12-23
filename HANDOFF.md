@@ -50,9 +50,7 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 - The audit (Project doc CURRICULUM_AUDIT.md) found:
   - 94 of 223 exercises are self-reported, and 10 modules have no automatic check.
   - Little quantitative work; no cumulative lab with hidden tests; few primary papers; invented hour estimates.
-  - 15 of 34 cases cite nothing.
-  - Case 28 is a generated-style survey, with uncited figures and a garbled sentence in section 28.7.
-  - Case 4 hands over formulas instead of having the reader derive them.
+  - The faults it found in the cases were dealt with by the rewrite in CP-0008.
 - **The user's direction:** the MIT material should be integrated into the whole curriculum and inform it, cases included, rather than sitting in a separate block. Replace the slop with human-course rigour.
 
 ## Done on 2026-12-20
@@ -142,7 +140,7 @@ The 6.172 mapping row is done.
 ## Next steps
 1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
 2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The rebuilt modules still held original text, and the rest are to be rewritten too: see step 3.
-3. Follow the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it): the 15 partly original modules (F3 and F4 first), then P4, B5, P3 and P1 on 6.005, then the cases and the rest in the map's order. F1 and F2 are done (CP-0007) and are the model for modules. Case 4 is done (CP-0005) and is the model to follow. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
+3. The lessons, worked examples and cases are rewritten (CP-0008). Next are the exercise instructions (`task` and `teach` in residency.js), of which about two thirds are still original, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)

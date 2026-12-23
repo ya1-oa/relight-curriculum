@@ -4,6 +4,33 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0008 (2026-12-23, branch `cp-0008`, built on `cp-0007`)
+- curriculum phase: the original generated text of all lessons, worked examples and cases has been replaced. The text of the old exercises has not.
+- original text left:
+  - lessons, worked examples and case bodies (`node tools/original.mjs`, unchanged sentences against 48d97ab, so a lower bound): modules 87 of 57,177 words, cases 181 of 24,104. Was 59% and 91%.
+  - **exercise instructions (`task` and `teach`): 10,812 of 16,661 words are unchanged.** The tool above doesn't count these.
+  - not reviewed: titles, clues, traces, `ask` questions, the C++ track, defence, drills, and the prose in index.html (including case 1).
+- changed in this block:
+  - All 52 original modules: lesson and worked example rewritten.
+  - Cases 2, 3 and 5 to 35: story and body rewritten. Stubs, contracts, tests and clues are untouched, so saved solutions still work.
+  - **Level L13, Build your own** (`relight/build.js`), from the CodeCrafters links in the user's mail and the build-your-own-x list. N1, a compiler to WebAssembly, is written, with `lab/wasmlab/` (13 checks) and a problem set. N2 to N19 are staged with their links and are not written.
+  - Labels and the stage map updated: 6 stages, 26 planned modules. `tools/stages.mjs` no longer counts cases.
+  - Long formulas wrap on a phone. Seven headings with stray asterisks fixed. An exercise without clues no longer breaks its page.
+- corrections: case 20 told the reader to change a default import, but the site uses a named one. Cases 22 and 30 to 34 were checked against the site's code of 2026-12-23. CP-0007 said 6.005 was missing: its quizzes were in the user's own mail and its readings are online.
+- sources read: Eberly and Gregory by page or section; 6.005 readings 3, 6, 7, 9, 11, 13, 14 and 17; Saltzer and Kaashoek Part II; the official documentation named in each module.
+- not confirmed: Unity, Unreal and Blender names and some AWS details were not all read again; those lessons say so. Works from outside the library that cases name (WCAG 2, Bayer, Kavan, Mori, Ekman and Friesen, Schlick, Shoemake, Kajiya) were not opened.
+- artifact: version 1798020940-3d14, private. All changed files in `relight/` updated and build.js added.
+- tests run this checkpoint:
+  - Chrome at 390 and 1280 px: every module and case page, 234 pages, no page errors, no overflow, all 10 case figures draw.
+  - wasmlab through the page: the starter fails 13 of 13, a private solution passes 13 of 13. It also passes 40 seeds, and 31 of 33 broken variants are caught (the other two behave the same).
+  - The answers of every problem set are accepted by the page.
+  - Browser exercises with stored solutions: 66 of 66. All 34 case checkers run, and no starter passes.
+- tests deferred: Rust, C and C++ labs were not run again. Cases 2, 3 and 5 to 35 were not run against full solutions, since their code didn't change.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: rewrite the exercise instructions, module by module, then N2.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0007 (2026-12-23, branch `cp-0007`, built on `cp-0006`)
 - curriculum phase: original generated text is being replaced, not added to. F1 and F2 are done. The stage map now puts this work first.
 - corrects earlier receipts:

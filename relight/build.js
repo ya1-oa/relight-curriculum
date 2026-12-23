@@ -110,7 +110,7 @@ end</pre>
 <p>"The same meaning" is P4’s rule for replacing one implementation by another. An optimiser is a program that applies it, and most optimiser bugs are one of these three.</p>
 <h3>How you know it is right</h3>
 <p>The lab’s main check generates programs, runs each through your compiler and through an interpreter, and compares. It is the oracle from B5. Real compilers are tested in the same way. When one of the 400 fails, shrink the program by hand: remove statements for as long as it still fails.</p>`,
-example: `<p>**By hand: <code>add1(n) { return n + 1 }</code>.**</p>
+example: `<p><b>By hand: <code>add1(n) { return n + 1 }</code>.</b> </p>
 <p><i>The code.</i> <code>local.get 0</code>, <code>i32.const 1</code>, <code>i32.add</code>, <code>return</code>, then the final <code>i32.const 0</code> and <code>end</code>:</p>
 <pre>20 00   41 01   6A   0F   41 00   0B          9 bytes</pre>
 <p><i>The function.</i> No extra locals: an empty list, <code>00</code>. With the code, that is 10 bytes: <code>0A 00 20 00 41 01 6A 0F 41 00 0B</code>.</p>
@@ -140,7 +140,7 @@ ex: [
      { q: `A <code>while</code> contains an <code>if</code>, and the <code>if</code> contains a statement that should leave the loop. With the pattern of this lesson, what is n in <code>br n</code>?`, ans: 2, tol: 0, sol: `Counting outwards from the statement: the <code>if</code> is 0, the <code>loop</code> 1, the <code>block</code> 2.` },
      { q: `What is 70,000 × 70,000 in 32-bit signed arithmetic?`, ans: 605032704, tol: 0, sol: `4,900,000,000 − 4,294,967,296 = 605,032,704, which is below 2<sup>31</sup>.` },
      { q: `A function has 2 parameters. Its body has <code>let a</code> at the top, and an <code>if</code> with <code>let b</code> in one branch and <code>let b</code> and <code>let c</code> in the other. Each <code>let</code> gets a new number. How many <i>extra</i> locals must be declared?`, ans: 4, tol: 0, sol: `a, b, b, c. Parameters aren’t counted. A cleverer compiler could give both branches the same numbers, since they never run together, and would need 3.` }] },
-   done: [`8 of 8, with a line of explanation for each miss.`] },
+   done: [`8 of 8, with a line of explanation for each miss.`], hints: [`Follow the stack: write its contents after each instruction.`, `For a byte count, write out every byte of the section, including its length.`] },
  { id: 'N1-5', title: 'Written defence: add a feature', task: `Choose one: <code>for</code> loops, <code>and</code> and <code>or</code> that skip their right side, or text. Write a page before any code: what it means exactly, which bytes it becomes, and how the random test would find a mistake in it. Then build it.`,
    rubric: { prompt: 'Which feature, what it means in every case, the bytes it becomes, and how the random test would catch a mistake in it.',
      points: [`Meaning: every case is stated, including what happens when the right side isn’t evaluated, or the loop changes its own variable.`, `Translation: the bytes for one small example, written by hand, with the stack beside them.`, `Test: the interpreter and the generator are extended first, and a deliberately wrong version is shown to fail.`, `Honesty: one thing that your version doesn’t do, and what it does instead.`] },

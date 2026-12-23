@@ -56,12 +56,8 @@ staged('K5', 'L12', 'A labyrinth that rearranges itself', 'Game systems', 'Petal
 // Modules of the original 52 whose lesson and example were written from sources that were read.
 P.rebuilt = P.modules.filter(m => !m.own).map(m => m.id);
 P.half = [];
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'case-' + (a + i));
-// The order of work. Everything not fully rebuilt appears exactly once; tools/stages.mjs checks that.
+// The order of work: every planned module appears exactly once; tools/stages.mjs checks that.
 P.stages = [
-  { t: 'The first half of the field book', items: ['case-2', 'case-3', ...range(5, 19)], why: 'Everything later in the renderer stands on these. Sources: Eberly and Gregory with page numbers, and 18.06 for the mathematics.' },
-  { t: 'People and faces', items: ['case-28', ...range(22, 27), ...range(29, 31)], why: 'Case 28 is the weakest part of the field book, so it comes first here.' },
-  { t: 'The rest of the renderer', items: ['case-20', 'case-21', ...range(32, 35)], why: 'The remaining cases.' },
   { t: 'Build your own: programs in one language', items: ['N2', 'N3', 'N4', 'N8'], why: 'An interpreter, a shell, Git and grep need nothing but files and text, so they come before the network.' },
   { t: 'Build your own: servers and protocols', items: ['N5', 'N9', 'N6', 'N7', 'N10', 'N11', 'N15'], why: 'Each adds one difficulty to the last: requests, binary packets, state, files, peers, a log, an attacker.' },
   { t: 'A machine you can know completely', items: ['H3', 'H4', 'H5', 'N16', 'N17', 'N18'], why: 'A board, a bare processor, flash, then emulating and building whole machines. H4 waits for an ARM manual.' },
