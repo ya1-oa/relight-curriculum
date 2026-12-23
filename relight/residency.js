@@ -30,19 +30,16 @@ example: `<p><b>The method on "I know recursion".</b></p>
 traps: ['Using AI “just to check”. It stops being a baseline the moment you do.', 'Choosing the problem you’re best at. Choose the one your last interview went badly on.', 'Writing “need to study databases”. Write the exact sentence you couldn’t finish.', 'Re-doing the mock the same day with the same problem. You’ll be testing memory, not skill. Change the problem.'],
 ex: [
 { id: 'D0-1', title: 'A request, from wire to output',
-  task: `Explain one real request in ClaimetApp from the HTTP request through the ORM, the background worker and the generated output. Draw it, and draw a box round each transaction.`,
-  teach: `<p>Here is the general path of a request in a Django-style app with a job queue. Yours will differ in places. That’s the point: find where.</p>
-<ol><li><b>Client → server.</b> TLS, then a load balancer or proxy (nginx, an AWS load balancer).</li><li><b>App server.</b> Gunicorn or Uvicorn hands the request to Django (WSGI or ASGI).</li><li><b>Middleware.</b> Sessions, authentication, CSRF, each a layer it passes through in order, and back out in reverse.</li><li><b>URL resolver → view.</b></li><li><b>ORM → database.</b> Queries are lazy: nothing hits the database until the queryset is used.</li><li><b>Enqueue a job.</b> Celery, RQ or similar puts a message on Redis or a broker.</li><li><b>Response</b> goes back, often before the job has run.</li><li><b>Worker</b> picks up the message, reads the database, makes the output (a PDF, an export), stores it, updates a status row, then <b>acknowledges</b> the message.</li></ol>
-<p><b>A transaction</b> is a group of writes that all happen or none do. It has a beginning and a commit. Draw it as a box round the writes. Then ask at every arrow that crosses the box: what if it fails here?</p>
-<p>The classic bug is right here: the view enqueues a job <i>inside</i> a transaction. The worker is fast, reads the database, and the row isn’t there yet, because the commit hasn’t happened. Or the transaction rolls back and the job runs for something that never existed. Django’s answer is <code>transaction.on_commit(…)</code>: enqueue only after the commit.</p>`,
-  done: ['One page, hand-drawn: every box named after the real thing in your app (not “database”, but which table).', 'Each arrow marked sync or async.', 'Each transaction drawn as a box round its writes.', 'At three arrows, a written answer to “what if it fails here?”', 'Said out loud in under 10 minutes, recorded.'],
-  hints: ['Start at the button the user presses. What URL does it call?', 'Open the view. Find every write. Is there an <code>atomic</code> anywhere, or ATOMIC_REQUESTS in settings?', 'Find where the job is enqueued. Is it before or after the commit?'] },
+  task: `Follow one real request through ClaimetApp, from the browser to the file it produces, and draw it with a box round every transaction.`,
+  rubric: { prompt: `Describe the request in order, with real names. For three arrows, say what the user sees and what the database holds if the program stops exactly there.`, points: [`Names the view, the tables written and the worker function as they are in the code`, `Says where each transaction begins and commits`, `Says whether the job is queued before or after the commit, and what follows from that`, `For three arrows, describes both the user’s view and the stored state after a stop`, `Says what happens if the worker runs the same job twice`] },
+  teach: `<p>Use a request that starts a background job. In a typical Django application it passes through these places: proxy, application server, middleware, URL table, view, database, queue, worker. Name each one in <i>your</i> code, with the file and the table. The general list is a guide and won’t match everywhere.</p>
+<p>Then look at each arrow that crosses the border of a transaction. Suppose the view puts a job on the queue <i>before</i> its transaction commits. A fast worker reads the database and doesn’t find the row. Or the transaction is rolled back, and the job runs for something that never existed. Django’s <code>transaction.on_commit()</code> runs a function only after the commit.</p>`,
+  done: [`A page drawn by hand, with your own names for every box.`, `Every arrow marked as "waits for the answer" or "doesn’t wait".`, `Explained aloud in under ten minutes, without notes.`],
+  hints: [`Begin with the button. Which URL does it call, and which function answers?`, `List every write in that function. Which are inside <code>atomic</code>, or is <code>ATOMIC_REQUESTS</code> set?`, `Is the job queued before the commit or after it?`] },
 { id: 'D0-2', title: 'Group transactions by account',
-  task: `From blank, write a function that groups transactions by account, rejects duplicate IDs and invalid records, and returns the totals. Test it and state its complexity.`,
-  teach: `<p><b>Money is whole numbers.</b> Keep amounts in cents. In floating point, 0.1 + 0.2 is 0.30000000000000004, and a thousand of those drift. Integers don’t.</p>
-<p><b>Decide the rules before you code.</b> Which duplicate wins? The first is kept, later ones are rejected, so the result doesn’t depend on what came after. What’s invalid? Say it exactly. Then the tests write themselves.</p>
-<p><b>One pass.</b> A <code>Set</code> remembers IDs seen. A <code>Map</code> holds running totals. Each record costs a constant amount of work, so the whole thing is O(n) time, and O(n) memory for the set. Sorting first would be O(n log n) and gain nothing.</p>
-<p><b>Report errors, don’t throw.</b> One bad record in a file of a million shouldn’t lose the other 999,999. Return what was wrong and where.</p>`,
+  task: `Write a function that adds up transactions for each account, refuses duplicates and invalid records, and reports what it refused.`,
+  teach: `<p>Amounts are whole numbers of cents. In binary floating point 0.1 + 0.2 isn’t 0.3, and over many additions the error grows. Integers up to 2<sup>53</sup> are exact.</p>
+<p>The contract settles what is easily left vague: which of two duplicates counts, in what order the rules are tested, and that an invalid record still uses up its id. Write one test for each of those sentences before you write the function.</p>`,
   code: {
     contract: `<code>groupByAccount(records)</code> takes a list of <code>{id, account, cents}</code> and returns <code>{totals, errors}</code>.<ul><li><code>totals</code>: an object from account to the sum of its valid cents.</li><li><code>errors</code>: a list of <code>{index, reason}</code>, in input order, where reason is one of <code>'bad id'</code> (not a non-empty string), <code>'duplicate id'</code> (seen before in a valid or invalid record with a good id), <code>'bad account'</code> (not a non-empty string) or <code>'bad cents'</code> (not a whole number). Check in that order and report only the first problem.</li><li>An invalid record’s id still counts as seen, if the id itself was good.</li></ul>`,
     stub: `function groupByAccount(records) {\n  return { totals: {}, errors: [] };\n}\n`,
@@ -56,29 +53,25 @@ ex: [
       ['A million records in one pass', () => { const R = []; for (let i = 0; i < 1e6; i++) R.push({ id: 'i' + i, account: 'A' + (i % 7), cents: 1 }); const t = Date.now(), r = groupByAccount(R); return r.totals.A0 === 142858 && Date.now() - t < 2500; }]
     ]
   },
-  done: ['All checks pass, written from blank in under 20 minutes.', 'You can say why it’s O(n) and what uses the memory.', 'You found the <code>__proto__</code> trap, and can explain why <code>Object.create(null)</code> or a <code>Map</code> fixes it.'],
-  hints: ['Write the loop with only the happy path first. Then add each rule.', 'What should <code>seen</code> hold, and when do you add to it?', 'A plain <code>{}</code> already has keys you didn’t put there. Which?'] },
+  done: [`All checks pass, starting from an empty file.`, `The running time and the extra memory in terms of n, with the reason.`, `An explanation of why the account name <code>__proto__</code> breaks a plain <code>{}</code>, and two ways to avoid it.`],
+  hints: [`Get valid records right first, then add one rule at a time.`, `Which ids does the set contain after a record with a bad account?`, `<code>{}</code> inherits properties. What does <code>totals["constructor"]</code> give before you store anything?`] },
 { id: 'D0-3', title: 'A slow API, three suspects',
-  task: `An endpoint has become slow. Write three competing hypotheses, and for each, the measurement that would prove it wrong.`,
-  teach: `<p><b>First, make “slow” exact.</b> Which endpoint? Slow since when? Slow for everyone or some? The median (p50) or the worst 5% (p95)? Each answer already rules things out. “Slow since Tuesday’s deploy, only p95, only for large accounts” is half a diagnosis.</p>
-<p><b>A hypothesis is only useful if something could show it’s wrong.</b> For each, ask: if this were true, what would I see that I wouldn’t see otherwise? Then look for the opposite.</p>
-<div class="scroll"><table class="tb"><thead><tr><th>Suspect</th><th>Would show</th><th>Disproved if</th></tr></thead><tbody>
-<tr><td>N+1 queries: one query per row</td><td>query count grows with the number of items</td><td>queries per request are the same for 10 items and 1,000</td></tr>
-<tr><td>Database waiting on locks</td><td>DB time high, CPU low, waits in <code>pg_stat_activity</code></td><td>DB time is a small share of request time</td></tr>
-<tr><td>CPU in the app (serialising, templating)</td><td>CPU time ≈ wall time in a profile</td><td>wall time is far above CPU time: it’s waiting, not working</td></tr>
-<tr><td>A slow outside service</td><td>time in one HTTP call</td><td>a trace shows that call is fast</td></tr>
-</tbody></table></div>
-<p>Pick the cheapest measurement that kills the most suspects. Wall time against CPU time splits “working” from “waiting” in one step.</p>`,
-  example: `<p><b>A different system: a café.</b> “Coffee is slow.” Exact: slow since 8 am, only at the till, not for regulars. Suspects: the card reader (disproved if cash orders are slow too), the new barista (disproved if it’s slow on her day off), the queue (disproved if a single customer at 7:59 is still slow). One timer at the till, split “taking payment” from “waiting for drink”, kills half the list.</p>`,
-  done: ['“Slow” stated exactly: which, since when, how much, at which percentile.', 'Three hypotheses that are actually different from each other.', 'For each, a concrete measurement and the result that would disprove it.', 'Which you’d measure first, and why.'],
-  hints: ['If two hypotheses would show the same thing, merge them.', 'What tool would you actually run? Name it.'] },
+  task: `An endpoint has become slow. Write three different explanations, and for each the measurement that could prove it wrong.`,
+  rubric: { prompt: `State the problem exactly, then give three explanations. For each: what it predicts, the measurement, and the result that would refute it. End with the one you would measure first, and why.`, points: [`States the endpoint, the start, the size of the change and the percentile`, `The three explanations predict different things`, `Each measurement names a tool, a query or a command`, `Each has a result that would refute it`, `The first measurement is chosen because it excludes the most for the least effort`] },
+  teach: `<p>Say first what "slow" means here: which endpoint, since when, for whom, and at which percentile. "The 95th percentile for large accounts has doubled since Tuesday" already excludes several causes.</p>
+<p>An explanation is useful if it predicts something that could turn out false. For example, one query for each row predicts that the number of queries grows with the number of rows. If 10 rows and 1,000 rows cause the same number, it is refuted. A lock predicts time spent waiting inside the database. A busy processor predicts that processor time is close to elapsed time.</p>
+<p>Measure first what separates the most explanations. Comparing processor time with elapsed time tells working from waiting in one step.</p>`,
+  example: `<p><b>A different system: a café.</b> The complaint: coffee takes twice as long since Monday, but only for people who pay at the counter. Three explanations: the new card terminal, a new employee, a longer queue. If it is the terminal, people who pay in cash are served as fast as before. If it is the employee, the days without them are normal. If it is the queue, the first customer of the day is served quickly. One stopwatch, started at the order and read at payment and at the drink, says which half to look at first.</p>`,
+  done: [`Used on a real endpoint of yours, or on one that you slowed down on purpose.`],
+  hints: [`If two explanations predict the same measurements, they aren’t different yet.`, `Write the command or the tool, not only "check the database".`] },
 { id: 'D0-4', title: 'The project you owned, in five minutes',
-  task: `Explain a project you owned in 3 to 5 minutes: a decision, the alternative, the risk, the tests, and what’s still unknown.`,
-  teach: `<p>Interviewers aren’t listening for features. They’re listening for <b>judgement</b>: did you choose, and do you know why? Use this order:</p>
-<ol><li><b>One sentence of context.</b> Who it’s for and what it does.</li><li><b>The decision</b> that mattered most.</li><li><b>The alternative</b> you didn’t take.</li><li><b>Why</b>, with a number if you have one.</li><li><b>The risk</b> it brought, and how you tested for it.</li><li><b>What you still don’t know.</b> This is where most people go quiet. Don’t. Saying it shows you can see the edges of your own work.</li></ol>`,
-  example: `<p>“It’s a tool that turns scanned forms into rows. The decision was to check every row against a schema before saving, not after. The alternative was saving everything and cleaning up later, which is faster to build. I chose checking first because 4% of rows had bad dates, and fixing them later meant chasing people. The risk was rejecting good rows, so I kept 200 real forms as fixtures and watched the false-reject rate, about 0.5%. What I don’t know yet is how it behaves on handwriting, because I haven’t had any to test.”</p>`,
-  done: ['Recorded, between 3 and 5 minutes.', 'Every one of the six parts present.', 'A number somewhere.', 'Played back once, with a note on what to cut.'],
-  hints: ['If you can’t name an alternative, you didn’t decide: you defaulted. That’s fine to admit.'] }
+  task: `Explain a project that was yours in three to five minutes: one decision, what you decided against, the risk, how you tested it, and what you still don't know.`,
+  rubric: { prompt: `Write the text you would speak, as notes or in full.`, points: [`One sentence says who uses it and for what`, `The decision and a real alternative are both named`, `The reason would convince somebody who prefers the alternative`, `Every number is true, and it is clear how it was measured`, `The risk is specific, and so is the test for it`, `Something unknown is stated plainly`] },
+  teach: `<p>A listener learns more about your judgement from one decision than from a list of features. An order that works: who it is for, in one sentence; the decision; the alternative; the reason, with a number if you have a true one; the risk and how you tested it; what is unknown.</p>
+<p>Don’t invent a number. "I didn’t measure it" is a good answer if you add how you would.</p>`,
+  example: `<p>An invented project, to show the form: “It turns scanned forms into table rows for a small office. I decided to check each row before saving it. The alternative was to save everything and clean up later, which is quicker to build. I decided against it because 9 of the first 200 forms had an impossible date, and by the time someone noticed, the paper was gone. The risk was refusing good rows. So I kept those 200 forms as tests, and count how many are refused wrongly: one, at the moment. I don’t know how it does with handwriting, because I have had none to test.”</p>`,
+  done: [`Recorded, and between three and five minutes long.`, `Listened to once, with a note of what to leave out next time.`],
+  hints: [`If there was no alternative, say so: you took the default. Then say what you would compare today.`] }
 ],
 viva: { q: 'A worker succeeds in the database but dies before it acknowledges the job. What happens, and what can you prove today?',
   points: ['Most queues deliver at least once: no acknowledgement means the job is handed out again', 'So the job runs twice. Anything not idempotent happens twice: a second row, a second email, a second charge', 'What you can prove: whether the database row exists. Not whether outside effects (an email, an S3 file) happened', 'Fixes: an idempotency key or unique constraint so the second run is a no-op; check-then-act in one transaction; the outbox pattern for outside effects', 'Exactly-once delivery is not available; exactly-once <i>effect</i> is something you build'] },
@@ -177,8 +170,9 @@ ex: [
   done: ['3 of 3 for part 3.', 'You ran a debugger on a program of your own, stopped it at a breakpoint, and copied out the stack.', 'You timed one of your programs and can say how much of its real time was waiting.'],
   hints: ['With 0 good and n − 1 bad, there are n − 1 possible answers.', 'A function that appears twice in one stack was still running for one sample.'] },
 { id: 'F1-4', title: 'Arithmetic from one gate',
-  task: 'Build NOT, AND, OR and XOR from NAND alone, then a half adder, and show their truth tables.',
-  teach: `<p>Only the <code>nand</code> function given to you may do any logic. No <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>^</code> or <code>if</code> on the inputs. XOR can be done with exactly <b>four</b> NANDs. The checks count your NAND calls.</p><p>Work the XOR on paper first. Let n = NAND(a, b). Fill in the truth table for NAND(a, n) and NAND(b, n). What does NAND of those two give?</p>`,
+  task: `Build NOT, AND, OR and XOR from NAND only, and then a half adder.`,
+  teach: `<p>No operator of the language may be applied to the inputs: no <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>^</code> or <code>if</code>. The checks count how often you call <code>nand</code>, and XOR has to manage with four.</p>
+<p>For XOR, let n = NAND(a, b). On paper, write the columns a, b, n, NAND(a, n) and NAND(b, n) for all four inputs, and look at the last two together.</p>`,
   code: {
     contract: `You’re given <code>nand(a, b)</code> on 0 and 1. Write <code>not_(a)</code>, <code>and_(a, b)</code>, <code>or_(a, b)</code>, <code>xor_(a, b)</code> and <code>halfAdder(a, b)</code>, which returns <code>{sum, carry}</code>. Use only <code>nand</code> and your own gates.`,
     stub: `let calls = 0;\nfunction nand(a, b) { calls++; return a === 1 && b === 1 ? 0 : 1; }   // given: don't change\n\nfunction not_(a) {\n  return 0;\n}\n\nfunction and_(a, b) {\n  return 0;\n}\n\nfunction or_(a, b) {\n  return 0;\n}\n\nfunction xor_(a, b) {\n  return 0;\n}\n\nfunction halfAdder(a, b) {\n  return { sum: 0, carry: 0 };\n}\n`,
@@ -191,8 +185,8 @@ ex: [
       ['Only NAND does the logic', () => { const src = [not_, and_, or_, xor_, halfAdder].map(String).join(''); return !/&&|\|\||\^|!(?!=)|\?|\bif\b|===|!==|==/.test(src); }]
     ]
   },
-  done: ['All checks pass.', 'The four-line truth table for XOR written by hand, with n, NAND(a, n) and NAND(b, n) as columns.', 'Bonus: a full adder from two half adders, on paper.'],
-  hints: ['NOT is NAND with both inputs the same.', 'AND is NOT of NAND.', 'For OR, De Morgan: a OR b = NOT(NOT a AND NOT b).'] },
+  done: [`All checks pass.`, `The table for XOR by hand, with all the columns named above.`, `On paper: a full adder from two half adders and one more gate, and how many NANDs it takes.`],
+  hints: [`What is NAND(a, a)?`, `AND differs from NAND by one gate that you already have.`, `De Morgan: a or b = not (not a and not b).`] },
 { id: 'F1-5', title: 'beta parts 1 and 2: information, gates and the ALU',
   task: 'Write entropy, Huffman’s algorithm, Hamming distance and two’s complement; then build the gates from NAND, a 32-bit ripple-carry adder and the Beta’s ALU.',
   teach: `<p>Copy the starter once and keep it for F1-6. Part 1 follows 6.004’s information worksheet. Before you write <code>huffman</code>, work the worksheet’s pitch example by hand (fastball 0.34, slider 0.28, other 0.16, change-up 0.14, curveball 0.08) and write down each codeword’s length; then make your function reproduce those lengths.</p><p>Part 2 extends F1-4. Only <code>nand</code> may compute: the checker swaps it for a counting version and for a broken one, so a gate that sneaks in Python’s <code>&amp;</code> or <code>+</code> is caught. Build in this order: the five gates, <code>full_adder</code>, <code>add32</code>, then <code>alu</code>. For subtraction, invert B with XOR against a sub signal and feed the same signal in as the carry. Write the truth table of V for subtraction before you code it.</p>`,
@@ -293,7 +287,7 @@ traps: ['<code>(lo + hi) / 2</code> can overflow a fixed-size integer. <code>lo 
   'Calling a predicate an invariant because it held on every run you tried. Check that each transition preserves it from any state where it holds.', 'Proving partial correctness and forgetting termination: a loop with lo = mid can keep the invariant for ever.', 'Assuming every number has an inverse modulo n. Only those with gcd(k, n) = 1 do.', 'Sizing a hash or random ID by the number of items. Collisions arrive near the square root of the space.', 'Reading “95% confidence” as a 95% chance that the true value lies in this interval.'],
 ex: [
 { id: 'F2-1', title: 'Binary search, proved',
-  task: 'Write binary search for the first index with a value at least x. Write its invariant and variant as comments, and test empty and one-element lists.',
+  task: `Write a binary search for the first place whose value is at least x, together with the statement that stays true and the number that shrinks.`,
   code: {
     contract: '<code>lowerBound(a, x)</code>: a is sorted ascending. Return the smallest i with <code>a[i] &gt;= x</code>, or <code>a.length</code> if there is none. O(log n): the checks count how many elements you read.',
     stub: 'function lowerBound(a, x) {\n  // invariant:\n  // variant:\n  return 0;\n}\n',
@@ -305,10 +299,10 @@ ex: [
       ['You wrote the invariant and the variant', () => { const s = String(lowerBound); return /\/\/[ \t]*invariant:[ \t]*\S[^\n]{8,}/.test(s) && /\/\/[ \t]*variant:[ \t]*\S[^\n]{2,}/.test(s); }]
     ]
   },
-  done: ['All checks pass.', 'On paper: the invariant checked at the start, after each kind of step, and at the end.', 'A variant: a bug fix you can now explain (what happens with <code>lo = mid</code> instead of <code>mid + 1</code>?).'],
-  hints: ['Use the half-open range [lo, hi).', 'Read <code>a.length</code> once into n.'] },
+  done: [`All checks pass.`, `On paper, the proof: the invariant holds at the start, each branch keeps it, and at the end it gives the answer.`, `A run by hand in which <code>lo = mid</code> in place of <code>lo = mid + 1</code> never ends.`],
+  hints: [`Search in lo ≤ i &lt; hi. Everything before lo is smaller than x. What is true from hi on?`, `Which quantity becomes smaller in both branches?`] },
 { id: 'F2-2', title: 'Dot, length, direction, similarity',
-  task: 'Write dot product, normalisation and cosine similarity, and test right angles, identical vectors and the zero vector.',
+  task: `Write the dot product, the length, the unit vector and cosine similarity, and decide what each does with a zero vector.`,
   code: {
     contract: 'Vectors are arrays of numbers of the same length. <code>dot(a, b)</code>; <code>norm(a)</code> the length; <code>unit(a)</code> the same direction with length 1, and all zeros for a zero vector; <code>cosine(a, b)</code>, which is 0 if either is a zero vector. Throw an Error if lengths differ.',
     stub: 'function dot(a, b) {\n  return 0;\n}\n\nfunction norm(a) {\n  return 0;\n}\n\nfunction unit(a) {\n  return a;\n}\n\nfunction cosine(a, b) {\n  return 0;\n}\n',
@@ -321,10 +315,10 @@ ex: [
       ['Different lengths are an error', () => { try { dot([1, 2], [1]); return false; } catch (e) { return e instanceof Error; } }]
     ]
   },
-  done: ['All checks pass.', 'Derived on paper: why a·b = |a||b|cos θ in 2D, from the law of cosines.', 'One sentence on what you’d return for the zero vector in a search engine, and why.'],
-  hints: ['|a − b|² = |a|² + |b|² − 2 a·b. Compare with the law of cosines.'] },
+  done: [`All checks pass.`, `On paper: a · b = |a||b| cos θ from the law of cosines.`, `A sentence on what a search engine should do with a document whose vector is zero.`],
+  hints: [`Expand |a − b|² with dot products and compare it with the law of cosines.`] },
 { id: 'F2-3', title: 'How many retries, really?',
-  task: 'Simulate retries that each succeed with probability p, compare the average with 1/p, then break the independence assumption and watch it fail.',
+  task: `Simulate tries that succeed with probability p, compare the average with 1/p, and then see what happens when the tries aren't independent.`,
   code: {
     contract: '<code>tries(p, rand)</code>: call <code>rand()</code> (a number from 0 up to 1) once per try; a try succeeds when <code>rand() &lt; p</code>. Return how many tries the first success took. <code>meanTries(p, n, rand)</code>: the average over n runs. <code>outageTries(p, rand, down)</code>: like tries, but the first <code>down</code> tries always fail, whatever <code>rand()</code> says (still call it each try).',
     stub: 'function tries(p, rand) {\n  return 1;\n}\n\nfunction meanTries(p, n, rand) {\n  return 1;\n}\n\nfunction outageTries(p, rand, down) {\n  return 1;\n}\n',
@@ -335,10 +329,10 @@ ex: [
       ['An outage breaks 1/p', () => { let s = 7; const f = () => (s = (s * 16807) % 2147483647) / 2147483647; let t = 0; for (let i = 0; i < 5000; i++) t += outageTries(0.5, f, 10); return Math.abs(t / 5000 - 12) < 0.15; }]
     ]
   },
-  done: ['All checks pass.', 'The derivation E = 1 + (1 − p)E written out, and solved.', 'In one sentence: why does the outage case average about 12 and not 2?'],
-  hints: ['After the outage, how many more tries on average?'] },
+  done: [`All checks pass.`, `The equation E = 1 + (1 − p)E, explained in words and solved.`, `A sentence on why the average with an outage of 10 tries and p = 0.5 is 12 and not 2.`],
+  hints: [`After the outage has ended, how many further tries do you expect?`] },
 { id: 'F2-4', title: 'A transform and a projection',
-  task: 'Multiply a 4×4 matrix by a point, build a translation and a turn, and project to the screen. Check against hand calculation.',
+  task: `Apply a 4 × 4 matrix to a point, build a translation and a rotation, and project the result onto the screen.`,
   code: {
     contract: 'Matrices are 16 numbers, row by row. <code>apply(m, p)</code>: p is [x, y, z]; treat it as [x, y, z, 1] and return [x′, y′, z′] (ignore the fourth row). <code>translate(tx, ty, tz)</code>. <code>turnY(a)</code>: a turn of a radians about y, taking +z towards +x. <code>project(p, zoom)</code>: [zoom·x/z, zoom·y/z], or null when z ≤ 0.',
     stub: 'function apply(m, p) {\n  return p;\n}\n\nfunction translate(tx, ty, tz) {\n  return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];\n}\n\nfunction turnY(a) {\n  return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];\n}\n\nfunction project(p, zoom) {\n  return null;\n}\n',
@@ -350,8 +344,8 @@ ex: [
       ['Matches the field book’s convention', () => { const p = project(apply(turnY(-Math.PI / 4), [1, 0, 1]), 1); return p && _near(p[0], 0); }]
     ]
   },
-  done: ['All checks pass.', 'One transform worked by hand with real numbers, step by step, matching the code.', 'In a sentence: why the 1 at the end of the point lets a matrix move things.'],
-  hints: ['Row r of the result is dot(row r of m, [x, y, z, 1]).', 'turnY: x′ = x cos a + z sin a, z′ = −x sin a + z cos a.'] },
+  done: [`All checks pass.`, `One point carried through a rotation, a translation and the projection by hand, with the same result as the code.`, `An explanation of why no 3 × 3 matrix can move the origin, and what the added 1 changes.`],
+  hints: [`Entry r of the result is the dot product of row r with (x, y, z, 1).`, `Where does a quarter turn send (0, 0, 1)? And (1, 0, 0)? Those are two of the columns.`] },
 { id: 'F2-9', title: 'Problem set: projections, matrices and cost',
   task: 'Eight questions on sections 1 to 4. The numbers are new.',
   pset: { intro: '<p>Work on paper. Answers are accepted within 1%.</p>', items: [
@@ -453,8 +447,9 @@ example: `<p><b>The first repeated word.</b> Read a text of n words and return t
 traps: ['Using an object as a map in JavaScript: keys like <code>__proto__</code> misbehave. Use <code>Map</code>.', 'Changing a key after it’s in a hash map: it’s filed under its old hash and can’t be found.', 'Sorting with a comparator that isn’t consistent (a &lt; b and b &lt; a both true): results are undefined, and in some languages it crashes.', 'Calling an O(n) method inside a loop: <code>list.includes</code>, <code>indexOf</code>, <code>shift()</code> on a big array.', 'Calling every Python list operation O(1). append and pop are amortized O(1); insert(0, x) and pop(0) are O(n).', 'Shrinking a dynamic array as soon as it is half empty: alternating insert and delete then copies everything every time.', 'Using k mod m on keys with a pattern, such as multiples of the table size: every key lands in one chain.', 'Radix sorting with an unstable inner sort, or most significant digit first: the earlier passes are undone.', 'Building a heap by n inserts and calling it linear. Only the bottom-up heapify is O(n).'],
 ex: [
 { id: 'F3-1', title: 'Two Sum, two ways',
-  task: 'Find two numbers that add up to a target, with a hash map and then by sorting. Compare time and memory.',
-  teach: `<p><b>Hash map:</b> walk once. For each number x at index j, the partner you need is target − x. If you’ve seen it, done. Otherwise remember x → j. O(n) time, O(n) memory.</p><p><b>Sorting:</b> sort indices by value, then put one finger at each end. Sum too small: move the left finger right. Too big: move the right one left. O(n log n) time, but no map. It works because the list is sorted: moving a finger changes the sum in a known direction.</p>`,
+  task: `Find two numbers with a given sum, once with a hash table and once by sorting.`,
+  teach: `<p><b>With a table.</b> Go through the list once. For x at place j, look up target − x among the earlier numbers. Expected O(n) time and O(n) memory.</p>
+<p><b>By sorting.</b> Sort the <i>places</i> by their values, and start with the smallest and the largest. If the sum is too small, the smallest can’t be part of any solution, because it is already paired with the largest value left. So discard it. If the sum is too large, discard the largest. O(n log n).</p>`,
   code: {
     contract: '<code>twoSum(nums, target)</code>: return <code>[i, j]</code> with i &lt; j and nums[i] + nums[j] = target, choosing the smallest j, and for that j the smallest i. Or <code>null</code>. <code>twoSumSorted(nums, target)</code>: any valid <code>[i, j]</code> with i &lt; j, or <code>null</code>, using sorting and two fingers. Don’t change <code>nums</code>.',
     stub: 'function twoSum(nums, target) {\n  return null;\n}\n\nfunction twoSumSorted(nums, target) {\n  return null;\n}\n',
@@ -466,11 +461,12 @@ ex: [
       ['The hash version is linear', () => { const n = 200000, a = Array.from({ length: n }, (_, i) => i * 2); const t = Date.now(), r = twoSum(a, a[n - 2] + a[n - 1]), q = twoSum(a, 4 * n - 3); return _eq(r, [n - 2, n - 1]) && q === null && Date.now() - t < 1000; }]
     ]
   },
-  done: ['All checks pass.', 'A sentence on why the two-finger method never skips the answer (what does moving the left finger rule out?).', 'A choice: which would you use if the list were already sorted and huge?'],
-  hints: ['Check for the partner before you store the current number.', 'Two fingers: when the sum is too small, every pair using the left finger is too small. Why?'] },
+  done: [`All checks pass.`, `The argument for discarding, written out for both cases.`, `Which one you would choose for a sorted file that doesn’t fit into memory, and why.`],
+  hints: [`Look up the partner before you store the present number. Which check fails otherwise?`, `Sort an array of places, so that the original stays unchanged.`] },
 { id: 'F3-2', title: 'Merge intervals',
-  task: 'Merge overlapping intervals, from blank, with a clear rule for touching ends and malformed input.',
-  teach: `<p><b>Decide the convention first.</b> Here intervals are <b>half-open</b>, [start, end): 3 is in [1, 3)? No. Half-open ranges join cleanly: [1, 3) and [3, 5) cover exactly [1, 5) with no gap and no overlap. Most real APIs (time ranges, array slices) use this.</p><p><b>Then sort by start.</b> Walk the sorted list, keeping a current interval. If the next starts at or before the current’s end, stretch the end to the larger of the two. Otherwise, close the current and start a new one. O(n log n) for the sort, O(n) after.</p><p><b>Malformed input</b> is a decision too: end before start is an error, not something to quietly fix.</p>`,
+  task: `Merge overlapping intervals, with exact rules for ends that touch, for empty intervals and for invalid ones.`,
+  teach: `<p>The intervals are <b>half-open</b>: [1, 3) contains 1 and 2 and not 3. So [1, 3) and [3, 5) have nothing in common, and together they are exactly [1, 5).</p>
+<p>Sort by the start. Then compare each interval with the last one in the result only. That is enough: later intervals start no earlier, so if one doesn’t reach the last, it reaches none before it.</p>`,
   code: {
     contract: '<code>merge(list)</code>: list of <code>[start, end]</code> half-open intervals. Return merged, sorted intervals. Touching ones merge. Empty ones (start = end) disappear. Throw a <code>RangeError</code> if any start &gt; end or either isn’t a finite number. Don’t change the input.',
     stub: 'function merge(list) {\n  return [];\n}\n',
@@ -483,11 +479,12 @@ ex: [
       ['Agrees with marking every point', () => { let s = 9; const r = () => (s = s * 16807 % 2147483647) % 40; for (let k = 0; k < 300; k++) { const L = Array.from({ length: r() % 8 }, () => { const a = r(), b = r(); return [Math.min(a, b), Math.max(a, b)]; }), on = new Array(41).fill(0); L.forEach(([a, b]) => { for (let x = a; x < b; x++) on[x] = 1; }); const want = []; for (let x = 0; x <= 40; x++) if (on[x] && !on[x - 1]) want.push([x, on.indexOf(0, x)]); if (JSON.stringify(merge(L)) !== JSON.stringify(want)) return false; } return true; }]
     ]
   },
-  done: ['All checks pass, from blank.', 'In a sentence: why half-open makes touching intervals easy.', 'The invariant of your loop, written as a comment.'],
-  hints: ['Copy and sort a copy.', 'When does the next interval start a new group?'] },
+  done: [`All checks pass, starting from an empty file.`, `The invariant of the loop, as a comment.`, `How many hours two half-open days give, compared with days written as 00:00 to 23:59.`],
+  hints: [`When it overlaps, the new end is the larger of the two. Which case fails if you simply take the later one?`, `Check all intervals before you change anything.`] },
 { id: 'F3-3', title: 'The busiest rooms',
-  task: 'Keep counts for many rooms as events stream in, and answer “top k” quickly, with ties and empty input handled.',
-  teach: `<p>Counts change all the time; questions come often. Sorting every room on every question is O(n log n) each time. A min-heap of size k is O(n log k). With 200,000 rooms and k = 10 that’s the difference between ~100 ms and ~5 ms a question.</p><p>Ties need a rule, or answers flicker: higher count first, then name in alphabetical order. That rule has to be <b>the same</b> one your heap uses to decide who’s “smallest”.</p>`,
+  task: `Keep counts for many rooms while events arrive, and give the k busiest without sorting all of them.`,
+  teach: `<p>Sorting for each question costs O(n log n). A heap that never holds more than k rooms costs O(n log k): go through the rooms, add each, and remove the <i>weakest</i> when there are more than k.</p>
+<p>Rooms with equal counts need a fixed order, or the answer changes from one question to the next. Here it is by name. The heap must use the same rule, turned round: its root is the room that should leave first.</p>`,
   code: {
     contract: '<code>new Rooms()</code> with <code>add(name, n)</code> (n may be negative) and <code>top(k)</code>: up to k names, highest count first, ties by name ascending. Rooms at 0 or below aren’t listed. Write your own heap. Don’t sort all the rooms.',
     stub: 'class Rooms {\n  add(name, n) {\n  }\n  top(k) {\n    return [];\n  }\n}\n',
@@ -498,11 +495,12 @@ ex: [
       ['Fast with many rooms', () => { const r = new Rooms(); for (let i = 0; i < 200000; i++) r.add('room' + i, (i * 7919) % 100003); const t = Date.now(); let ok = true; for (let q = 0; q < 30; q++) ok = ok && r.top(10).length === 10; return ok && Date.now() - t < 2500; }]
     ]
   },
-  done: ['All checks pass with your own heap.', 'Push and pop drawn on paper for a heap of 7, swaps marked.', 'The cost of <code>top(k)</code> in big-O, with the reason.'],
-  hints: ['Keep counts in a Map. Build the size-k heap when asked.', 'Your heap’s “smallest” is the room that should drop out first: lowest count, and on a tie, the name that sorts last.'] },
+  done: [`All checks pass with your own heap.`, `Push and pop by hand on a heap of 7, with every exchange marked.`, `The cost of <code>top(k)</code> with the reason, and its value for n = 200,000 and k = 10 compared with a full sort.`],
+  hints: [`Which of two rooms with the same count leaves first, "ant" or "bee"?`, `Build the heap when asked, from the stored counts.`] },
 { id: 'F3-4', title: 'An LRU cache',
-  task: 'Build a least-recently-used cache from a hash map and a linked list. Test eviction and updates.',
-  teach: `<p>A cache of fixed size must throw something out when full. LRU throws out what was used longest ago. Two jobs, two structures:</p><ul><li>a <b>map</b> from key to node, to find anything in O(1);</li><li>a <b>doubly linked list</b> in order of use, newest at the front, so you can move a node to the front and drop the back in O(1).</li></ul><p>Dummy head and tail nodes remove every “is the list empty?” special case. In JavaScript, a <code>Map</code> also remembers insertion order, so delete-then-set moves a key to the end. That’s a fine production answer, but build the list first: interviewers ask for it, and it’s the one that exists in every language.</p>`,
+  task: `Build a cache of fixed size that discards what hasn't been used for the longest time.`,
+  teach: `<p>Two structures work together. A hash table finds the entry for a key in expected O(1). A doubly linked list keeps the entries in order of use, so that an entry can be taken out and put at the front in O(1), and the last one removed.</p>
+<p>With an unused node at each end, every real entry has two neighbours, and no operation needs a special case for an empty list.</p>`,
   code: {
     contract: '<code>new LRU(capacity)</code> with <code>get(key)</code> (the value, or <code>undefined</code>; counts as a use) and <code>put(key, value)</code> (adds or updates; counts as a use; evicts the least recently used when over capacity). <code>size</code> is the number of keys held.',
     stub: 'class LRU {\n  constructor(capacity) {\n  }\n  get size() {\n    return 0;\n  }\n  get(key) {\n    return undefined;\n  }\n  put(key, value) {\n  }\n}\n',
@@ -514,8 +512,8 @@ ex: [
       ['Constant time per operation', () => { const c = new LRU(100000); const t = Date.now(); for (let i = 0; i < 300000; i++) { c.put(i, i); c.get(i - 50000); } return c.size === 100000 && Date.now() - t < 2000; }]
     ]
   },
-  done: ['All checks pass with your own linked list.', 'A drawing of the list before and after a <code>get</code> that moves a node.', 'Then, separately, the Map version in ten lines. Compare.'],
-  hints: ['Two helpers: <code>unlink(node)</code> and <code>pushFront(node)</code>. Everything else uses them.', 'Store the key in the node too. Why do you need it when evicting?'] },
+  done: [`All checks pass with your own list.`, `A drawing of all the pointers before and after <code>get</code> on an entry in the middle.`, `A second version in about ten lines with JavaScript’s <code>Map</code>, which remembers the order of insertion, and a comparison.`],
+  hints: [`Two helpers are enough: take a node out, and put a node at the front.`, `When you remove the last node, how do you know which key to delete from the table?`] },
 { id: 'F3-5', title: 'dslab parts 1 and 2: the dynamic array and the hash table',
   task: 'Write a dynamic array with 6.006’s resizing rules that counts its copies, and a hash table with chaining, universal hashing and resizing.',
   teach: `<p>Copy the starter once and keep it for F3-6. Part 1 follows lecture 2. Allocate with <code>[None] * size</code> and move items yourself; never call append or pop on the backing list, because the point is to see the copies. Before you code, work out on paper how many copies 1,000 inserts make from a capacity of 1.</p><p>Part 2 follows lecture 4. Draw a and b from the generator you are given, and redraw them on every rebuild. The checker inserts 4,096 keys that are all multiples of 2<sup>20</sup>; ask yourself what k mod 4096 does to them.</p>`,
@@ -600,7 +598,7 @@ example: `<p><b>Climbing stairs, one or two at a time.</b> How many ways are the
 traps: ['Marking a node visited when you <b>pop</b> it in BFS instead of when you <b>push</b> it: nodes get queued many times.', 'Recursion depth: DFS on a 100,000-node chain overflows the stack. Use your own stack.', 'Greedy coin change: with coins 1, 3, 4, greedy makes 6 as 4 + 1 + 1. DP finds 3 + 3.', 'Forgetting nodes that only appear as someone’s neighbour.', 'Running Dijkstra with a negative edge. Its proof uses non-negativity at one step, and the answer is silently wrong.', 'Reporting “cycle detected” without the cycle. Full-DFS already holds it on its path.', 'Recursing to depth |V| in Python: a long dependency chain hits the recursion limit. Iterate with an explicit stack.', 'Defining a DP subproblem that lacks the information the relation needs, as with LIS on plain suffixes. Constrain or expand it.', 'Union-find with path compression but no union by rank, or the reverse: each alone gives O(log n), only both give near-constant.'],
 ex: [
 { id: 'F4-1', title: 'Walk, search, order',
-  task: 'Implement BFS order, shortest unweighted path, cycle detection and topological sort.',
+  task: `Write breadth-first order, a shortest path, a test for cycles and a topological order for a directed graph.`,
   code: {
     contract: 'A graph is an object: <code>{a: ["b", "c"], b: ["c"], …}</code>, directed. Nodes that only appear as neighbours count. <code>bfs(g, start)</code>: nodes in BFS order, neighbours in listed order. <code>path(g, a, b)</code>: a shortest path as a list of nodes, or <code>null</code>. <code>hasCycle(g)</code>. <code>topo(g)</code>: an order where every edge points forward, or <code>null</code> if there’s a cycle. Don’t recurse: big graphs are tested.',
     stub: 'function bfs(g, start) {\n  return [];\n}\n\nfunction path(g, a, b) {\n  return null;\n}\n\nfunction hasCycle(g) {\n  return false;\n}\n\nfunction topo(g) {\n  return [];\n}\n',
@@ -612,10 +610,10 @@ ex: [
       ['A 200,000-node chain doesn’t overflow', () => { const g = {}; for (let i = 0; i < 200000; i++) g[i] = [String(i + 1)]; const p = path(g, '0', '200000'); return p && p.length === 200001 && !hasCycle(g) && topo(g).length === 200001; }]
     ]
   },
-  done: ['All checks pass.', 'BFS traced by hand on the first test’s graph, with the queue after each step.', 'The three colours explained: why grey, not just “seen”?'],
-  hints: ['Collect every node first: keys and every neighbour.', 'For cycles, Kahn’s method already tells you: if not every node comes out, there’s a cycle.'] },
+  done: [`All checks pass.`, `Breadth-first search by hand on the first graph, with the queue after each step.`, `Why a node that was <i>seen</i> doesn’t prove a cycle in a directed graph, with an example of four nodes.`],
+  hints: [`Collect all nodes first. Some appear only as neighbours.`, `In a topological sort by in-degree, what does it mean if some nodes never reach zero?`, `For a path, remember for each node from which one it was found.`] },
 { id: 'F4-2', title: 'Dijkstra',
-  task: 'Write Dijkstra with a heap, reject negative weights, and handle disconnection, ties and stale heap entries.',
+  task: `Write Dijkstra's algorithm with your own heap, refuse negative weights, and ignore entries that are out of date.`,
   code: {
     contract: '<code>dijkstra(n, edges, source)</code>: nodes are 0 … n − 1, edges are <code>[from, to, weight]</code>, directed. Return a list of distances, <code>Infinity</code> where unreachable. Throw <code>RangeError</code> for any negative weight. Write your own heap; the graph in the last check is large.',
     stub: 'function dijkstra(n, edges, source) {\n  return new Array(n).fill(Infinity);\n}\n',
@@ -627,10 +625,10 @@ ex: [
       ['Fast on 100,000 nodes and 400,000 edges', () => { let s = 2; const r = m => (s = s * 16807 % 2147483647) % m, n = 100000, E = []; for (let i = 0; i < 400000; i++) E.push([r(n), r(n), r(100)]); for (let i = 0; i + 1 < n; i++) E.push([i, i + 1, 1000]); const t = Date.now(), d = dijkstra(n, E, 0); return d[n - 1] < Infinity && Date.now() - t < 3000; }]
     ]
   },
-  done: ['All checks pass with your own heap.', 'On paper: the heap and distances after each pop of the first test, stale entries marked.', 'In two sentences: why a negative edge breaks it.'],
-  hints: ['Build an adjacency list first, once.', 'Push [distance, node]. When you pop, skip it if distance &gt; best[node].'] },
+  done: [`All checks pass with your own heap.`, `The heap and the distances after each removal on the first graph, with out-of-date entries marked.`, `A graph of three nodes with one negative weight on which the algorithm gives a wrong answer.`],
+  hints: [`Build the list of neighbours once, before the loop.`, `When a pair (d, node) leaves the heap and d is larger than the stored distance, what does that tell you?`] },
 { id: 'F4-3', title: 'Coins and words',
-  task: 'Solve coin change and word break with DP. Say the state, recurrence, base cases and the memory trade-off.',
+  task: `Solve coin change and word break by dynamic programming, with the subproblem stated before the code.`,
   code: {
     contract: '<code>coinChange(coins, amount)</code>: the fewest coins (unlimited supply) adding to amount, or −1. <code>wordBreak(s, words)</code>: can s be split into a sequence of words from the list (reuse allowed)? Both must handle sizes in the thousands quickly.',
     stub: '// state:\n// recurrence:\n// base:\nfunction coinChange(coins, amount) {\n  return -1;\n}\n\nfunction wordBreak(s, words) {\n  return false;\n}\n',
@@ -642,11 +640,12 @@ ex: [
       ['Words: the case that kills plain recursion', () => { const t = Date.now(); return !wordBreak('a'.repeat(3000) + 'b', ['a', 'aa', 'aaa', 'aaaa', 'aaaaa']) && Date.now() - t < 1500; }]
     ]
   },
-  done: ['All checks pass.', 'State, recurrence and base written for both, in words, before code.', 'The memory each uses, and whether it can be made smaller.'],
-  hints: ['best[a] for every a from 0 up to amount.', 'ok[i]: can the first i letters be split? ok[0] is true.'] },
+  done: [`All checks pass.`, `For both, in words: the subproblem, the recurrence, the base case, the order, and the running time.`, `How much memory each needs, and whether less would do.`],
+  hints: [`Let best(a) be the fewest coins for the amount a. Which coin could have been the last?`, `Let ok(i) say whether the first i letters can be divided. What must be true of the last word?`] },
 { id: 'F4-4', title: 'What must be rebuilt?',
-  task: 'Given what each output depends on, list everything affected by a change, and catch a configuration with a cycle.',
-  teach: `<p>Here edges point from a thing to what it <b>depends on</b>: <code>pdf: ["summary"]</code> means the PDF is made from the summary. When the summary changes, everything that depends on it, directly or through others, must be rebuilt. That’s a search, but along the edges <b>backwards</b>. So first build the reverse graph: for each thing, who depends on it. Then BFS from the changed things.</p><p>A cycle in a build configuration is a bug in the configuration: nothing can be built first. Report it with the actual loop, so a person can fix it.</p>`,
+  task: `Given what each output is made from, list everything that must be rebuilt after a change, and find a cycle in a faulty configuration.`,
+  teach: `<p>An entry <code>pdf: ["summary"]</code> says that the PDF is made <i>from</i> the summary. A change spreads the other way, from the summary to the PDF. So build the reversed graph first and search from whatever changed.</p>
+<p>If the configuration has a cycle, nothing in it can be built first. Report the cycle itself, a → b → a, so that somebody can repair it.</p>`,
   code: {
     contract: '<code>affected(deps, changed)</code>: deps maps each name to what it depends on; changed is a list. Return every name that must be rebuilt (the changed ones and all their direct and indirect dependants), sorted. <code>findCycle(deps)</code>: a list like <code>["a", "b", "a"]</code> that follows dependency edges and ends where it began, or <code>null</code>.',
     stub: 'function affected(deps, changed) {\n  return [];\n}\n\nfunction findCycle(deps) {\n  return null;\n}\n',
@@ -657,8 +656,8 @@ ex: [
       ['Big graphs stay quick', () => { const d = {}; for (let i = 1; i < 100000; i++) d['n' + i] = ['n' + Math.floor(i / 2)]; const t = Date.now(), a = affected(d, ['n1']); return a.length === 99999 && findCycle(d) === null && Date.now() - t < 2000; }]
     ]
   },
-  done: ['All checks pass.', 'The reverse graph for the first test drawn by hand.', 'A sentence on what a user should see when their configuration has a cycle.'],
-  hints: ['Reverse first: for each <code>x: [y, …]</code>, add x to dependants[y].', 'For the cycle: DFS with grey and black, and keep the current path so you can cut out the loop.'] },
+  done: [`All checks pass.`, `The reversed graph of the first check, drawn.`, `The message that a user should see for a cycle.`],
+  hints: [`For each x made from y, add x to the list of y.`, `In a depth-first search, a cycle is found when an edge leads to a node on the <i>present path</i>. Keep that path, and cut it where the node first appears.`] },
 { id: 'F4-5', title: 'graphlab parts 1 and 2: search and shortest paths',
   task: 'Write BFS, full-DFS returning a topological order or a cycle, the invalidation search, DAG relaxation, Bellman–Ford with −∞ and Dijkstra.',
   teach: `<p>Copy the starter once and keep it for F4-6. Part 1 follows lectures 9 and 10; write DFS with an explicit stack of (vertex, iterator) pairs, because the checker uses a path of 100,000 vertices. Part 2 follows lectures 11 to 13. Before coding Bellman–Ford, work the lecture’s four-vertex example by hand: the k-edge distances for k = 0 to 4, and which vertices end at −∞.</p>`,
@@ -750,29 +749,33 @@ print(b.bag)          # ['lamp']</pre>
 traps: ['<code>except Exception:</code> with <code>pass</code>. It hides the bug you’ll spend tomorrow looking for.', 'Changing a list while looping over it: items get skipped.', 'Comparing to <code>True</code> or <code>None</code> with <code>==</code>. Use <code>is None</code>, and plain truth for booleans.', '<code>dict.keys()</code>, <code>map</code>, <code>zip</code> and <code>range</code> aren’t lists. Some are views, some are one-time iterators.'],
 ex: [
 { id: 'P1-1', title: 'Predict, then run',
-  task: 'Predict what each of ten snippets prints. Then check, and explain every one you got wrong.',
-  teach: `<p>Write the exact output, as Python would print it. Don’t run anything until all ten are written. The answers come from running the code, and every wrong guess is the lesson.</p>`,
+  task: `Write down what each of ten short programs prints, and only then compare.`,
+  teach: `<p>Write the output exactly as Python prints it. The answers were produced by running the programs.</p>`,
   predict: 'P1',
-  done: ['All ten predicted before checking.', 'For each miss, one sentence using the model above: names, boxes, when things are created.', 'Then three snippets of your own that would fool someone else.'],
-  hints: ['Draw names as labels and objects as boxes. Draw an arrow for every assignment.'] },
+  done: [`All ten written before looking.`, `For each mistake, which object two names shared, or when the object was created.`, `Three programs of your own that show the same effects.`],
+  hints: [`Draw a box for each object and an arrow from each name. Assignment moves an arrow and never copies a box.`] },
 { id: 'P1-2', title: 'Safe default, faithful decorator, sure cleanup',
-  task: 'Write a dataclass with a safe default, a decorator that keeps the function’s identity, and a context manager that always closes.',
-  teach: `<p><b>A decorator</b> is a function that takes a function and returns a new one wrapping it. Without <code>functools.wraps</code>, the new one is called <code>wrapper</code> and has no docstring: logs, debuggers and documentation all lie. Record the time in a <code>finally</code>, so a call that raises is still recorded, and let the error go on.</p><p><b>A context manager</b> runs set-up code before a <code>with</code> block and clean-up after, however the block ends. <code>contextlib.contextmanager</code> turns a generator into one: code before <code>yield</code> is set-up, the yielded value is what <code>as</code> gets, and the <code>finally</code> after it is clean-up.</p>`,
+  task: `Write a data class with a safe default, a decorator that leaves the function's name intact, and a context manager that always cleans up.`,
+  teach: `<p>A <b>decorator</b> receives a function and returns another in its place. Unless <code>functools.wraps</code> copies them, the name and the documentation are those of the replacement. Record the time in <code>finally</code>, so that calls which raise are recorded too, and let the error continue.</p>
+<p>A <b>context manager</b> made with <code>contextlib.contextmanager</code> is a generator: what comes before <code>yield</code> prepares, the yielded value is what <code>as</code> receives, and what stands in <code>finally</code> after it cleans up.</p>`,
   script: { file: 'check_p1_2.py', key: 'p1_2', yours: 'p1.py', needs: '<code>Claim</code> (a dataclass with <code>id: str</code> and <code>tags</code>, a list defaulting to empty), <code>CALLS</code> (a list), <code>timed</code> (a decorator appending <code>(name, seconds)</code> to CALLS for every call, even one that raises) and <code>opened(make)</code> (calls <code>make()</code> to get something with <code>close()</code>, gives it to the block, always closes it).' },
-  done: ['The checker prints 5 of 5.', 'In a sentence: what exactly goes wrong without <code>wraps</code>.', 'The same context manager as a class with <code>__enter__</code> and <code>__exit__</code>. What does returning True from <code>__exit__</code> do?'],
-  hints: ['<code>field(default_factory=list)</code>.', 'Use try and finally inside the wrapper, and return the result.'] },
+  done: [`5 of 5 from the checker.`, `What a log shows without <code>wraps</code>, copied from a run.`, `The same context manager as a class with <code>__enter__</code> and <code>__exit__</code>, and what changes if <code>__exit__</code> returns <code>True</code>.`],
+  hints: [`<code>field(default_factory=list)</code> makes a new list for each object.`, `<code>try</code>, <code>return</code>, <code>finally</code>: in which order do they run?`] },
 { id: 'P1-3', title: 'Batches without the memory',
-  task: 'Write a generator that yields batches from any iterator, and measure its peak memory against building the whole list.',
-  teach: `<p>A generator function has <code>yield</code> in it. Calling it runs nothing: it returns an object that runs up to the next <code>yield</code> each time you ask. So a batcher holds one batch at a time, whatever the size of the stream, even an endless one.</p><p>Measure, don’t assume. <code>tracemalloc</code> reports the most memory Python held at once. Run it twice: once batching a million items from a generator, once with <code>list(range(1_000_000))</code> first. Write both numbers down.</p>`,
+  task: `Write a generator that divides any iterator into batches, and measure how much memory it saves.`,
+  teach: `<p>Calling a generator function runs none of its code. Each request for a value runs it to the next <code>yield</code>. So a batcher holds one batch at a time, and works on a stream that never ends.</p>
+<p>Measure with <code>tracemalloc</code>: once for batches from a generator of a million numbers, and once with <code>list(range(1_000_000))</code> made first.</p>`,
   script: { file: 'check_p1_3.py', key: 'p1_3', yours: 'p1.py', needs: '<code>batches(iterable, n)</code>: yields lists of n items, the last one shorter; a ValueError for n below 1; must work on an endless iterator.' },
-  done: ['The checker prints 6 of 6.', 'Your two peak-memory numbers side by side, and a sentence on why they differ so much.'],
-  hints: ['Collect into a list; yield it when full; start a new one. What’s left after the loop?', 'Check n before the first yield. But note: a generator’s body doesn’t run until it’s first asked. When does your ValueError actually appear?'] },
+  done: [`6 of 6 from the checker.`, `Both peaks, and an explanation of the difference in bytes for each element.`],
+  hints: [`What is left over when the input ends?`, `If the check <code>n &lt; 1</code> stands in the generator, when does the error appear? What if you want it at the call?`] },
 { id: 'P1-4', title: 'Bad rows, table-driven',
-  task: 'Parse rows that may be malformed. Report every bad row with its line number as a typed error, and test it from a table.',
-  teach: `<p><b>Table-driven tests</b> list inputs and expected outputs as data, and run them in one loop. Adding a case is one line, and the table <i>is</i> the specification. Look at the checker: it’s exactly this.</p><p><b>An exception boundary</b> is where errors stop travelling and become data. Inside the parser, a bad number raises. At the loop over rows, that error is caught, given its line number, and collected. Callers get a list of good rows and a list of problems, and one bad line never loses the others.</p><p>Make <code>RowError</code> a subclass of <code>ValueError</code>: code that already catches ValueError keeps working.</p>`,
+  task: `Parse rows of which some are faulty, and report every faulty row with its line number.`,
+  teach: `<p>In a <b>table-driven test</b> the inputs and expected results are data, and one loop runs them. The checker for this exercise is written like that. A further case is one line.</p>
+<p>Decide where an exception ends. Inside the parser a bad number raises. In the loop over the rows the exception is caught, receives its line number and becomes an entry in a list. One faulty row then doesn’t cost the others.</p>
+<p><code>RowError</code> is a kind of <code>ValueError</code>, so code that already catches <code>ValueError</code> still works.</p>`,
   script: { file: 'check_p1_4.py', key: 'p1_4', yours: 'p1.py', needs: '<code>RowError(ValueError)</code> with a <code>line</code> attribute, and <code>parse_rows(lines)</code> returning <code>(rows, errors)</code>: rows are <code>(id, cents)</code>, split on a comma and stripped; skip blank lines and lines starting with #, but count them; the reasons are in the checker’s table.' },
-  done: ['The checker prints 4 of 4.', 'Two rows of your own added to the table, and passing.', 'Where your exception boundary is, marked in a comment.'],
-  hints: ['<code>enumerate(lines, 1)</code> counts from 1.', '<code>int("12.5")</code> raises. So does <code>int("")</code>. What about <code>int(" 7 ")</code>?'] }
+  done: [`4 of 4 from the checker.`, `Two rows of your own added to its table.`, `A comment in your code at the place where exceptions become data.`],
+  hints: [`<code>enumerate(lines, 1)</code> counts from 1.`, `What does <code>int()</code> do with <code>"12.5"</code>, with <code>""</code> and with <code>" 7 "</code>? Try all three.`] }
 ],
 viva: { q: `What is the difference between identity and equality, and why does it matter that a list can be shared?`, points: [`<code>==</code> compares values through <code>__eq__</code>, and <code>is</code> asks whether two names refer to one object`, `Use <code>is</code> for <code>None</code> and your own sentinels; that it seems to work for small integers is an accident of CPython`, `With an immutable object, sharing can’t be noticed; with a mutable one, a change through one name shows through all of them`, `6.005’s two patterns: an argument changed by the function that received it, and a cached result changed by a caller`, `Remedies: an immutable type, or a copy at the boundary, both on the way in and on the way out`, `Equal objects must have equal hashes, which is why a class with <code>__eq__</code> alone can’t be a key`] },
 reads: ['mit6005', 'python'],
@@ -831,25 +834,29 @@ results = [t.result() for t in tasks]</pre>
 traps: ['<code>time.sleep</code> inside async code. Use <code>await asyncio.sleep</code>.', 'Catching <code>Exception</code> around an await and swallowing <code>CancelledError</code> by accident (in 3.8+ it’s a BaseException, but bare <code>except:</code> still catches it).', 'Benchmarking once. Repeat, and report the median and p95.', 'Retrying things that aren’t safe to repeat, like a payment without an idempotency key (D0’s viva).', 'Testing a flag and then setting it as two steps. Another thread can run between them; use an atomic instruction or a lock.', 'Calling sleep with an if instead of a while. Another sleeper may have taken what you were woken for.', 'Releasing the condition’s lock before you are safely asleep. That is the lost wakeup.', 'Taking two locks in different orders on different paths.', 'Believing asyncio code has no races because it runs on one thread. Any await is a place where other code runs.'],
 ex: [
 { id: 'P2-1', title: 'Bounded, cancellable, on time',
-  task: 'Write bounded async workers with cancellation on failure and an overall timeout. Test all three.',
+  task: `Fetch many keys at the same time, but never more than a limit, stop the rest when one fails, and give up after a total time.`,
   script: { file: 'check_p2_1.py', key: 'p2_1', yours: 'p2.py', needs: '<code>async def fetch_all(keys, fetch, limit, timeout=None)</code>: calls <code>await fetch(key)</code> for every key, at most <code>limit</code> at once; returns results in key order; if one raises, cancels the rest and raises that error (not an ExceptionGroup); a timeout covers the whole batch and raises TimeoutError. Python 3.11 or later.' },
-  done: ['The checker prints 5 of 5.', 'A sentence on what happens to the other tasks when one fails, step by step.', 'What changes if you return results as they finish instead.'],
-  hints: ['Semaphore inside a small helper; TaskGroup outside; timeout around everything.', 'An ExceptionGroup holds the real errors in <code>.exceptions</code>.'] },
+  done: [`5 of 5 from the checker.`, `What happens to the other tasks when one raises, step by step.`, `What the caller would have to do differently if results came in the order in which they finish.`],
+  hints: [`The limit belongs round each fetch, the group round all of them, the time limit round the group.`, `A task group raises an <code>ExceptionGroup</code>. The original errors are in <code>.exceptions</code>.`] },
 { id: 'P2-2', title: 'Measure, don’t assert',
-  task: 'Measure wall time for simulated I/O and for CPU work, sequentially, with threads and with processes. Record your environment and the p95.',
-  teach: `<p>Two workloads: <code>io_job()</code> is <code>time.sleep(0.1)</code>; <code>cpu_job()</code> is <code>sum(i * i for i in range(2_000_000))</code>. Run 20 of each three ways: in a loop, with <code>ThreadPoolExecutor(8)</code>, with <code>ProcessPoolExecutor(8)</code>. Repeat each 10 times. Report median and p95.</p><p><b>Predict first</b>, on paper, from the table above. Then run. The surprises are the lesson. Write down the Python version, the operating system, the number of cores, and whether the laptop was on battery.</p><p>On Windows and macOS, process pools need your code inside <code>if __name__ == "__main__":</code>. Find out why it fails without it.</p>`,
-  done: ['Your predictions, written before running.', 'A 2 × 3 table of medians and p95s, with the environment.', 'Two sentences: why threads helped one workload and not the other.', 'Bonus: <code>python -X gil=0</code> on a free-threaded 3.13 build, if you have one.'],
-  hints: ['<code>time.perf_counter()</code> for timing; <code>statistics.quantiles(data, n=20)[18]</code> is p95.'] },
+  task: `Time a waiting task and a computing task, one after the other, with threads and with processes, and explain the six results.`,
+  rubric: { prompt: `Give your six predictions with their calculations, the six measurements, and an explanation of the largest difference between them.`, points: [`The predictions were calculated before measuring, and the calculation is shown`, `The environment is given: Python version, system, cores`, `Explains with the interpreter lock why threads help with waiting and not with computing`, `Accounts for the cost of starting processes and sending data to them`, `Explains the largest deviation, or says honestly that it isn’t explained`] },
+  teach: `<p>The waiting task is <code>time.sleep(0.1)</code>. The computing task is <code>sum(i * i for i in range(2_000_000))</code>. Run 20 of each in a plain loop, with <code>ThreadPoolExecutor(8)</code> and with <code>ProcessPoolExecutor(8)</code>, ten times each.</p>
+<p>Calculate a prediction first. 20 waits of 0.1 s in a loop take 2 s. With 8 threads they need ⌈20/8⌉ = 3 rounds, 0.3 s. Do the same for the computing task, using your number of cores.</p>
+<p>On Windows and macOS the process version must stand under <code>if __name__ == "__main__":</code>. Leave it out once and read the error.</p>`,
+  done: [`A table with the median and the 95th percentile of all six, the version of Python, the system and the number of cores.`],
+  hints: [`<code>time.perf_counter()</code> for the time, <code>statistics.quantiles(data, n=20)[18]</code> for the percentile.`] },
 { id: 'P2-3', title: 'Make the race, then end it',
-  task: 'Write a counter and transfers between accounts that are safe from races and can’t deadlock.',
+  task: `Write a counter that several threads can use, and transfers between accounts that can't block each other for ever.`,
   script: { file: 'check_p2_3.py', key: 'p2_3', yours: 'p2.py', needs: '<code>Counter</code> with <code>value</code>, <code>lock</code> and <code>add(n)</code>; <code>Account(name, balance)</code> with a <code>lock</code>; <code>transfer(a, b, amount)</code> that holds both locks, refuses an overdraft with ValueError, and does nothing for the same account.' },
-  done: ['The checker prints 6 of 6.', 'Look at the comparison line it prints: explain the lost counts.', 'In a sentence: why ordering locks by name makes deadlock impossible.'],
-  hints: ['<code>with self.lock:</code> around the read and the write.', 'Sort the two accounts by name; lock in that order.', 'Locking the same plain Lock twice in one thread hangs. Which test checks that?'] },
+  done: [`6 of 6 from the checker.`, `The line that the checker prints for the version without a lock, and an order of steps of two threads that loses one count.`, `The proof that a fixed order of locking excludes a circle of waiting threads.`],
+  hints: [`Reading, adding and writing have to be under the same lock.`, `Which account do you lock first if the transfer goes from B to A?`, `What if both accounts are the same one?`] },
 { id: 'P2-4', title: 'Retry with backoff and jitter',
-  task: 'Write a retry policy with exponential backoff, full jitter, a cap, a fake clock and a fixed number of attempts.',
+  task: `Write a retry function whose waiting times grow, are random and are limited, and test it without waiting.`,
+  teach: `<p>The function receives <code>sleep</code> and <code>rand</code> as arguments. In a test, <code>sleep</code> only writes down the number, and <code>rand</code> returns a value you chose. So the test takes no time and always gives the same result.</p>`,
   script: { file: 'check_p2_4.py', key: 'p2_4', yours: 'p2.py', needs: '<code>retry(op, attempts, base, cap, sleep, rand, retry_on=(Exception,))</code>: calls <code>op()</code> up to attempts times; after failure k (from 0), sleeps <code>rand() * min(cap, base * 2**k)</code>; raises the last error when out of attempts; raises at once for errors not in retry_on.' },
-  done: ['The checker prints 4 of 4.', 'In a sentence: what jitter prevents when a thousand clients fail together.', 'Which errors from an HTTP call you would and wouldn’t retry, with status codes.'],
-  hints: ['<code>except retry_on:</code> catches only those.', 'Don’t sleep after the last attempt.'] },
+  done: [`4 of 4 from the checker.`, `What a thousand clients do to a server that has just come back, with and without the random factor.`, `Four HTTP status codes that you would retry and four that you wouldn’t, with reasons.`],
+  hints: [`<code>except retry_on:</code> accepts a tuple of classes.`, `How many waits are there for <code>attempts</code> tries?`] },
 { id: 'P2-5', title: 'xvthreads parts 1 and 2: locks, sleep and wakeup',
   task: 'Write a spinlock, a hash table with a lock per bucket, deadlock-free transfers, then xv6’s sleep and wakeup, pipes and a barrier, all checked under hundreds of random interleavings.',
   teach: `<p>Copy the starter once and keep it for P2-6. Each thread is a generator: <code>yield from</code> calls another, and every <code>load</code>, <code>store</code>, <code>xchg</code> or <code>faa</code> on a <code>Cell</code> is one atomic step, after which any other thread may run. Before you write <code>acquire</code>, change the starter’s <code>put</code> nowhere and run part 1: watch keys go missing, as in 6.828’s in-class locking assignment, and work out the interleaving that loses one.</p><p>Part 2 is chapter 5. <code>sched()</code> is provided: called with the process-table lock held and your state set to SLEEPING, it releases the lock and stops in one step, and returns holding the lock once someone wakes you. Write <code>sleep</code>, <code>wakeup</code>, <code>pipewrite</code>, <code>piperead</code> and <code>barrier</code> from the book’s description. Before coding <code>sleep</code>, write down the lost-wakeup interleaving it must prevent.</p>`,
@@ -933,13 +940,13 @@ example: `<p><b>A door as a state machine.</b> States: closed, open, locked. Eve
 traps: ['<code>forEach</code> with an async callback doesn’t wait. Use <code>for … of</code> with await, or <code>Promise.all</code>.', 'A promise with no <code>catch</code>: the error vanishes, or crashes Node.', '<code>as Task</code> is an assertion, not a check.', 'Mutating state inside a reducer: React won’t see the change.'],
 ex: [
 { id: 'P3-1', title: 'Predict the order',
-  task: 'Predict what each snippet logs, in order. Then check, and explain each miss with the microtask rule.',
+  task: `Write down the order in which each program prints, and compare afterwards.`,
   predict: 'P3',
-  done: ['All eight predicted before checking.', 'For each miss: which line (task, microtask, current code) each log came from.'],
-  hints: ['Current code first, then all microtasks, then one timer.'] },
+  done: [`All eight written before looking.`, `For each mistake, which queue the line was waiting in: the running code, the microtasks or the timers.`],
+  hints: [`First the running code to its end. Then all microtasks, including those added meanwhile. Then one timer.`] },
 { id: 'P3-2', title: 'A task’s life, no illegal moves',
-  task: 'Write a reducer for a task’s lifecycle that refuses illegal transitions, with tests.',
-  teach: `<p>Draw the states and arrows on paper before writing anything. The arrows <i>are</i> the specification. In TypeScript you’d use the union above; here the checks must be at run time, which is the point of P3-4 too.</p>`,
+  task: `Write a function that takes the state of a task and an event and returns the next state, or refuses.`,
+  teach: `<p>Draw the states and arrows first. A task that is <code>running</code> has no <code>result</code>, and one that <code>succeeded</code> has. If every state carries only its own fields, a contradictory task can’t be written down.</p>`,
   code: {
     contract: '<code>next(state, event)</code>. States: <code>{status:"queued", attempts}</code>, <code>running</code>, <code>succeeded</code> (with <code>result</code>), <code>failed</code> (with <code>error</code>), <code>cancelled</code>. Events: <code>start</code> (queued → running, attempts + 1), <code>finish</code> with result (running → succeeded), <code>fail</code> with error (running → failed), <code>retry</code> (failed → queued, only while attempts &lt; 3), <code>cancel</code> (queued or running → cancelled). Anything else throws an Error whose message starts <code>illegal:</code>. Never change the state you’re given.',
     stub: 'function next(state, event) {\n  return state;\n}\n',
@@ -952,11 +959,11 @@ ex: [
       ['The old state is never changed', () => { const s = Object.freeze({ status: 'queued', attempts: 0 }); const t = next(s, { type: 'start' }); return t !== s && s.status === 'queued'; }]
     ]
   },
-  done: ['All checks pass.', 'Your state diagram, on paper, with every arrow labelled.', 'The TypeScript version of <code>next</code> typed with the union, with a <code>never</code> check in the default.'],
-  hints: ['Build a fresh object for each new state, with only the fields that state has.', 'Switch on status, then on event type inside.'] },
+  done: [`All checks pass.`, `The diagram, with the event on each arrow and the condition on <code>retry</code>.`, `The same types in TypeScript as a union, with a <code>never</code> in the default branch, and the compiler’s message when you add a state.`],
+  hints: [`Make a new object for each state. Copying the old one with <code>...</code> brings along fields that don’t belong.`, `Two nested decisions: the state, then the event.`] },
 { id: 'P3-3', title: 'Only the latest answer counts',
-  task: 'Wrap a request so a newer call aborts the older one and stale answers never get through. Then add retries that respect an abort.',
-  teach: `<p>An <code>AbortController</code> has a <code>signal</code> you pass to the work and an <code>abort()</code> you call to stop it. <code>fetch</code> understands signals; so can your own functions, by listening for the signal’s <code>abort</code> event.</p><p>Aborting isn’t enough on its own: some work ignores the signal and answers anyway. So also remember which call is the latest, and drop any answer that isn’t from it. Belt and braces.</p>`,
+  task: `Wrap a request so that a newer call cancels the older one, and so that a late answer to the older one is never used.`,
+  teach: `<p>An <code>AbortController</code> has a <code>signal</code>, which is passed to the work, and <code>abort()</code>, which announces that it isn’t needed. The work has to listen. If it doesn’t, its answer arrives all the same. So cancelling saves effort, and a separate test, "is this still the latest call?", makes the result right.</p>`,
   code: {
     contract: '<code>latest(fn)</code> returns <code>call(...args)</code>. Each call makes an AbortController, aborts the previous one, and runs <code>fn(...args, signal)</code>. A call superseded before it settles rejects with an Error named <code>"AbortError"</code>, whatever fn did. <code>retrying(fn, attempts, signal)</code>: calls <code>fn(signal)</code> until it resolves, up to attempts times; never retries an AbortError; if signal is already aborted or aborts while waiting, rejects with an AbortError at once.',
     stub: 'function latest(fn) {\n  return (...args) => fn(...args, undefined);\n}\n\nasync function retrying(fn, attempts, signal) {\n  return fn(signal);\n}\n',
@@ -970,11 +977,12 @@ ex: [
       ['Already aborted: no call at all', async () => { const c = new AbortController(); c.abort(); let n = 0; try { await retrying(async () => { n++; return 1; }, 3, c.signal); return false; } catch (e) { return e.name === 'AbortError' && n === 0; } }]
     ]
   },
-  done: ['All checks pass.', 'A timeline drawing of the first test: two calls, which aborts, which answer is shown.', 'In a sentence: why both aborting and checking “is this still the latest?” are needed.'],
-  hints: ['Keep a counter of calls. Each call remembers its own number. When it settles, compare.', 'Make an AbortError: <code>Object.assign(new Error("aborted"), { name: "AbortError" })</code>.', 'For retrying, race each attempt against a promise that rejects on the signal’s abort event.', 'Call fn straight away, before you return. If you start it in a later microtask, a second call can abort the signal before fn has even listened for it. My own first solution had exactly this bug.'] },
+  done: [`All checks pass.`, `The first check as a time line: two calls, the cancellation, two answers, and which one is shown.`, `An example in which only the second of the two measures helps.`],
+  hints: [`Number the calls. When one ends, compare its number with the latest.`, `<code>Object.assign(new Error("aborted"), { name: "AbortError" })</code>.`, `For <code>retrying</code>, race each attempt against a promise that rejects when the signal fires.`, `Call <code>fn</code> at once. If it starts a microtask later, the next call may cancel before <code>fn</code> has begun to listen.`] },
 { id: 'P3-4', title: 'Check the data at the door',
-  task: 'Parse unknown JSON into a task by checking it at run time, with errors that say where. Explain the difference between an assertion and a check.',
-  teach: `<p>Treat parsed JSON as <code>unknown</code>: you may not use it until you’ve checked it. Check each field’s type, build a new clean object, and report the first problem with a <b>path</b> like <code>$.tags[1]</code>, so whoever sent it can fix it. Libraries such as zod do this for you; write it by hand once so you know what they do.</p><p>An <b>assertion</b> (<code>data as Task</code>) tells the compiler to trust you. A <b>check</b> looks at the value. Only the second protects you at run time.</p>`,
+  task: `Check unknown JSON by hand and turn it into a task, with errors that say where the fault is.`,
+  teach: `<p>TypeScript’s <code>data as Task</code> changes what the compiler believes and nothing else. At run time the value may be anything. A <b>check</b> looks at the value, and only that protects the rest of the program.</p>
+<p>Report the first fault with its path, for example <code>$.tags[1]: expected string</code>. Return a <i>new</i> object with the known fields only.</p>`,
   code: {
     contract: '<code>parseTask(text)</code> returns <code>{ok: true, value}</code> or <code>{ok: false, error}</code>. A task is an object with <code>id</code> (non-empty string), <code>status</code> (one of queued, running, succeeded, failed, cancelled), <code>attempts</code> (whole number, 0 or more) and optional <code>tags</code> (array of strings). Errors, first found, in field order: <code>invalid JSON</code>, <code>$: expected object</code>, <code>$.id: expected non-empty string</code>, <code>$.status: expected one of queued, running, succeeded, failed, cancelled</code>, <code>$.attempts: expected whole number ≥ 0</code>, <code>$.tags: expected array</code>, <code>$.tags[i]: expected string</code>, then <code>$.name: unknown field</code> for any other key. <code>value</code> is a new object with only those fields.',
     stub: 'function parseTask(text) {\n  return { ok: true, value: JSON.parse(text) };\n}\n',
@@ -987,8 +995,8 @@ ex: [
       ['Never throws', () => ['', '{', '1', 'true', '{"id":{}}', '{"__proto__":{"x":1},"id":"a","status":"queued","attempts":0}'].every(t => { try { const r = parseTask(t); return r && typeof r.ok === 'boolean'; } catch { return false; } })]
     ]
   },
-  done: ['All checks pass.', 'In two sentences: assertion versus check, and where each belongs.', 'A TypeScript signature for <code>parseTask</code> returning a discriminated union.'],
-  hints: ['Wrap JSON.parse alone in try.', '<code>Array.isArray</code> first: arrays are objects too. And <code>typeof null</code> is "object".', '<code>Number.isInteger</code> is false for strings, NaN and 1.5.'] }
+  done: [`All checks pass.`, `A sentence for each: where an assertion is justified, and where only a check will do.`, `The signature of <code>parseTask</code> in TypeScript, so that <code>value</code> can’t be read before <code>ok</code> was tested.`],
+  hints: [`<code>JSON.parse</code> alone goes into the <code>try</code>.`, `<code>typeof null</code> and <code>typeof []</code> are both <code>"object"</code>.`, `<code>Number.isInteger</code> is false for text, for <code>NaN</code> and for 1.5.`] }
 ],
 viva: { q: `Why doesn’t TypeScript protect you from malformed JSON from a server, and what does <code>await</code> do?`, points: [`Types are checked at compile time and then removed; nothing at run time compares the data with them`, `An assertion with <code>as</code> tells the compiler something; it doesn’t test it`, `Type outside data as <code>unknown</code>, check it field by field, and build a new object`, `<code>await</code> returns control to the caller, and a microtask continues the function when the value settles`, `That happens even if the value is already available`, `Other code can run at every <code>await</code>, so a condition checked before one must be checked again after it`] },
 reads: ['mit6005', 'ts', 'react'],
@@ -1043,7 +1051,7 @@ traps: [
   `Hiding input or output in a function named like a calculation, such as <code>getTotal()</code> that calls the network.`],
 ex: [
 { id: 'P4-1', title: 'Three providers, one shape',
-  task: 'Write adapters that turn three providers’ delivery reports into one shape, plus a fake provider for tests.',
+  task: `Turn the reports of three providers into one form of your own, and write a false provider for tests.`,
   code: {
     contract: 'Your shape: <code>{id, to, state, at}</code> where state is <code>"sent"</code>, <code>"delivered"</code> or <code>"failed"</code>, and at is milliseconds since 1970. <code>fromAlpha(r)</code>: <code>{msg_id, recipient, status: "SENT"|"DELIVERED"|"ERROR", ts: seconds}</code>. <code>fromBeta(r)</code>: <code>{data: {id, phone, delivered: true|false|null, time: ISO string}}</code>, where null means sent, not yet known. <code>fromGamma(r)</code>: a string <code>"id|to|code|ms"</code>, code 0 sent, 1 delivered, anything else failed. Unknown shapes throw a TypeError. <code>makeFake()</code> returns <code>{send(to, text), sent}</code>, where send records <code>{to, text}</code> in the list sent and returns <code>{id: "fake-1"}</code>, then fake-2 and so on.',
     stub: 'function fromAlpha(r) {\n  return r;\n}\n\nfunction fromBeta(r) {\n  return r;\n}\n\nfunction fromGamma(r) {\n  return r;\n}\n\nfunction makeFake() {\n  return { send() {}, sent: [] };\n}\n',
@@ -1055,11 +1063,12 @@ ex: [
       ['A fake that remembers', () => { const f = makeFake(), g = makeFake(); const r1 = f.send('+1', 'hi'), r2 = f.send('+2', 'yo'); return r1.id === 'fake-1' && r2.id === 'fake-2' && _eq(f.sent, [{ to: '+1', text: 'hi' }, { to: '+2', text: 'yo' }]) && g.sent.length === 0 && g.send('+3', '!').id === 'fake-1'; }]
     ]
   },
-  done: ['All checks pass.', 'A drawing: three providers on the left, your shape in the middle, the rest of the system on the right. Where’s the boundary?', 'In a sentence: what has to change when a fourth provider arrives.'],
-  hints: ['Write a small table per provider: their status → your state.', 'Check every field you read; throw the moment one is missing or wrong.'] },
+  done: [`All checks pass.`, `A drawing with the providers on one side, your form in the middle, and everything that uses it on the other.`, `Which files change for a fourth provider, and which don’t.`],
+  hints: [`For each provider, a small table from its status to yours. What isn’t in the table is an error.`, `Times: seconds, an ISO text and milliseconds. What does yours use?`] },
 { id: 'P4-2', title: 'Break up a god function',
-  task: 'Refactor a function that mixes reading, deciding and writing into a pure core and a thin I/O shell. Then test the core without any I/O.',
-  teach: `<p>The stub holds <code>remindOverdue(db, mailer, clock)</code>. It reads invoices, decides which need a reminder, builds the messages, sends them and records what it sent, all tangled together. Your job: pull out <code>planReminders(invoices, sentLog, now)</code>, pure, returning a list of <code>{invoiceId, to, text}</code>, and leave <code>remindOverdue</code> as a few lines of I/O around it. Behaviour must not change: the checks compare old against new.</p>`,
+  task: `Divide a function that reads, decides and writes into one that only decides and a thin one round it.`,
+  teach: `<p><code>remindOverdue(db, mailer, clock)</code> in the starter does everything at once. Take out <code>planReminders(invoices, sentLog, now)</code>, which receives data and returns a list of <code>{invoiceId, to, text}</code>. It reads no clock and no database. What remains reads, calls it, sends and records.</p>
+<p>The behaviour must stay the same. The checks run the old version and yours on the same data and compare.</p>`,
   code: {
     contract: '<code>planReminders(invoices, sentLog, now)</code>: pure, no I/O, doesn’t change its inputs. Rules (from the original): an invoice is due a reminder when it’s unpaid, its due date is more than 7 days before now, and no reminder for it was sent in the last 7 days. Text: <code>"Invoice ID: AMOUNT overdue by N days"</code>, amount as pounds with 2 decimals from pence, N whole days rounded down. Sorted by invoice id. <code>remindOverdue</code> must still work exactly as before.',
     stub: `const DAY = 86400000;
@@ -1095,10 +1104,10 @@ function planReminders(invoices, sentLog, now) {
       ['The shell now uses the plan', () => /planReminders\(/.test(String(remindOverdue)) && String(remindOverdue).split('\n').length <= 14]
     ]
   },
-  done: ['All checks pass.', 'Count: how many tests could you write for the old function without a fake database? How many now?', 'In a sentence: what made the original hard to test.'],
-  hints: ['Move the loop body’s decisions into the plan; leave sending and inserting in the shell.', 'The shell: read, plan, then for each item send and insert, then return the ids.'] },
+  done: [`All checks pass.`, `Five tests for the plan that need no false database, and what they would have needed before.`, `The order in which the shell sends and records, and what a crash between the two causes.`],
+  hints: [`First move the conditions without changing them, and tidy up afterwards.`, `<code>now</code> is a value and not a function.`] },
 { id: 'P4-3', title: 'A state machine as data',
-  task: 'Model job states as a transition table, make the code use the table, and test that forbidden moves are refused and the table is complete.',
+  task: `Write a state machine as a table, let the code read the table, and find out which states can be reached.`,
   code: {
     contract: '<code>TABLE</code>: an object <code>{state: {event: nextState}}</code> for states <code>pending, running, done, failed, dead</code> and events <code>start, succeed, error, giveUp, retry</code>: pending —start→ running; running —succeed→ done; running —error→ failed; failed —retry→ pending; failed —giveUp→ dead. <code>step(state, event)</code>: the next state from the table, or throws an Error starting <code>forbidden:</code>. <code>reachable(from)</code>: all states reachable from that state (including it), sorted.',
     stub: 'const TABLE = {};\n\nfunction step(state, event) {\n  return state;\n}\n\nfunction reachable(from) {\n  return [from];\n}\n',
@@ -1110,32 +1119,17 @@ function planReminders(invoices, sentLog, now) {
       ['Unknown names are forbidden too, not crashes', () => { try { step('lost', 'start'); return false; } catch (e) { return /^forbidden:/.test(e.message); } }]
     ]
   },
-  done: ['All checks pass.', 'The table printed as a diagram by code (any text format).', 'One sentence: what does a table give you that a switch doesn’t?'],
-  hints: ['<code>TABLE[state]?.[event]</code>.', 'reachable is F4’s BFS, over the table.'] },
+  done: [`All checks pass.`, `The table printed by a program as a diagram, in any text form.`, `Two questions about the machine that a program can answer from a table and not from a <code>switch</code>.`],
+  hints: [`<code>TABLE[state]?.[event]</code>.`, `The states are nodes and the events edges: F4’s breadth-first search.`] },
 { id: 'P4-4', title: 'Review a pull request',
-  task: 'Review a change that contains five planted problems: correctness, a race, security, maintainability and rollback.',
-  teach: `<p>A review isn’t proofreading. Read in this order: <b>what is it for?</b> (the description); <b>is it right?</b> (logic, edges); <b>what can go wrong at run time?</b> (concurrency, failures); <b>is it safe?</b> (input, secrets, permissions); <b>can we live with it?</b> (names, tests, size); <b>can we undo it?</b> (migrations, flags). For each issue: where, what, why it matters, and a suggestion. Separate “must fix” from “consider”.</p>
+  task: `Review a proposed change that contains serious faults, and say which of them must be repaired before it is accepted.`,
+  teach: `<p>Read in this order. What is it for? Is it right, also at the limits? What happens if two run at once, or one fails halfway? What can a stranger send? Will somebody understand it in a year, and is it tested? Can it be undone? For each fault write the place, what happens, and a proposal, and separate what must change from what could.</p>
 <pre>PR #412: Add coupon redemption
 
-+ app.post("/coupons/redeem", async (req, res) =&gt; {
-+   const code = req.body.code;
-+   const rows = await db.query(
-+     "SELECT * FROM coupons WHERE code = '" + code + "'");
-+   const c = rows[0];
-+   if (c.uses &lt; c.max_uses) {
-+     await db.query("UPDATE coupons SET uses = " + (c.uses + 1) +
-+                    " WHERE id = " + c.id);
-+     await applyDiscount(req.user, c.percent);
-+     res.send("ok");
-+   }
-+ });
-+
-+ -- migration 0042
-+ ALTER TABLE coupons DROP COLUMN legacy_amount;
-+ ALTER TABLE coupons RENAME COLUMN pct TO percent;</pre>`,
++</pre>`,
   rubric: { prompt: 'Write your review: each issue with where, what, why, and a fix. Mark must-fix or consider.', points: ['Security: the code is concatenated into SQL, so it’s open to SQL injection. Use a parameterised query', 'Correctness: an unknown code gives rows[0] undefined, so c.uses throws; and when the coupon is used up, no response is sent, so the request hangs', 'Race: read uses, then write uses + 1. Two requests at once both pass the check and both redeem. Use one conditional UPDATE … SET uses = uses + 1 WHERE id = ? AND uses &lt; max_uses and check the row count, or a transaction with a lock', 'Partial failure: the use is counted before the discount is applied; if applyDiscount fails, the coupon is spent for nothing. One transaction, or an idempotency key per redemption', 'Rollback: the migration drops a column and renames another in the same release as the code. Old code still running during the deploy breaks, and the dropped data can’t come back. Expand then contract: add the new column, deploy, backfill, switch, remove later', 'Maintainability: no tests, no input validation, a bare string response; ask for tests of used-up, unknown and concurrent redemption'] },
-  done: ['Your review written before revealing the rubric.', 'Each of the six areas found, or noted as missed, with the reason you missed it.'],
-  hints: ['Read the SQL as an attacker would. What if code is <code>x\' OR \'1\'=\'1</code>?', 'Imagine two people pressing Redeem in the same millisecond.', 'During a deploy, old and new code run side by side for a while.'] }
+  done: [`app.post("/coupons/redeem", async (req, res) =&gt; {`, `  const code = req.body.code;`, `  const rows = await db.query(`, `    "SELECT * FROM coupons WHERE code = ’" + code + "’");`, `  const c = rows[0];`, `  if (c.uses &lt; c.max_uses) {`, `    await db.query("UPDATE coupons SET uses = " + (c.uses + 1) +`, `                   " WHERE id = " + c.id);`, `    await applyDiscount(req.user, c.percent);`, `    res.send("ok");`, `  }`, `});`, `-- migration 0042`, `ALTER TABLE coupons DROP COLUMN legacy_amount;`, `ALTER TABLE coupons RENAME COLUMN pct TO percent;`, `The review written before you opened the rubric.`, `For each point you missed, the question from the list above that would have led to it.`],
+  hints: [`What does the query become for the code <code>x' OR '1'='1</code>?`, `Two people redeem the last coupon in the same millisecond. Write the steps one below the other.`, `During a release, old and new programs run at the same time. Which column does the old one read?`] }
 ],
 viva: { q: `When may one implementation replace another, and how do you know a type’s invariant holds?`, points: [`When its specification is at least as strong: a weaker or equal precondition, and a stronger or equal postcondition wherever the old precondition held`, `An underdetermined specification allows several answers, and callers and tests may not rely on one`, `The rep invariant says which field values are legal; the abstraction function says what they mean`, `It holds if constructors establish it, operations keep it, and nothing outside can reach the fields`, `Rep exposure breaks the third: returning a mutable field, or keeping a caller’s object`, `Prefer an interface and composition to inheriting code, because a child class depends on its parent’s inside`] },
 reads: ['mit6005', 'fowler', 'stripe', 'synstate'],
@@ -1196,12 +1190,14 @@ example: `<p><b>A leaderboard for a game with 2 million daily players.</b> Assum
 traps: ['Drawing boxes before agreeing requirements.', 'Microservices by reflex. A monolith with good modules is the right start for most teams; split when a real force (scale, team, deploy cadence) demands it.', 'Forgetting failure: every arrow can time out; every box can restart.', 'Exact numbers you can’t justify. Round, state assumptions, move on.', 'Choosing a topology before computing the data rates. In the 6.033 project, the camera traffic alone rules out most designs.', 'Mixing 1,000-byte and 1,024-byte kilobytes without saying which.', 'Forgetting protocol overhead. A 20-byte payload with an 8-byte header is 40% overhead on the wire.', 'Evaluating with numbers and no context. 4 seconds means nothing until it is compared with the 5-second requirement.', 'A critique that restates the paper’s claims instead of testing them against a use case.'],
 ex: [
 { id: 'Z1-1', title: 'Draw ClaimetApp’s export lane',
-  task: 'Draw Context, Container and Component views for ClaimetApp’s export lane (with synthetic data). Mark who owns each piece of data and where the boundaries are.',
-  teach: `<p>Three drawings, each on its own page. <b>Context:</b> one box for ClaimetApp, with people (adjusters, admins) and outside systems (email, storage, vendors) around it. <b>Containers:</b> open the box: web app, worker, database, queue, object storage, each with its technology. <b>Components:</b> open the worker: what modules does an export pass through?</p><p>Then <b>ownership</b>: for each table or bucket, exactly one container may write it. If two write the same table, that’s the first thing to question.</p>`,
-  done: ['Three pages, each readable by someone who has never seen the code.', 'Every arrow labelled with what flows and whether it’s sync or async.', 'One owner per piece of data, or a note where there isn’t.', 'The boundary you’d split first, if you ever split, and why.'],
-  hints: ['Start from D0-1’s request path. It’s the same system, zoomed out.'] },
+  task: `Draw ClaimetApp's export at three scales, and mark who owns each piece of data.`,
+  rubric: { prompt: `Describe the three drawings in words: the boxes on each, the owner of each table, and the first border you would move.`, points: [`Each drawing stays at one scale and doesn’t mix containers with functions`, `Every arrow has a content and a direction`, `Each table and storage directory has one writer, or the exception is named`, `Names a border that would be separated first, with the load or the change that asks for it`, `Says what that separation would make worse`] },
+  teach: `<p>Three pages, after the C4 model. <b>Context:</b> ClaimetApp as one box, with the people and the outside systems round it. <b>Containers:</b> the box opened, with web application, worker, database, queue and storage. <b>Components:</b> the worker opened, with the parts an export passes through. Use invented data.</p>
+<p>Then go through every table and storage directory. Which container writes it? If there are two, they have to agree on its rules, and nothing checks that they do.</p>`,
+  done: [`Three pages that somebody who has never seen the code can read.`, `Every arrow says what is sent, and whether the sender waits.`],
+  hints: [`Begin with the request from D0-1. It is the same system from farther away.`] },
 { id: 'Z1-2', title: 'Estimate, then check by simulating',
-  task: 'Estimate throughput, latency and queue size with stated assumptions, using Little’s Law. Then check your formulas against a simulation.',
+  task: `Estimate how many workers a system needs and how a queue grows, and test the formulas with a simulation.`,
   code: {
     contract: '<code>inFlight(rate, seconds)</code>: Little’s Law. <code>workersFor(rate, seconds, busy)</code>: the fewest workers to keep each at most <code>busy</code> (0 to 1) busy. <code>backlog(start, inRate, outRate, t)</code>: queue length after t seconds, never below 0. <code>drainTime(start, inRate, outRate)</code>: seconds to empty, <code>Infinity</code> if it never will. <code>simulate(arrivals, service, workers)</code>: arrivals is a sorted list of arrival times, each job takes <code>service</code> seconds, jobs start in order on the first free worker. Return <code>{maxWait, meanTime}</code>: the longest any job waited to start, and the mean time from arrival to finish.',
     stub: 'function inFlight(rate, seconds) {\n  return 0;\n}\n\nfunction workersFor(rate, seconds, busy) {\n  return 1;\n}\n\nfunction backlog(start, inRate, outRate, t) {\n  return start;\n}\n\nfunction drainTime(start, inRate, outRate) {\n  return 0;\n}\n\nfunction simulate(arrivals, service, workers) {\n  return { maxWait: 0, meanTime: 0 };\n}\n',
@@ -1214,18 +1210,20 @@ ex: [
       ['Overloaded: waits grow without limit', () => { const a = []; for (let i = 0; i < 4000; i++) a.push(i * 0.01); const s = simulate(a, 0.05, 4), t = simulate(a.slice(0, 2000), 0.05, 4); return s.maxWait > 1.8 * t.maxWait && t.maxWait > 4; }]
     ]
   },
-  done: ['All checks pass.', 'One estimate for ClaimetApp’s exports on paper: rate, time each, workers, with every assumption written.', 'In a sentence: why do queues explode near 100% busy, not at it?'],
-  hints: ['Little: L = λW. Workers: ceil(λW ÷ busy).', 'Simulate with a list of “free at” times, one per worker. Each job takes the earliest.'] },
+  done: [`All checks pass.`, `ClaimetApp’s exports calculated on paper, with every assumption written beside its number.`, `The waiting time in your simulation at 50%, 80%, 90% and 95% load, and why it rises before 100%.`],
+  hints: [`Little’s law: the number inside is the rate times the time each one stays. It is derived in the lesson.`, `For the simulation, keep for each worker the time at which it is free. The next job goes to the earliest.`] },
 { id: 'Z1-3', title: 'Three choices, three ADRs',
-  task: 'Decide, with evidence, between: a monolith or a separate service; Kafka or the existing Celery queue; AWS or a single rented server for staging. Write one ADR each.',
-  teach: `<p>For each, list the <b>forces</b> first: load (from Z1-2), team size, deploy frequency, failure tolerance, cost, what you already know how to run. Then the options, with the simplest one first. Then decide, and say what would make you change your mind.</p><p>A useful question for every option: <i>what new kinds of failure does this add?</i> A second service adds network calls that can time out. Kafka adds offsets, partitions and rebalances. AWS adds IAM. None of those are bad; all of them cost something.</p>`,
-  done: ['Three one-page ADRs: context, decision, alternatives (simplest first), consequences.', 'In each, the number or fact that decided it.', 'In each, the condition that would reverse the decision.'],
-  hints: ['If you can’t name the force that requires the complex option, choose the simple one.'] },
+  task: `Decide three questions in writing: one program or two, Kafka or the present queue, AWS or one rented server for tests.`,
+  rubric: { prompt: `Write one of the three records here in full.`, points: [`The context contains numbers from your system`, `The simplest option is described fairly, with what it can’t do`, `One number or fact is named as the deciding one`, `New kinds of failure are listed for the chosen option`, `The circumstances that would reverse the decision are stated so that somebody could notice them`] },
+  teach: `<p>List first what pushes on each decision: the load from Z1-2, how many people work on it, how often you release, what a failure costs, money, and what you already know how to run. Consider the simplest option first.</p>
+<p>Ask of each option: which <i>new</i> kind of failure does it bring? A second program brings calls that time out. Kafka brings positions and rebalances. AWS brings permissions.</p>`,
+  done: [`Three records of a page each: context, decision, alternatives, consequences.`],
+  hints: [`If you can’t name what requires the larger option, take the smaller one.`] },
 { id: 'Z1-4', title: 'Explain it on video',
-  task: 'Record a 3–5 minute technical video: the problem, your own part, the constraints, the evidence from tests or deployment, a limitation and an alternative.',
-  teach: `<p>This is D0-4’s structure, with a picture. Use one of your Z1-1 drawings. Point at it as you talk. Say “I” for what you did and “we” for what others did; interviewers listen for the difference. Show one real piece of evidence on screen: a test run, a graph, a log line.</p>`,
-  done: ['Recorded, 3–5 minutes.', 'One diagram and one piece of evidence on screen.', 'A limitation said plainly.', 'Watched back once, with three notes for next time.'],
-  hints: ['Write the first and last sentence down. Improvise the middle.'] },
+  task: `Record a technical explanation of three to five minutes, with one drawing and one piece of evidence on the screen.`,
+  teach: `<p>Use the order from D0-4 and a drawing from Z1-1. Say "I" for what you did and "we" for what others did. Show something real: a test run, a graph, a line from a log.</p>`,
+  done: [`Recorded, between three and five minutes.`, `A drawing and a piece of evidence can be seen and read.`, `One limit of the system is said plainly.`, `Watched once, with three notes for the next time.`],
+  hints: [`Write down the first sentence and the last one, and speak freely between them.`] },
 { id: 'Z1-5', title: 'Problem set: the numbers behind 6.033’s smart campus',
   task: 'Compute the constraints of 6.033’s 2018 design project before designing anything. Use 1 KB = 1,000 bytes and 1 GB = 10⁹ bytes throughout, and 1 Mbit = 10⁶ bits.',
   pset: { intro: `<p>From the specification: 1,000 cameras, 5 frames a second, 28 KB a frame; at least 1 frame a second required. A 4 GB buffer in each camera. 15,000 thermostats whose readings must be at most five minutes old at the FCS. Wireless packets carry 20 bytes of data plus an 8-byte (64-bit) header; a receiver with n connections gives each at most 1/n of its bandwidth (BLE repeater 2 Mbit/s, 8 connections; gateway 16 Mbit/s, 64 connections, $500). 100 ms per wireless hop. FCS storage 100 TB.</p>`,
@@ -1303,7 +1301,7 @@ example: `<p><b>A URL shortener.</b></p>
 traps: ['Designing for a billion users when the numbers say ten thousand.', 'Ignoring time: “every 5 seconds” across a thousand servers means a thundering herd at :00, :05, :10.', 'Clocks: two servers never agree exactly. Don’t order events by wall clock across machines.', 'Forgetting abuse: anything public will be scripted against.', 'Evaluating a design without numbers. “Scales well” is a claim, not an evaluation.'],
 ex: [
 { id: 'Z1b-1', title: 'A token bucket',
-  task: 'Implement a token-bucket rate limiter with an injected clock, and test bursts, refill and fairness between users.',
+  task: `Write a rate limiter with tokens that refill over time, and test it with a clock of your own.`,
   code: {
     contract: '<code>makeLimiter(capacity, perSecond, now)</code>: <code>now()</code> returns seconds. Returns <code>allow(user)</code>, true if a token was taken. Each user starts full. Tokens refill continuously, never above capacity. Memory must not grow with time, only with users.',
     stub: 'function makeLimiter(capacity, perSecond, now) {\n  return user => true;\n}\n',
@@ -1315,10 +1313,10 @@ ex: [
       ['Long-run average equals the rate', () => { let t = 0; const a = makeLimiter(5, 4, () => t); let n = 0; for (let i = 0; i < 10000; i++) { t = i * 0.01; if (a('u')) n++; } return Math.abs(n - (5 + 4 * 99.99)) <= 2; }]
     ]
   },
-  done: ['All checks pass.', 'How you’d share buckets across 20 servers, and what goes wrong if two update one at once.'],
-  hints: ['Store {tokens, last} per user. On each call: add (now − last) × rate, cap it, update last, then try to take one.'] },
+  done: [`All checks pass.`, `How many requests a user can send in the first second and in the first minute, in terms of the capacity and the rate.`, `What goes wrong if 20 servers read and write the same stored bucket, and one way to repair it.`],
+  hints: [`Don’t refill on a timer. How many tokens came in since the last call can be calculated when the next one arrives.`, `Store two numbers for each user.`] },
 { id: 'Z1b-2', title: 'A leaderboard with ranks',
-  task: 'Build a leaderboard that sets scores, answers “what rank am I?” and “who’s in the top k?” quickly, for a hundred thousand players.',
+  task: `Keep scores for a hundred thousand players and answer quickly which rank one of them has.`,
   code: {
     contract: '<code>new Board(maxScore)</code>: scores are whole numbers 0 … maxScore. <code>set(player, score)</code> replaces that player’s score. <code>rank(player)</code>: 1 + the number of players with a strictly higher score (ties share a rank), or 0 if unknown. <code>count()</code>: players on the board. <code>rank</code> and <code>set</code> must be O(log maxScore): use a Fenwick tree.',
     stub: 'class Board {\n  constructor(maxScore) {\n  }\n  set(player, score) {\n  }\n  rank(player) {\n    return 0;\n  }\n  count() {\n    return 0;\n  }\n}\n',
@@ -1330,10 +1328,10 @@ ex: [
       ['Fast at scale', () => { const b = new Board(1000000); const t = Date.now(); for (let i = 0; i < 100000; i++) b.set('p' + i, (i * 7919) % 1000001); let x = 0; for (let i = 0; i < 100000; i++) x += b.rank('p' + i); return x > 0 && Date.now() - t < 3000; }]
     ]
   },
-  done: ['All checks pass.', 'In a sentence: what changes if scores are floating point or unbounded?', 'Top-k: how would you add it, and at what cost?'],
-  hints: ['Keep a Map player → score, and a Fenwick tree of counts indexed by score + 1.', 'Players above s = total − (players with score ≤ s).'] },
+  done: [`All checks pass.`, `The path through the tree for one update and one question, by hand, with 8 possible scores.`, `What you would use if scores were fractions or had no maximum.`, `How to add "the best k", and what it would cost.`],
+  hints: [`The rank is one more than the number of players with a higher score. That is a total minus a sum from the beginning.`, `A player who gets a new score leaves the old one.`] },
 { id: 'Z1b-3', title: 'Consistent hashing',
-  task: 'Build a hash ring with virtual nodes. Show that adding a server moves only a small share of keys, and that load is roughly even.',
+  task: `Build a ring that assigns keys to servers, and show that a new server takes over only a small share of them.`,
   code: {
     contract: '<code>makeRing(servers, replicas)</code>: each server gets <code>replicas</code> points on the ring, at <code>hash(server + "#" + i)</code>. <code>owner(key)</code>: the server whose point is the first at or after <code>hash(key)</code>, wrapping round. <code>add(server)</code> and <code>remove(server)</code>. Use the given <code>hash</code> (32-bit FNV-1a). Lookups must be O(log points).',
     stub: 'function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 16; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; return h >>> 0; }   // given\n\nfunction makeRing(servers, replicas) {\n  return { owner(key) { return servers[0]; }, add(s) {}, remove(s) {} };\n}\n',
@@ -1345,18 +1343,18 @@ ex: [
       ['Virtual nodes even the load', () => { const r = makeRing(['a', 'b', 'c', 'd', 'e'], 200), c = {}; for (let i = 0; i < 50000; i++) { const o = r.owner('x' + i); c[o] = (c[o] || 0) + 1; } return Object.values(c).every(v => v > 7500 && v < 12500); }]
     ]
   },
-  done: ['All checks pass.', 'Run it with 1 replica each and look at the spread. Why so uneven?', 'In a sentence: why <code>hash % N</code> is a bad idea when N changes.'],
-  hints: ['A sorted list of [point, server]; binary search (F2-1) for the first point ≥ hash(key).'] },
+  done: [`All checks pass.`, `The spread of the load with 1, 10 and 100 points for each server.`, `The share of keys that moves from 10 to 11 servers with the ring and with <code>hash % N</code>, measured and calculated.`],
+  hints: [`The points in a sorted list, and F2-1’s search for the first at or after the key.`, `What comes after the last point?`] },
 { id: 'Z1b-4', title: 'Design: matchmaking for a 1v1 game',
-  task: 'Design matchmaking for a competitive 1v1 game: 500,000 players online at peak, across 4 regions, matches in under 30 seconds for most players.',
+  task: `Design the matching of opponents for a game with 500,000 players online in four regions, most matched within 30 seconds.`,
   rubric: { prompt: 'Your design, in writing, after 45 minutes talking it through: requirements, numbers, API, data, design, failures.', points: ['Clarify: ranked or casual; how skill is measured (Elo, Glicko, TrueSkill); party size; region rules; what “fair” means', 'Estimate: 500k online, say 10-minute matches, so about 400 players join the queue a second at peak, split over regions', 'Pools per region and mode; each pool fits in one process’s memory, so shard by pool, not by player', 'Match by skill with a window that widens with waiting time; name the trade-off: quality against wait', 'A queue state machine per player (searching, proposed, accepted, in game) with timeouts for “accept” dialogs', 'Idempotent join and leave; a player can’t be in two matches', 'Handing off to a game server: allocate it, give both players a ticket, handle a server that fails to start', 'Failure: a matchmaker crash loses only its pool; players re-queue; keep state small', 'Observe: median and p95 wait by skill band and region; skill gap per match; dodge rate', 'Abuse: smurfs, queue dodging, people choosing regions to find easy games'] },
-  done: ['Talked through and recorded in 45 minutes.', 'Written up, then marked against the rubric honestly.', 'A second attempt a week later with one change: 3v3 teams.'],
-  hints: ['Start with one region and one mode. Everything else is copies.'] },
+  done: [`Spoken and recorded in 45 minutes, then written down.`, `Marked against the rubric, with a reason for each point you missed.`, `A week later, the same again for teams of three.`],
+  hints: [`First one region and one kind of game. How many requests arrive in a second if a match lasts five minutes?`, `What do you give up as a player waits longer?`] },
 { id: 'Z1b-5', title: 'Design: a reliable ingestion system',
-  task: 'Answer Z1’s viva as a full 45-minute design, then mark it.',
+  task: `Answer Z1's viva question as a complete design in 45 minutes, and mark it.`,
   rubric: { prompt: 'Your design, after talking it through for 45 minutes.', points: ['The same points as Z1’s viva, plus:', 'An explicit failure table: every box, what happens when it dies, how you’d know', 'A back-pressure plan: what happens when processing is slower than arrival for an hour', 'Data retention and deletion, including a vendor asking you to delete their data', 'A replay plan: how to reprocess a month after fixing a parser bug, without double effects'] },
-  done: ['Recorded and marked.', 'The one point you most need to study, written down.'],
-  hints: ['Draw the failure table first; the design follows from it.'] },
+  done: [`Recorded, and marked against the rubric.`, `The one topic you will study next, in writing.`],
+  hints: [`Begin with a table of what can fail. The design has to answer it.`] },
 { id: 'Z1b-6', title: 'Problem set: the numbers behind the five designs',
   task: 'Work these before drawing any of the designs, then check. The numbers are new.',
   pset: { intro: `<p>Use 1 kbit = 1,000 bits and 1 Mbit = 10⁶ bits.</p>`,
@@ -1415,7 +1413,7 @@ example: `<p><b>Saving a game: <code>PUT /saves/3</code>.</b> </p>
 traps: ['Returning the stored record directly: one new column and it leaks.', 'Trusting a tenant or user id sent in the body.', '403 for another tenant’s record: it confirms the record exists. Use 404.', 'Retrying a POST without an idempotency key.', 'Treating NaN as a number. It compares unequal to itself and poisons every sum.'],
 ex: [
 { id: 'B1-1', title: 'Parse an HTTP/1.1 request',
-  task: 'Write a parser for the request line, headers and body of one HTTP/1.1 request, following the framing rules of RFC 9112, including the ones that prevent request smuggling.',
+  task: `Parse one HTTP/1.1 request by the rules of RFC 9112, and refuse everything about whose length two programs could disagree.`,
   code: {
     contract: '<code>parseRequest(raw)</code>: <code>raw</code> is a string with CRLF line endings. Return <code>{method, target, version, headers, body}</code>, where <code>headers</code> maps lower-case names to values (repeated fields joined with <code>", "</code>) and <code>body</code> is a string. On any framing error return <code>{error: 400}</code>. Errors: a malformed request line; a version other than <code>HTTP/1.1</code> or <code>HTTP/1.0</code>; whitespace before a colon; a folded line (starting with space or tab); no Host, or more than one Host line, for HTTP/1.1; both Content-Length and Transfer-Encoding; a Content-Length that isn’t digits, or a list whose values differ; a body shorter than Content-Length. Transfer-Encoding is out of scope: return <code>{error: 501}</code> when it appears alone.',
     stub: 'function parseRequest(raw) {\n  return { error: 400 };\n}\n',
@@ -1428,16 +1426,16 @@ ex: [
       ['Chunked alone is not implemented', () => _eq(parseRequest('POST / HTTP/1.1\r\nHost: h\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n'), { error: 501 })]
     ]
   },
-  done: ['All checks pass.', 'For each smuggling rule, one sentence on what a proxy and a server would disagree about without it.', 'The section of RFC 9112 for each rule, written next to the line of code that enforces it.'],
-  hints: ['Split head and body at the first <code>\\r\\n\\r\\n</code>.', 'A field line is <code>name ":" OWS value OWS</code>. The name may not contain whitespace at all.', 'Host is counted as lines, not after joining.'] },
+  done: [`All checks pass.`, `For each refusal, how a proxy and a server could divide the same bytes differently without it.`, `The section of RFC 9112 beside each line of code that enforces it.`],
+  hints: [`The first empty line separates the head from the body.`, `A field name contains no white space. What stands between the name and the colon in an attack?`, `Count the Host <i>lines</i> before you join repeated fields.`] },
 { id: 'B1-2', title: 'What does Pydantic do?',
-  task: 'Predict what each line produces with two models: <code>Lax</code> (defaults) and <code>Strict</code> (<code>strict=True, extra="forbid", allow_inf_nan=False</code>). Both have fields <code>n: int, f: float, b: bool, s: str</code>.',
-  teach: '<p>Write the value as Python prints it, or <code>error</code> if validation fails, or <code>accepted</code> for the lines that only construct the model. The answers were produced by running Pydantic 2.13. After checking, look up the error type for every <code>error</code> in the Pydantic error list and write it in your notes.</p>',
+  task: `Write down what two Pydantic models, one with the defaults and one strict, make of each value.`,
+  teach: `<p>Write the value as Python prints it, <code>error</code> if it is refused, or <code>accepted</code> where the line only creates the model. The answers come from running Pydantic 2.13.</p>`,
   predict: 'B1',
-  done: ['All predicted before checking.', 'Every miss explained in a sentence.', 'Your choice for Chronoscope, lax or strict, with the reason.'],
-  hints: ['Lax converts when no information is lost.'] },
+  done: [`All written before looking.`, `For each <code>error</code>, its type from Pydantic’s list of errors.`, `Which of the two you would use for data from a browser form, and which for data from your own service.`],
+  hints: [`By default a value is converted if nothing is lost by it.`] },
 { id: 'B1-3', title: 'Validate a nested observation',
-  task: 'Write a validator for an observation in the style of Pydantic: strict types, unknown fields rejected, a cross-field rule, and errors reported with their location. Then write the response model as a function that copies only public fields.',
+  task: `Check a nested observation in the way Pydantic does, collect all errors with their places, and write a response that contains only public fields.`,
   code: {
     contract: '<code>validateObservation(data)</code> → <code>{ok: true, value}</code> or <code>{ok: false, errors}</code>. Shape: <code>{sensor: {id: string, unit: string}, interval: {start: int, end: int}, value: number}</code>. Each error is <code>{loc: [...], type}</code> with these types: <code>missing</code>, <code>extra_forbidden</code>, <code>string_type</code>, <code>int_type</code> (a non-integer or non-number), <code>float_type</code> (not a number), <code>finite_number</code> (NaN or ±Infinity), <code>dict_type</code> (an object field that isn’t a plain object), and <code>value_error</code> with loc <code>["interval"]</code> when end &lt; start. Report every error, not just the first, in field order: sensor, interval, value. Skip the interval rule if start or end already failed. <code>toResponse(record)</code> returns only <code>id, sensor, interval, value, revision</code>.',
     stub: 'function validateObservation(data) {\n  return { ok: true, value: data };\n}\n\nfunction toResponse(record) {\n  return record;\n}\n',
@@ -1450,10 +1448,10 @@ ex: [
       ['The response leaks nothing', () => _eq(toResponse({ id: 'o1', tenant: 'acme', sensor: { id: 's', unit: 'C' }, interval: { start: 1, end: 2 }, value: 3, revision: 1, internalNote: 'x', cost: 9 }), { id: 'o1', sensor: { id: 's', unit: 'C' }, interval: { start: 1, end: 2 }, value: 3, revision: 1 })]
     ]
   },
-  done: ['All checks pass.', 'The same model written in Pydantic, and its errors for the second check compared with yours.'],
-  hints: ['Write one small checker per type, each pushing to a shared error list with the path so far.', '<code>Number.isInteger</code> and <code>Number.isFinite</code>.'] },
+  done: [`All checks pass.`, `The same model in Pydantic, and its error list for the second check beside yours.`, `What a caller could see if <code>toResponse</code> returned the record itself.`],
+  hints: [`One function for each type, each adding to a common list with the path so far.`, `Does the rule about start and end make sense if one of them is missing?`] },
 { id: 'B1-4', title: 'Idempotency keys, as Stripe documents them',
-  task: 'Implement the server side of idempotency keys with the rules from the lesson: replay stored results, refuse reuse with different parameters, don’t store validation failures or concurrent collisions, and expire keys.',
+  task: `Write the server's side of idempotency keys as Stripe describes them.`,
   code: {
     contract: '<code>makeIdempotency(now)</code>: <code>now()</code> returns milliseconds. Returns <code>async handle(key, params, validate, execute)</code>. <code>validate(params)</code> returns true or false; <code>execute(params)</code> returns a promise of <code>{status, body}</code>. Rules: a key longer than 255 characters → <code>{status: 400, body: "key too long"}</code>. Invalid params → <code>{status: 422}</code>, not stored. A request with the same key while the first is still running → <code>{status: 409}</code>, not stored. A finished key with equal params (compare with <code>JSON.stringify</code>) → the stored result, whatever its status. Different params → <code>{status: 400, body: "key reused"}</code>. Keys older than 24 hours are forgotten. If <code>execute</code> throws, store and return <code>{status: 500}</code>.',
     stub: 'function makeIdempotency(now) {\n  return async (key, params, validate, execute) => execute(params);\n}\n',
@@ -1466,14 +1464,17 @@ ex: [
       ['Long keys are refused', async () => _eq(await makeIdempotency(() => 0)('x'.repeat(256), {}, () => true, async () => ({ status: 201 })), { status: 400, body: 'key too long' })]
     ]
   },
-  done: ['All checks pass.', 'One paragraph: what happens if the server crashes after charging the card but before storing the result? How does Stripe’s v2 behaviour, described on the same page, address it?'],
-  hints: ['Store an entry with a state: running or done.', 'Mark the key running before you await execute.'] },
+  done: [`All checks pass.`, `An account of a crash after the card was charged and before the result was stored: what the next request finds, and what would have to be stored earlier.`],
+  hints: [`A key has three states: unknown, running, finished.`, `Mark the key as running <i>before</i> the first <code>await</code>. What can happen in between otherwise?`, `Which outcomes must not be stored?`] },
 { id: 'B1-5', title: 'Chronoscope, a FastAPI slice',
-  task: 'Build a small FastAPI service with strict Pydantic models, a tenant header, idempotent POSTs, corrections as new revisions, and a repository injected with <code>Depends</code> so tests can replace it.',
-  teach: `<p>Write <code>chrono.py</code> with: strict models <code>Sensor</code>, <code>Interval</code> (end not before start), <code>ObservationIn</code>, <code>CorrectionIn</code> (<code>value</code>, <code>reason</code>); a response model <code>ObservationOut</code> with <code>id, sensor, interval, value, revision</code>; a class <code>MemoryRepo</code> with a method <code>count(tenant)</code>; a dependency <code>get_repo</code>; and the routes <code>POST /observations</code> (201), <code>GET /observations/{obs_id}</code> and <code>POST /observations/{obs_id}/corrections</code> (201). The tenant comes from an <code>X-Tenant</code> header; without it, 401. Another tenant's record is 404. A repeated <code>Idempotency-Key</code> with the same body replays; with a different body, 409.</p><p>Then run the checker. It replaces your repository through <code>app.dependency_overrides</code>, which is exactly the seam the lesson describes. A real Postgres-backed repository is the subject of B2 and B3.</p>`,
+  task: `Build a small service with FastAPI: strict models, a tenant in a header, POST requests that can be repeated, and corrections kept as revisions.`,
+  teach: `<p>Write <code>chrono.py</code> with:</p>
+<ul><li>the strict models <code>Sensor</code>, <code>Interval</code> (the end not before the start), <code>ObservationIn</code> and <code>CorrectionIn</code> (<code>value</code>, <code>reason</code>)</li><li>the response model <code>ObservationOut</code> with <code>id, sensor, interval, value, revision</code></li><li>a class <code>MemoryRepo</code> with a method <code>count(tenant)</code>, and a dependency <code>get_repo</code></li><li><code>POST /observations</code> (201), <code>GET /observations/{obs_id}</code> and <code>POST /observations/{obs_id}/corrections</code> (201)</li></ul>
+<p>The tenant comes from the header <code>X-Tenant</code>, and without it the answer is 401. A record of another tenant is 404. The same <code>Idempotency-Key</code> with the same body gives the same answer again, and with a different body 409.</p>
+<p>The checker puts its own repository in place of yours with <code>app.dependency_overrides</code>. B2 and B3 replace it with PostgreSQL.</p>`,
   script: { file: 'check_b1_5.py', key: 'b1_5', yours: 'chrono.py', needs: 'pip install fastapi httpx pydantic' },
-  done: ['8 of 8 from the checker.', 'Open <code>/docs</code> in a browser and compare the generated schema with your models.', 'A note on where validation, authentication and authorisation each happen in your code, with line numbers.'],
-  hints: ['<code>model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)</code> on a base class.', 'Store a hash of the request body with each idempotency key.'] }
+  done: [`8 of 8 from the checker.`, `The schema at <code>/docs</code> compared with your models.`, `The line numbers where you check the form, the identity and the permission.`],
+  hints: [`Put <code>ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)</code> into a common base class.`, `Store a hash of the body with each key.`] }
 ],
 viva: { q: 'Explain how FastAPI uses type annotations, what Pydantic does, what an ORM does, and where each boundary belongs in a request’s path.',
   points: ['A request arrives as bytes; the server parses framing and headers before any of your code runs', 'FastAPI reads annotations on the handler: body models, path and query parameters, and dependencies', 'Pydantic validates and converts untrusted input into typed values, reporting every error with its location', 'Dependencies run first: authentication, the tenant, the database session; tests replace them', 'The handler applies authorisation and business rules', 'The ORM or repository maps typed values to rows and back, inside a transaction', 'A response model filters what leaves; internal fields never cross it', 'Validation is not authentication or authorisation'] },
@@ -1551,7 +1552,7 @@ example: `<p><b>A game’s match history: the last 20 matches of one player, fro
 traps: ['An index on each column separately instead of one composite index in the right order.', 'Counting rows with <code>len(queryset)</code>, which loads them all, instead of <code>.count()</code>.', 'OFFSET pagination on a table that receives inserts.', 'Sorting by a timestamp alone: ties make page boundaries unstable.', 'Fixing a race with a sleep or a retry instead of a constraint.', 'Using a cost formula without stating the machine parameters it assumes (page size, seek time, transfer rate, memory).', 'Forgetting that an unclustered index pays a seek per matching row, not per matching page.', 'Estimating each join’s size from the base tables instead of from the estimated size of what has already been joined.'],
 ex: [
 { id: 'B2-1', title: 'From N + 1 queries to two',
-  task: 'Load 50 claims with their rooms and documents in a fixed number of queries, however many claims there are.',
+  task: `Load claims with their rooms and documents in three queries, whatever the number of claims.`,
   code: {
     contract: '<code>db.query(table, where)</code> returns a list of rows and counts one query. <code>where</code> is an object: <code>{field: value}</code> for equality, or <code>{field: {in: [...]}}</code>. Tables: <code>claims {id, room_id, title}</code>, <code>rooms {id, name}</code>, <code>documents {id, claim_id, name}</code>. Write <code>loadClaims(db)</code> returning every claim as <code>{id, title, room: {id, name} | null, documents: [{id, name}] }</code>, documents in id order, claims in id order. It must use exactly 3 queries, whatever the number of claims (1 if there are none). <code>naiveLoad</code> in the stub shows the N + 1 version.',
     stub: `function naiveLoad(db) {
@@ -1576,10 +1577,10 @@ function loadClaims(db) {
       const m=(row,w)=>Object.entries(w).every(([f,v])=>v&&typeof v==='object'?v.in.includes(row[f]):row[f]===v);
       return{db:{query(t,w){q++;return T[t].filter(r=>m(r,w||{})).map(r=>({...r}))}},count:()=>q}}`
   },
-  done: ['All checks pass.', 'In Django terms: which of your three queries is <code>select_related</code> and which is <code>prefetch_related</code>? Could rooms be a JOIN instead, and what would that change?'],
-  hints: ['Collect the ids you need, then ask once with <code>in</code>.', 'Build a Map from id to row, then attach.'] },
+  done: [`All checks pass.`, `How many queries the starter needs for 50 claims, counted and calculated.`, `Which of your queries Django would make for <code>prefetch_related</code>, and what <code>select_related</code> would do instead.`],
+  hints: [`Collect the ids, ask once with <code>in</code>, and attach the rows from a <code>Map</code>.`, `A claim without a room, and a claim without documents: what do they return?`] },
 { id: 'B2-2', title: 'Keyset pagination that survives inserts',
-  task: 'Page through rows newest first with a cursor, and show that inserts between requests neither duplicate nor skip rows. Then show that OFFSET does.',
+  task: `Go through rows page by page with a cursor, and show that new rows don't disturb it, as they do with an offset.`,
   code: {
     contract: '<code>page(rows, cursor, size)</code>: <code>rows</code> is an unsorted array of <code>{id, ts}</code>. Return <code>{items, next}</code>: up to <code>size</code> rows in order <code>ts</code> descending, then <code>id</code> descending, strictly after the cursor; <code>next</code> is the cursor for the following page (<code>{ts, id}</code> of the last item) or <code>null</code> when no rows remain after this page (look one row ahead to know). A <code>null</code> cursor means the first page. <code>offsetPage(rows, n, size)</code>: the same order, by offset, page n from 0.',
     stub: 'function page(rows, cursor, size) {\n  return { items: [], next: null };\n}\n\nfunction offsetPage(rows, n, size) {\n  return [];\n}\n',
@@ -1590,22 +1591,25 @@ function loadClaims(db) {
       ['Empty input, and an exact final page', () => _eq(page([], null, 3), { items: [], next: null }) && page([{ id: 1, ts: 1 }, { id: 2, ts: 2 }], null, 2).next === null && page([{ id: 1, ts: 1 }, { id: 2, ts: 2 }, { id: 3, ts: 3 }], null, 2).next !== null]
     ]
   },
-  done: ['All checks pass.', 'The SQL for your <code>page</code>, with the row-value comparison, and the index that serves it.'],
-  hints: ['Sort once with a comparator on ts then id, both descending.', '“After the cursor” means ts smaller, or ts equal and id smaller.'] },
+  done: [`All checks pass.`, `An example of five rows and one insertion in which the offset shows a row twice.`, `The SQL for <code>page</code> with a comparison of the pair (ts, id), and the index that serves it.`],
+  hints: [`A row comes after the cursor if its ts is smaller, or equal with a smaller id.`, `Ask for one row more than the page. What does it tell you?`] },
 { id: 'B2-3', title: 'Read a query plan, then fix it',
-  task: 'Write a query for one tenant’s open claims, newest first, and the index that turns a full scan and sort into a short index walk. The checker builds 60,000 rows in SQLite, prints the plan and the timings before and after, and measures what the index costs on inserts.',
-  teach: `<p>Write <code>plans.py</code> with <code>QUERY</code> (SQL with <code>?</code> placeholders, selecting <code>id, amount, updated_at</code> from <code>claims</code> for a tenant and a status, newest first, 20 rows), <code>PARAMS</code> (for example <code>("t3", "open")</code>) and <code>create_index(conn)</code>. The table is <code>claims(id, tenant, status, updated_at, amount)</code>. SQLite’s <code>EXPLAIN QUERY PLAN</code> says <code>SCAN</code> for a full table read, <code>SEARCH … USING INDEX</code> for an index lookup, and <code>USE TEMP B-TREE FOR ORDER BY</code> when it has to sort. Before running, write down which of those you expect before and after. Try a second index with the columns in the wrong order and record what changes.</p><p>Repeat the exercise in PostgreSQL with <code>EXPLAIN (ANALYZE, BUFFERS)</code> when you have one running; the reading is the same, with more detail.</p>`,
+  task: `Write a query for the newest open claims of one tenant, and the index that makes it fast, and measure both sides of that index.`,
+  teach: `<p>Write <code>plans.py</code> with <code>QUERY</code>, <code>PARAMS</code> and <code>create_index(conn)</code>. The table is <code>claims(id, tenant, status, updated_at, amount)</code>. The query selects <code>id, amount, updated_at</code> for a tenant and a status, newest first, 20 rows, with <code>?</code> for the values. <code>PARAMS</code> could be <code>("t3", "open")</code>.</p>
+<p>SQLite’s <code>EXPLAIN QUERY PLAN</code> prints <code>SCAN</code> when it reads the whole table, <code>SEARCH … USING INDEX</code> when it goes to a place in an index, and <code>USE TEMP B-TREE FOR ORDER BY</code> when it sorts. Write down which of these you expect before and after.</p>
+<p>The checker fills 60,000 rows, prints plans and times, and measures how much slower insertions become.</p>`,
   script: { file: 'check_b2_3.py', key: 'b2_3', yours: 'plans.py', needs: 'Python 3 only' },
-  done: ['6 of 6.', 'Both plans copied into your notes with your prediction beside them.', 'The wrong-order index: its plan and timing, and why.', 'The insert cost with and without the index.'],
-  hints: ['Equality columns first, then the sort column.'] },
+  done: [`6 of 6 from the checker.`, `Your expectations beside both plans.`, `A second index with the columns in another order, its plan, and the reason for the difference.`, `The same query in PostgreSQL with <code>EXPLAIN (ANALYZE, BUFFERS)</code>, when you have one running.`],
+  hints: [`Columns compared with <code>=</code> come first, and the one you sort by after them.`] },
 { id: 'B2-4', title: 'Stop duplicate creation for good',
-  task: 'Write <code>get_or_create</code> for users by tenant and email so that twelve threads calling it at the same moment create exactly one row. The checker runs that twenty times against a real SQLite file.',
-  teach: `<p>Write <code>dupes.py</code> with <code>setup(conn)</code>, which creates the <code>users</code> table, and <code>get_or_create(conn, tenant, email)</code>, which returns the user's id. Emails compare case-insensitively. First write the obvious version: select, and insert if nothing came back. Run the checker and look at how many rows twelve threads create. Then fix it with a constraint in the schema and <code>INSERT … ON CONFLICT DO NOTHING</code>, and read the row back. The same statement works in PostgreSQL.</p>`,
+  task: `Write a function that finds a user or creates one, so that twelve threads calling it together create exactly one.`,
+  teach: `<p>Write <code>dupes.py</code> with <code>setup(conn)</code>, which creates the table <code>users</code>, and <code>get_or_create(conn, tenant, email)</code>, which returns the id. Capital letters in an address make no difference.</p>
+<p>Begin with the obvious version: look, and insert if nothing was found. Run the checker and count the rows. Then state the rule in the schema, use <code>INSERT … ON CONFLICT DO NOTHING</code>, and read the row afterwards.</p>`,
   script: { file: 'check_b2_4.py', key: 'b2_4', yours: 'dupes.py', needs: 'Python 3 only' },
-  done: ['The naive version’s failure recorded: rows created, out of how many rounds.', '4 of 4 with the fixed version.', 'One sentence on why a transaction around select-then-insert isn’t enough at Read Committed.'],
-  hints: ['<code>UNIQUE (tenant, email)</code>, and store the email already lower-cased.'] },
+  done: [`4 of 4 from the checker with the second version.`, `How many rows the first version made, and in how many of the rounds.`, `Two transactions at Read Committed, step by step, that both look, both find nothing and both insert.`],
+  hints: [`The unique rule covers the tenant and the address together. In which form do you store the address?`] },
 { id: 'B2-5', title: 'A query helper that can’t forget the tenant',
-  task: 'Wrap a data store so that every read and write is confined to one tenant, then write the negative tests that prove another tenant’s rows are invisible and untouchable.',
+  task: `Wrap a store so that everything done through it stays within one tenant, and prove it with tests that try to get out.`,
   code: {
     contract: '<code>scoped(store, tenant)</code>: <code>store</code> has <code>rows</code> (an array of objects with a <code>tenant</code> field). Return <code>{find(where), get(id), insert(row), update(id, changes), remove(id)}</code>. <code>find</code> filters by equality on every key of <code>where</code> and only returns this tenant’s rows, without their <code>tenant</code> field. <code>get</code> returns null for another tenant’s id. <code>insert</code> sets <code>tenant</code> itself and refuses a row that names a different tenant (throw). <code>update</code> and <code>remove</code> return false for another tenant’s id and never change it; <code>update</code> must not let <code>changes</code> move a row to another tenant (throw).',
     stub: 'function scoped(store, tenant) {\n  return {\n    find: where => store.rows.filter(r => Object.entries(where || {}).every(([k, v]) => r[k] === v)),\n    get: id => store.rows.find(r => r.id === id) || null,\n    insert: row => { store.rows.push(row); return row; },\n    update: (id, ch) => { const r = store.rows.find(r => r.id === id); if (!r) return false; Object.assign(r, ch); return true; },\n    remove: id => { const i = store.rows.findIndex(r => r.id === id); if (i < 0) return false; store.rows.splice(i, 1); return true; },\n  };\n}\n',
@@ -1616,8 +1620,8 @@ function loadClaims(db) {
       ['Inserts are stamped, and cross-tenant writes throw', () => { const s = { rows: [] }; const A = scoped(s, 'a'); A.insert({ id: 5, x: 1 }); let t1 = false, t2 = false; try { A.insert({ id: 6, tenant: 'b' }); } catch (e) { t1 = true; } try { A.update(5, { tenant: 'b' }); } catch (e) { t2 = true; } return s.rows[0].tenant === 'a' && t1 && t2 && s.rows.length === 1 && s.rows[0].tenant === 'a'; }]
     ]
   },
-  done: ['All checks pass.', 'The PostgreSQL row-level security policy that enforces the same rule in the database, and one test against it in your notes.'],
-  hints: ['Filter by tenant first, always, then by the caller’s conditions.'] },
+  done: [`All checks pass.`, `A list of the ways in which a caller could name another tenant, with the check that covers each.`, `The same rule as a row-level security policy in PostgreSQL, tested as a role that isn’t the owner of the table.`],
+  hints: [`Compare the tenant first, always, and the caller’s conditions after it.`, `What may <code>changes</code> contain?`] },
 { id: 'B2-6', title: 'SimpleDB part 1: pages, files and a scan',
   task: 'Start the SimpleDB lab: a small relational database in JavaScript, built across this module, B3 and R5 in the order of MIT 6.830’s five labs. In part 1 you write the heap page format, reading pages from the file, the buffer pool’s <code>getPage</code>, and a sequential scan.',
   teach: `<p>The lab follows 6.830’s SimpleDB, translated to JavaScript and integer columns. The disk is simulated in memory and counts every page it reads and writes, which lets the checker see whether your scan reads pages lazily and through the buffer pool. Read the comments at the top of the starter; they give the page format in full. Implement, in this order: <code>tuplesPerPage</code> and <code>headerBytes</code> from the formula in the lesson; the <code>HeapPage</code> constructor (parse the bitmap and the slots), <code>isSlotUsed</code>, <code>getNumEmptySlots</code>, <code>iterator</code> and <code>getPageData</code>; <code>HeapFile.readPage</code> and <code>HeapFile.iterator</code>; <code>BufferPool.getPage</code> (for now, throw <code>DbError</code> if the pool is full); <code>SeqScan.open</code> and <code>next</code>. Before writing <code>getPageData</code>, write out by hand the first 12 bytes of a page with two-int tuples (5, −1) in slot 0 and (7, 2) in slot 2, at a page size of 256.</p><p>The checker draws new random pages and tables each run. Its seed is printed, so you can repeat a failure with <code>--seed</code>.</p>`,
@@ -1723,13 +1727,16 @@ example: `<p><b>A player’s rating, corrected.</b> Ada’s rating was recorded 
 traps: ['Checking uniqueness in code only.', 'Updating a row in place to correct it, and losing what was reported before.', 'Treating an open end as 0 instead of infinity.', 'Renaming a column in one migration.', 'A backfill in one huge transaction that locks the table for an hour.', 'Assuming a transaction at Read Committed makes check-then-act safe.', 'Holding locks only while reading and releasing them before commit, which breaks two-phase locking.', 'Treating snapshot isolation as serializable.'],
 ex: [
 { id: 'B3-1', title: 'A schema that enforces its own rules',
-  task: 'Write the schema for claims, documents and their versions, sources and their revisions, and links between claims and revisions, with every rule enforced by the database. The checker tries to break each rule and expects the database to refuse.',
-  teach: `<p>Write <code>schema.py</code> containing a string <code>SCHEMA</code> with six tables: <code>claims(id, tenant, number)</code>, <code>documents(id, claim_id, name)</code>, <code>document_versions(id, document_id, version, sha256, recorded_at)</code>, <code>sources(id, name)</code>, <code>source_revisions(id, source_id, revision, valid_from, valid_to, recorded_at)</code> and <code>links(claim_id, source_revision_id)</code>. Rules: claim numbers unique per tenant; foreign keys everywhere, and a claim with documents can't be deleted; versions unique per document and starting at 1; a hash of exactly 64 lower-case hex characters; <code>valid_from</code> before <code>valid_to</code>, with NULL meaning open-ended; each link at most once; the obvious fields required. Write it in SQL that both SQLite and PostgreSQL accept wherever you can, and note any line that differs.</p>`,
+  task: `Write a schema for claims, documents, sources and their versions in which the database itself refuses every broken rule.`,
+  teach: `<p>Write <code>schema.py</code> with a text <code>SCHEMA</code> that creates <code>claims(id, tenant, number)</code>, <code>documents(id, claim_id, name)</code>, <code>document_versions(id, document_id, version, sha256, recorded_at)</code>, <code>sources(id, name)</code>, <code>source_revisions(id, source_id, revision, valid_from, valid_to, recorded_at)</code> and <code>links(claim_id, source_revision_id)</code>.</p>
+<p>The rules:</p>
+<ul><li>a claim’s number is unique for its tenant</li><li>every reference leads to a row that exists, and a claim with documents can’t be deleted</li><li>versions are unique for a document and begin at 1</li><li>a hash is exactly 64 characters from 0–9 and a–f</li><li><code>valid_from</code> is before <code>valid_to</code>, and <code>NULL</code> means that there is no end</li><li>the same link exists only once</li><li>fields that a row can’t do without are required</li></ul>
+<p>The checker breaks each rule and expects a refusal. Note every line that PostgreSQL would need differently.</p>`,
   script: { file: 'check_b3_1.py', key: 'b3_1', yours: 'schema.py', needs: 'Python 3 only' },
-  done: ['12 of 12.', 'For each constraint, one line on what would go wrong without it.', 'The PostgreSQL exclusion constraint that forbids two overlapping revisions of one source, written and explained.'],
-  hints: ['A CHECK can use <code>length()</code> and <code>GLOB</code> in SQLite; in PostgreSQL use a regular expression with <code>~</code>.'] },
+  done: [`12 of 12 from the checker.`, `For each rule, a wrong result that would be possible without it.`, `PostgreSQL’s exclusion constraint against two overlapping revisions of a source, written and explained.`],
+  hints: [`<code>CHECK</code> can use <code>length()</code>, and <code>GLOB</code> in SQLite. PostgreSQL has regular expressions with <code>~</code>.`, `SQLite enforces foreign keys only after <code>PRAGMA foreign_keys = ON</code>.`] },
 { id: 'B3-2', title: 'As-of queries over corrected history',
-  task: 'Answer “what was the value at valid time v, as known at recorded time r?” over rows that are corrected by superseding, never by updating.',
+  task: `Answer what a value was at one time according to what was known at another, from rows that are never overwritten.`,
   code: {
     contract: 'Each row is <code>{key, value, validFrom, validTo, recordedAt, supersededAt}</code>; <code>validTo</code> and <code>supersededAt</code> may be <code>null</code>, meaning open. <code>asOf(rows, key, v, r)</code> returns the value whose valid interval contains v (from inclusive, to exclusive) and whose recorded interval contains r (likewise), or <code>null</code>. <code>correct(rows, key, validFrom, validTo, value, now)</code> returns a new array (don’t change the input) in which every current row for that key overlapping the new valid interval is superseded at <code>now</code>, any part of it outside the new interval is re-recorded at <code>now</code> with its old value, and the new value is recorded at <code>now</code>.',
     stub: 'function asOf(rows, key, v, r) {\n  return null;\n}\n\nfunction correct(rows, key, validFrom, validTo, value, now) {\n  return rows;\n}\n',
@@ -1740,10 +1747,10 @@ ex: [
       ['Nothing is ever deleted', () => { let R = [{ key: 'p', value: 1, validFrom: 0, validTo: null, recordedAt: 0, supersededAt: null }]; const n0 = R.length; R = correct(R, 'p', 10, 20, 2, 100); return R.length >= n0 + 3 && R.some(x => x.value === 1 && x.supersededAt === 100); }]
     ]
   },
-  done: ['All checks pass.', 'The same <code>asOf</code> as one SQL query, with <code>COALESCE</code> for the open ends.', 'One sentence each: a question that needs valid time, and one that needs recorded time.'],
-  hints: ['Write <code>inside(x, from, to)</code> once, treating null as infinity.', 'A superseded row that straddles the new interval leaves up to two remnants.'] },
+  done: [`All checks pass.`, `A drawing with valid time across and recorded time upwards, showing one correction as rectangles.`, `<code>asOf</code> as one SQL query, with <code>COALESCE</code> for open ends.`, `A question that only valid time answers, and one that only recorded time answers.`],
+  hints: [`One function for "x lies in [from, to)", in which <code>null</code> means no end.`, `A corrected interval in the middle of an older one leaves two pieces of the older one.`] },
 { id: 'B3-3', title: 'A backfill you can stop and restart',
-  task: 'Rename a column with expand and contract. Write the backfill that copies the old column into the new one in batches, resumes where it stopped, and never overwrites a value the new code has already written. Then write the reader used while both columns exist.',
+  task: `Copy an old column into a new one in small steps that can be interrupted and repeated, while both are in use.`,
   code: {
     contract: 'Rows are <code>{id, pct, percent}</code>, sorted by id; <code>percent</code> is <code>undefined</code> on rows written before the expand step. <code>read(row)</code> returns <code>percent</code> if it is set, otherwise <code>pct</code>. <code>backfillStep(rows, after, size)</code> looks at up to <code>size</code> rows with <code>id &gt; after</code>, sets <code>percent = pct</code> on those where <code>percent</code> is undefined, and returns <code>{done, next, changed}</code>: <code>next</code> is the last id looked at (use it as <code>after</code> next time), <code>done</code> is true when no rows were left, <code>changed</code> counts rows changed. It changes rows in place.',
     stub: 'function read(row) {\n  return row.pct;\n}\n\nfunction backfillStep(rows, after, size) {\n  return { done: true, next: after, changed: 0 };\n}\n',
@@ -1755,10 +1762,10 @@ ex: [
       ['Running it twice changes nothing the second time', () => { const R = [{ id: 1, pct: 1 }, { id: 2, pct: 2 }]; backfillStep(R, 0, 10); return backfillStep(R, 0, 10).changed === 0; }]
     ]
   },
-  done: ['All checks pass.', 'The five deploy steps for renaming <code>pct</code> to <code>percent</code> in PostgreSQL, with the SQL of each migration and the code change that goes with it, and where you could roll back.'],
-  hints: ['Keyset again: <code>id &gt; after</code>, then take <code>size</code>.'] },
+  done: [`All checks pass.`, `The five releases that rename <code>pct</code> to <code>percent</code> in PostgreSQL: the SQL and the program of each, and how far back you can go after it.`],
+  hints: [`Continue with <code>id &gt; after</code>, as in B2-2.`, `The new program may already have written <code>percent</code>. Which rows may you change?`, `What does the last call return?`] },
 { id: 'B3-4', title: 'Events, projections and snapshots',
-  task: 'Fold a log of claim events into current state, check that starting from a snapshot gives the same result, and implement erasure by forgetting a key.',
+  task: `Compute the present state from a list of events, continue from a stored state, and forget a person without changing the list.`,
   code: {
     contract: 'Events are <code>{seq, type, claim, data}</code> with types <code>Created</code> (data: <code>{amount, owner}</code>), <code>Corrected</code> (data: <code>{amount}</code>), <code>Closed</code> (no data). <code>project(events, start)</code> folds events in <code>seq</code> order onto <code>start</code> (a state, or <code>{}</code>) and returns a new state <code>{[claim]: {amount, owner, status, version}}</code>, where status is <code>"open"</code> or <code>"closed"</code> and version counts events applied to that claim. It ignores events for unknown claims and any event after Closed, and throws on an unknown type. <code>snapshot(events, upto)</code> = <code>{seq: upto, state}</code> for events with seq ≤ upto. <code>replayFrom(snap, events)</code> applies only later events. For erasure, <code>owner</code> is stored as <code>{enc, keyId}</code>; <code>readOwner(state, claim, keys)</code> returns the decrypted name via <code>keys[keyId]</code> (a function), or <code>"[erased]"</code> if the key is gone.',
     stub: 'function project(events, start) {\n  return {};\n}\n\nfunction snapshot(events, upto) {\n  return { seq: upto, state: {} };\n}\n\nfunction replayFrom(snap, events) {\n  return snap.state;\n}\n\nfunction readOwner(state, claim, keys) {\n  return null;\n}\n',
@@ -1771,8 +1778,8 @@ ex: [
       ['Erasure by deleting a key', () => { const s = project([{ seq: 1, type: 'Created', claim: 'c', data: { amount: 1, owner: { enc: 'gnn', keyId: 'u1' } } }], {}); const keys = { u1: e => e.split('').map(ch => String.fromCharCode(ch.charCodeAt(0) - 6)).join('') }; const a = readOwner(s, 'c', keys); delete keys.u1; return a === 'ahh' && readOwner(s, 'c', keys) === '[erased]'; }]
     ]
   },
-  done: ['All checks pass.', 'One paragraph comparing this design with a single mutable <code>claims</code> table: what each makes easy, what each makes hard, and which you would choose for Chronoscope.'],
-  hints: ['Copy the state first (structuredClone or JSON), then apply events.', 'Sort a copy of the events by seq.'] },
+  done: [`All checks pass.`, `The property that makes stored states safe, as an equation.`, `A comparison with one table that is overwritten: two things that become easy, two that become hard, and your choice for Chronoscope.`],
+  hints: [`Copy the state you start from, and sort a copy of the events.`, `If the key is deleted, what can still be read in the event?`] },
 { id: 'B3-5', title: 'SimpleDB part 3: locks, commit, abort and deadlock',
   task: 'Add transactions to the SimpleDB lab: page-level shared and exclusive locks taken in getPage, strict two-phase locking, NO STEAL buffer management, commit and abort, and deadlock detection (6.830 lab 3).',
   teach: `<p>Continue in the <code>simpledb.mjs</code> you started in module B2 (start from the starter if you haven’t, and do parts 1 and 2 first). JavaScript runs one thread, so a lock request that can’t be granted can’t block. Instead <code>getPage</code> records that the transaction waits for the current holders and throws <code>LockWait</code>; the caller retries the same request later. If recording that wait closes a cycle in the waits-for graph, throw <code>TransactionAborted</code> instead: the requester is the victim. Implement <code>holdsLock</code>, <code>releasePage</code> and <code>transactionComplete</code>, and change <code>evictPage</code> so it never evicts a dirty page (NO STEAL) and throws when every page is dirty. As in 6.830, commit forces the transaction’s dirty pages to disk (FORCE), and abort discards them, so no log is needed yet. Before running the checker, draw the waits-for graph for this schedule and say who is aborted: T1 locks A exclusively, T2 locks B, T3 locks C; T1 asks for B, T2 asks for C, T3 asks for A.</p><p>The last check runs forty transfers between accounts, interleaved at random, retrying waits and restarting victims, and then checks every balance against the serial order of the commits.</p>`,
@@ -1851,7 +1858,7 @@ example: `<p><b>A search box in a game launcher.</b> Its state is two values: <c
 traps: ['Storing a value in state that can be computed from other state.', 'Fetching in an effect without ignoring stale responses.', 'Array index as a key in a list that can change order.', 'A <code>div</code> with a click handler instead of a <code>button</code>.', 'Several booleans (isLoading, isError, hasData) that can all be true.'],
 ex: [
 { id: 'B4-1', title: 'Latest response wins',
-  task: 'Write a search controller that debounces input, aborts superseded requests, and never lets an older response overwrite a newer one.',
+  task: `Write the logic of a search box: wait until typing stops, cancel the previous request, and never show an older answer over a newer one.`,
   code: {
     contract: '<code>makeSearch({fetch, wait, delay, onState})</code>. <code>fetch(query, signal)</code> returns a promise of results and rejects with <code>{name: "AbortError"}</code> if <code>signal</code> is aborted. <code>wait(ms)</code> returns a promise (injected so tests control time). Returns <code>{input(text)}</code>. Each call to <code>input</code> waits <code>delay</code> ms; if another <code>input</code> arrived meanwhile, it does nothing. Otherwise it aborts the previous request, calls <code>onState({status: "loading", query})</code>, fetches, and on success calls <code>onState({status: "success", query, results})</code>, but only if no newer search has started since. Errors other than aborts give <code>{status: "error", query}</code>, with the same rule. An empty or blank query gives <code>{status: "idle"}</code> at once, aborts any request, and fetches nothing.',
     stub: 'function makeSearch({ fetch, wait, delay, onState }) {\n  return {\n    async input(text) {\n      onState({ status: "loading", query: text });\n      onState({ status: "success", query: text, results: await fetch(text) });\n    },\n  };\n}\n',
@@ -1863,10 +1870,10 @@ ex: [
       ['Errors are reported, aborts are not', async () => { const S = []; const s = makeSearch({ fetch: async () => { throw new Error('500'); }, wait: () => Promise.resolve(), delay: 0, onState: x => S.push(x) }); await s.input('x'); return S[S.length - 1].status === 'error' && S[S.length - 1].query === 'x'; }]
     ]
   },
-  done: ['All checks pass.', 'The same logic as a React hook <code>useSearch(query)</code>, using an effect with cleanup, written in your notes.'],
-  hints: ['Keep a counter: each input takes the next number, and only the holder of the latest number may report.'] },
+  done: [`All checks pass.`, `The same logic as a React hook <code>useSearch(query)</code>, with an effect that cleans up after itself.`],
+  hints: [`Give each input a number. Who may still report after a wait?`, `An empty query must also make running requests harmless.`] },
 { id: 'B4-2', title: 'A reducer for job status',
-  task: 'Write the reducer for a list of document jobs, with retries, impossible transitions refused, and a message for screen readers derived from the state rather than stored.',
+  task: `Write the reducer for a list of jobs, and derive the announcement for a screen reader from two states.`,
   code: {
     contract: 'State: <code>{jobs: {[id]: {status, attempts, error?}}}</code>. Actions: <code>{type: "queued", id}</code>, <code>{type: "started", id}</code>, <code>{type: "finished", id}</code>, <code>{type: "failed", id, error}</code>, <code>{type: "retry", id}</code>. Statuses: queued → running → completed or failed; retry moves failed → queued. <code>attempts</code> counts starts. Any other transition returns the same state object unchanged. Never mutate. <code>announce(prev, next)</code> returns the text for an <code>aria-live</code> region: for each job whose status changed to completed or failed, in id order, “Job ID completed.” or “Job ID failed: ERROR.”, joined by a space; an empty string if none.',
     stub: 'function reducer(state, action) {\n  return state;\n}\n\nfunction announce(prev, next) {\n  return "";\n}\n',
@@ -1877,10 +1884,11 @@ ex: [
       ['Announcements are derived', () => { const p = { jobs: { b: { status: 'running', attempts: 1 }, a: { status: 'running', attempts: 1 }, c: { status: 'queued', attempts: 0 } } }; const n = { jobs: { b: { status: 'failed', attempts: 1, error: 'disk full' }, a: { status: 'completed', attempts: 1 }, c: { status: 'running', attempts: 1 } } }; return announce(p, n) === 'Job a completed. Job b failed: disk full.' && announce(n, n) === ''; }]
     ]
   },
-  done: ['All checks pass.', 'The status written as a TypeScript discriminated union, with an exhaustive <code>switch</code> that fails to compile when a status is added.'],
-  hints: ['A table of allowed transitions, as in P4-3.'] },
+  done: [`All checks pass.`, `The status as a TypeScript union with a complete <code>switch</code>, and the error the compiler gives when a status is added.`, `Why the announcement isn’t stored in the state.`],
+  hints: [`A table of the permitted changes, as in P4-3.`, `For anything not permitted, return the <i>same</i> object. What does React do then?`] },
 { id: 'B4-3', title: 'Parse a server-sent event stream',
-  task: 'Write a streaming parser for <code>text/event-stream</code> that follows the WHATWG HTML specification, including chunks that split lines anywhere.',
+  task: `Write a parser for server-sent events that gives the same result however the text is cut into pieces.`,
+  teach: `<p>The rules are in the WHATWG HTML standard, in the section on interpreting an event stream. The contract lists them.</p>`,
   code: {
     contract: '<code>makeSSE(onEvent)</code> returns <code>{push(text), lastEventId, retry}</code> (the last two read as properties). <code>push</code> takes any chunk of the stream. Lines end with CRLF, LF or a lone CR; a chunk may end in the middle of a line, or between a CR and its LF. One leading BOM on the whole stream is ignored. Lines starting with <code>:</code> are comments. A line without a colon is a field name with an empty value. One space after the colon is removed. <code>data</code> appends the value and a LF; <code>event</code> sets the type; <code>id</code> sets the last event id unless the value contains NUL; <code>retry</code> sets the reconnection time if the value is all ASCII digits. On a blank line: if the data is empty, clear data and type and send nothing; otherwise remove one trailing LF and call <code>onEvent({type, data, lastEventId})</code> with type defaulting to <code>"message"</code>, then clear data and type (but not the id). Other fields are ignored.',
     stub: 'function makeSSE(onEvent) {\n  return { push(text) {}, lastEventId: "", retry: null };\n}\n',
@@ -1893,13 +1901,15 @@ ex: [
       ['An unfinished event at the end is not sent', () => { const E = []; const s = makeSSE(e => E.push(e)); s.push('data: half'); return E.length === 0; }]
     ]
   },
-  done: ['All checks pass.', 'A note: how many requests a minute does polling every 5 seconds make for 200 open dashboards, and how many does SSE make while nothing happens?'],
-  hints: ['Keep a buffer of unfinished text. A CR at the very end of a chunk might be followed by LF in the next one.', 'Use getters for <code>lastEventId</code> and <code>retry</code>.'] },
+  done: [`All checks pass.`, `The requests in a minute from 200 open dashboards that ask every 5 seconds, compared with 200 open streams on which nothing happens.`],
+  hints: [`Keep what doesn’t yet form a line. If a piece ends in CR, an LF may follow in the next.`, `<code>lastEventId</code> and <code>retry</code> have to be read later, so make them getters.`, `What is sent for <code>data:</code> followed by an empty line?`] },
 { id: 'B4-4', title: 'An accessible job dashboard',
-  task: 'Build a small dashboard (React, or plain JavaScript like your site) for a list of jobs fed by your B4-3 parser or a fake stream, and check it against WCAG 2.2 by hand and with a tool.',
-  teach: `<p>The list uses real list markup and each job’s actions are buttons. A details panel opens as a dialog and returns focus to the button that opened it when it closes. Status changes are announced through a single <code>aria-live="polite"</code> region filled by your B4-2 <code>announce</code>. Animations stop under <code>prefers-reduced-motion</code>. Check it three ways: with the keyboard alone (Tab, Shift+Tab, Enter, Space, Escape); with a screen reader (VoiceOver on a Mac or iPhone, TalkBack on Android, NVDA on Windows); and with an automated checker such as axe DevTools or Lighthouse. Automated tools find only part of the problems, which is why the first two matter.</p>`,
-  done: ['A keyboard-only walkthrough recorded on video.', 'A list of every issue the screen reader showed you, fixed or written down.', 'The automated report: zero serious issues, or each one explained.', 'Two screenshots: phone width and desktop width.'],
-  hints: ['Test the dialog first; focus handling is where most dashboards fail.'] }
+  task: `Build a page that shows running jobs, and check with the keyboard, a screen reader and a tool that everyone can use it.`,
+  teach: `<p>Use React, or plain JavaScript as on your site. Feed it from B4-3’s parser or from an invented stream.</p>
+<ul><li>The jobs are a real list, and what can be done with them are real buttons.</li><li>Details open in a dialog. When it closes, the focus returns to the button that opened it.</li><li>One region with <code>aria-live="polite"</code> announces changes, with the text from B4-2.</li><li>With <code>prefers-reduced-motion</code> nothing moves.</li></ul>
+<p>Test in three ways: with the keyboard alone; with VoiceOver, TalkBack or NVDA; and with axe or Lighthouse. A tool finds only a part of the faults, for example not whether an announcement makes sense.</p>`,
+  done: [`A recording of the whole page used with the keyboard only.`, `Every fault the screen reader showed, repaired or written down.`, `The tool’s report, with each remaining entry explained.`, `Pictures at the width of a phone and of a desktop.`],
+  hints: [`Begin with the dialog: where is the focus after opening, after Tab at the last button, and after Escape?`] }
 ],
 viva: { q: 'Why are unstable effect dependencies a problem? When should a value be state, and when should it be derived?',
   points: ['An effect re-runs when any dependency changes by identity; a new object or function on each render re-runs it every time', 'That can mean repeated requests, subscriptions torn down and recreated, or loops that set state forever', 'Fixes: move the object inside the effect, depend on primitives, or memoise deliberately', 'State is the minimum that can’t be computed: user input, server data, choices', 'Anything computable from props or state is derived during render, so it can never disagree', 'Effects are for synchronising with outside systems, not for computing values or reacting to clicks'] },
@@ -1944,7 +1954,7 @@ example: `<p><b>Testing <code>median(xs)</code>.</b> Specification: xs is a non-
 traps: ['A test that has never been seen failing.', 'Asserting on the implementation (which functions were called) instead of the behaviour.', 'Sleeping in a test to wait for something.', 'A random test without a recorded seed.', 'Fixing the symptom where it appeared instead of the cause where it began.'],
 ex: [
 { id: 'B5-1', title: 'A property-test runner that shrinks',
-  task: 'Write a small property-based testing tool: generate inputs from a seed, check a property, and when it fails, shrink the input to a minimal counterexample.',
+  task: `Write a small tool for property tests: it makes inputs from a seed, tests a statement, and reduces a failing input to a simple one.`,
   code: {
     contract: 'Generators are objects <code>{gen(rand), shrink(value)}</code>: <code>gen</code> takes a function returning floats in [0, 1) and returns a value; <code>shrink</code> returns an array of smaller candidates. Write <code>ints(lo, hi)</code> (shrinks towards 0, or towards the bound nearest 0 if 0 is outside the range), <code>arrays(g, maxLen)</code> (shrinks by removing one element, then by shrinking one element), and <code>forAll(g, prop, {runs, seed})</code>. It uses a deterministic generator seeded by <code>seed</code> (any simple PRNG). It returns <code>{ok: true, runs}</code> or <code>{ok: false, counterexample, seed}</code>, where the counterexample has been shrunk greedily: repeatedly take the first candidate that still fails, until none does. A property fails if it returns false or throws.',
     stub: 'function ints(lo, hi) {\n  return { gen: r => lo, shrink: v => [] };\n}\n\nfunction arrays(g, maxLen) {\n  return { gen: r => [], shrink: v => [] };\n}\n\nfunction forAll(g, prop, { runs = 100, seed = 1 } = {}) {\n  return { ok: true, runs };\n}\n',
@@ -1957,16 +1967,17 @@ ex: [
       ['Bounds are respected', () => { const g = ints(5, 9); let s = 1; const rand = () => ((s = s * 16807 % 2147483647) / 2147483647); for (let i = 0; i < 500; i++) { const v = g.gen(rand); if (v < 5 || v > 9 || !Number.isInteger(v)) return false; } return g.shrink(9).every(v => v >= 5 && v < 9); }]
     ]
   },
-  done: ['All checks pass.', 'The same property as the fourth check, written with Hypothesis in Python, and the counterexample it reports.'],
-  hints: ['Shrink an integer by offering the target and the halfway point between the value and the target, then value − 1 towards the target.', 'Removing elements first gives short counterexamples quickly.'] },
+  done: [`All checks pass.`, `The fourth check’s property written with Hypothesis, and the example it reports beside yours.`, `Why the seed belongs in the report.`],
+  hints: [`Candidates for an integer: the target, the point halfway to it, one step towards it.`, `For a list, first try leaving out an element, and then making one smaller.`, `Why does the reduction always end?`] },
 { id: 'B5-2', title: 'A codec that survives Hypothesis',
-  task: 'Write <code>encode</code> and <code>decode</code> for nested Python values, producing standard JSON, so that every value round-trips exactly. The checker generates 400 values with Hypothesis and tries the awkward ones by hand.',
-  teach: `<p>Values are <code>None</code>, booleans, integers of any size, floats (including <code>-0.0</code>, NaN and infinities), strings (any Unicode, including NUL), lists and dictionaries with string keys, nested. Start with <code>json.dumps</code> and <code>json.loads</code>, run the checker, and read what it reports: Python writes <code>NaN</code> and <code>Infinity</code>, which are not JSON, so a browser can't read them. Then design a format that tags each value with its type. The checker also requires the same value always to encode the same way, and malformed input to raise <code>ValueError</code>.</p>`,
+  task: `Encode nested Python values as standard JSON so that every one of them comes back unchanged.`,
+  teach: `<p>The values are <code>None</code>, booleans, integers of any size, floats including <code>-0.0</code>, NaN and the infinities, any text, lists, and dictionaries with text as keys.</p>
+<p>Begin with <code>json.dumps</code> and <code>json.loads</code> and read what the checker finds. Python writes <code>NaN</code> and <code>Infinity</code>, which aren’t JSON. Then design a format that stores the type with the value. Equal values must always give the same text, and invalid text must raise <code>ValueError</code>.</p>`,
   script: { file: 'check_b5_2.py', key: 'b5_2', yours: 'codec.py', needs: 'pip install hypothesis' },
-  done: ['The plain <code>json</code> version’s failures recorded, with Hypothesis’s shrunk examples.', '4 of 4.', 'One sentence: why does a JavaScript client also need large integers sent as strings?'],
-  hints: ['<code>float.hex()</code> round-trips every float exactly, signs and all.'] },
+  done: [`4 of 4 from the checker.`, `What the plain version failed on, as Hypothesis reduced it.`, `Why a JavaScript client needs large integers as text, with the first integer that goes wrong.`],
+  hints: [`<code>float.hex()</code> writes every finite float exactly.`, `What decides the order of a dictionary’s keys?`] },
 { id: 'B5-3', title: 'Tests with teeth',
-  task: 'Write the smallest table of tests for <code>median</code> that passes on the correct version and fails on every one of eight broken versions. You can’t see the broken versions; each check tells you how many survived.',
+  task: `Write at most eight tests for a median that pass on the right version and fail on eight wrong ones that you can't see.`,
   code: {
     contract: '<code>median(xs)</code> is given (don’t change it): for a non-empty array of numbers, the middle value after sorting, or the mean of the two middle values; for an empty array it throws. Define <code>TESTS</code>: an array of <code>[input, expected]</code> pairs, where <code>expected</code> is a number, or the string <code>"throws"</code>. A mutant is killed when at least one test gives a different result. Use at most 8 tests.',
     stub: 'function median(xs) {\n  if (!xs.length) throw new Error("empty");\n  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n}\n\nconst TESTS = [\n  [[1, 2, 3], 2],\n];\n',
@@ -1988,10 +1999,10 @@ ex: [
       ['Mutants killed', () => { const M = B5mut(); const alive = M.filter(f => !B5killed(f) && !(f === M[6] && B5mutates(f))); return alive.length === 0 || 'survived: ' + alive.length + ' of ' + M.length; }]
     ]
   },
-  done: ['All checks pass.', 'For each test, the mistake it exists to catch, in one line.', 'Which mutant was hardest to kill, and what you learned from it.'],
-  hints: ['Unsorted input. Even length. Values that sort differently as strings than as numbers. An odd sum of the middle pair. The empty array.', 'One mutant sorts the caller’s array in place. A test can catch that only if it looks at its input afterwards; this harness counts it killed if any test input was changed.'] },
+  done: [`All checks pass.`, `For each test, the mistake it is meant to find.`, `The wrong version that was hardest to find, and what it probably does.`],
+  hints: [`Think of mistakes a person would make: sorting numbers as text, the wrong middle, halves lost, the empty list.`, `One version changes the caller’s array. The harness notices that by itself.`] },
 { id: 'B5-4', title: 'git bisect, by hand',
-  task: 'Write the search that <code>git bisect</code> performs: given a list of commits from oldest to newest, the first known good and the last known bad, find the first bad commit in as few tests as possible, skipping commits that can’t be tested.',
+  task: `Write the search that git bisect does, including commits that can't be tested.`,
   code: {
     contract: '<code>bisect(n, test)</code>: commits are numbered 0 … n − 1, commit 0 is good and commit n − 1 is bad. <code>test(i)</code> returns <code>"good"</code>, <code>"bad"</code> or <code>"skip"</code> (can’t build). Return <code>{first, tested}</code>: the index of the first bad commit and the number of calls to <code>test</code>. If skipped commits make the answer ambiguous, return <code>{first: null, candidates: [...]}</code> with every commit that could be the first bad one, in order. Never call <code>test</code> on 0 or n − 1, or twice on the same commit.',
     stub: 'function bisect(n, test) {\n  for (let i = 1; i < n; i++) if (test(i) === "bad") return { first: i, tested: i };\n  return { first: n - 1, tested: n - 2 };\n}\n',
@@ -2004,10 +2015,10 @@ ex: [
       ['Two commits: nothing to test', () => _eq(bisect(2, () => { throw new Error('should not test'); }), { first: 1, tested: 0 })]
     ]
   },
-  done: ['All checks pass.', 'Use the real <code>git bisect</code> on a repository of yours: plant a bug twenty commits back, find it with <code>git bisect run</code> and a test script, and save the transcript.'],
-  hints: ['Keep good &lt; bad as the invariant, and test between them.', 'When the middle is skipped, try its untested neighbours outwards before giving up.'] },
+  done: [`All checks pass.`, `The largest number of tests for 1,000 commits without skips, calculated and measured.`, `<code>git bisect run</code> on a repository of yours with a fault planted twenty commits back, and the output.`],
+  hints: [`The invariant: <code>good</code> is good, <code>bad</code> is bad, and good &lt; bad.`, `If the middle can’t be tested, try the nearest others between the two. When is there nothing left to try?`] },
 { id: 'B5-5', title: 'An evidence gate',
-  task: 'Record test results together with a hash of what they were run against, and refuse to report a pass that no longer applies.',
+  task: `Store test results together with a fingerprint of what was tested, and refuse to report a pass for anything else.`,
   code: {
     contract: '<code>fingerprint(files)</code>: <code>files</code> maps path to contents. Return an 8-character lower-case hex string: 32-bit FNV-1a over each path and its contents, in path order, with a <code>"\\0"</code> after each path and each contents. <code>record(results, files)</code>: <code>results</code> maps check name to <code>"pass"</code>, <code>"fail"</code> or <code>"unsupported"</code>; return <code>{hash, results}</code>. <code>verdict(evidence, files)</code>: <code>"stale"</code> if the files’ fingerprint differs from the recorded one; otherwise <code>"fail"</code> if any result is fail; otherwise <code>"incomplete"</code> if any is unsupported or there are none; otherwise <code>"pass"</code>.',
     stub: 'function fingerprint(files) {\n  return "00000000";\n}\n\nfunction record(results, files) {\n  return { hash: fingerprint(files), results };\n}\n\nfunction verdict(evidence, files) {\n  return "pass";\n}\n',
@@ -2018,8 +2029,8 @@ ex: [
       ['A change to the source makes old evidence stale', () => { const F = { 'a.py': 'x=1' }; const e = record({ t: 'pass' }, F); return verdict(e, { 'a.py': 'x=2' }) === 'stale' && verdict(e, { 'a.py': 'x=1', 'b.py': '' }) === 'stale'; }]
     ]
   },
-  done: ['All checks pass.', 'A one-paragraph design: where would this run in CI, and what should block a merge?'],
-  hints: ['FNV-1a: start at 0x811c9dc5; for each byte, xor then multiply by 16777619 with <code>Math.imul</code>; keep it unsigned with <code>&gt;&gt;&gt; 0</code>. Use UTF-8 bytes (<code>TextEncoder</code>).'] }
+  done: [`All checks pass.`, `Where this would run in your build, and which verdicts should stop a merge.`, `Why the zero byte after each path is needed: two different sets of files that would otherwise have the same fingerprint.`],
+  hints: [`FNV-1a: begin with 0x811c9dc5. For each byte, XOR, then multiply by 16777619 with <code>Math.imul</code>. <code>&gt;&gt;&gt; 0</code> makes the result unsigned.`, `Bytes and not characters: <code>TextEncoder</code>.`, `In which order must the four verdicts be tested?`] }
 ],
 viva: { q: `Your suite covers 100% of the lines and passes. What do you know, and what don’t you?`, points: [`Every line ran at least once without a failed assertion, on this version of the code`, `Coverage doesn’t show that results were checked, or that both ways through each branch were taken`, `Nothing is known about inputs in a group no test represents; choose groups and boundaries from the specification`, `Breaking the code on purpose shows whether the tests would notice`, `A unit test locates a mistake; an integration test finds mistakes in how the parts fit`, `A test that sometimes fails has an input you don’t control: time, order, threads, randomness or the network`] },
 reads: ['mit6005', 'missing', 'synstate'],
@@ -2086,7 +2097,7 @@ example: `<p><b>A game server that reports match results to a ranking service.</
 traps: ['Reading the algorithm from the token’s own header.', 'Comparing signatures with <code>===</code>, which can leak timing.', 'Verifying a webhook against a re-serialised body instead of the raw bytes.', 'Retrying 401 and 403 in a loop.', 'Logging request headers, including Authorization.', 'Hashing passwords with one fast hash and no salt: a dictionary computed once cracks every account that uses a common password.', 'Reading the iteration count from the record without a floor: anyone who can write a record can plant one that costs nothing to crack.', 'Signing fields joined with & and =: a value that contains them forges a different set of fields.', 'Checking the expiry outside the signed bytes, so a client can extend its own token.', 'Treating a valid MAC as proof of freshness: without a timestamp window and a replay cache, a captured request works twice.', 'Taking the user id from the request body instead of the session: the handler becomes a confused deputy.', 'Answering 403 for other people’s records and 404 for missing ones: the difference tells an attacker which ids exist.', 'Validating that balances stay non-negative instead of that the amount is a positive integer: zoobar’s negative transfer.', 'Escaping < and > but leaving attributes unquoted or quotes unescaped.', 'Escaping SQL input by hand, or wrapping it in quotes, instead of passing it as a parameter.'],
 ex: [
 { id: 'B6-1', title: 'Verify a webhook like Stripe’s',
-  task: 'Verify a signed webhook exactly as Stripe documents it: parse the header, rebuild the signed payload, check every v1 signature in constant time, and enforce a tolerance against replay.',
+  task: `Verify a signed webhook as Stripe documents it, with protection against old messages.`,
   code: {
     contract: '<code>async verifyWebhook(header, body, secret, nowSeconds, tolerance = 300)</code> → <code>{ok: true}</code> or <code>{ok: false, reason}</code> with reason <code>"malformed"</code> (no <code>t</code>, or <code>t</code> not an integer, or no <code>v1</code>), <code>"signature"</code> (no v1 matches) or <code>"stale"</code> (|now − t| &gt; tolerance; check only after a signature matches). Entries are split on <code>,</code> then on the first <code>=</code>; unknown entries and <code>v0</code> are ignored, in any order. The signature is lower-case hex of HMAC-SHA256(secret, <code>t + "." + body</code>), using <code>crypto.subtle</code>. Also write <code>safeEqual(a, b)</code> for strings, which takes time independent of where they first differ.',
     stub: 'function safeEqual(a, b) {\n  return a === b;\n}\n\nasync function verifyWebhook(header, body, secret, nowSeconds, tolerance = 300) {\n  return { ok: true };\n}\n',
@@ -2100,10 +2111,11 @@ ex: [
       ['safeEqual is correct for equal, different and unequal-length strings', () => safeEqual('abc', 'abc') && !safeEqual('abc', 'abd') && !safeEqual('abc', 'xbc') && !safeEqual('abc', 'ab') && safeEqual('', '') && !safeEqual('', 'a')]
     ]
   },
-  done: ['All checks pass.', 'Your <code>safeEqual</code> read aloud to someone: show that its running time doesn’t depend on where the strings first differ.', 'A sentence on why the raw body matters, and what a framework that parses JSON first does to verification.'],
-  hints: ['Collect every v1 value into a list; the timestamp is a separate field.', 'safeEqual: XOR each pair of character codes into one accumulator, then compare it with 0 once; return false early only for different lengths.'] },
+  done: [`All checks pass.`, `The reason that the running time of <code>safeEqual</code> doesn’t show where two texts differ.`, `What happens if a framework parses the JSON and you sign the text you make from it.`],
+  hints: [`A header may contain several <code>v1</code> entries. One of them has to match.`, `Combine all differences into one number, and compare that with 0 at the end.`] },
 { id: 'B6-2', title: 'Verify a JSON Web Token',
-  task: 'Verify an HS256 token: decode the parts, refuse any algorithm but the expected one, check the signature, then the time and audience claims. The first check uses the worked example from RFC 7515, Appendix A.1.',
+  task: `Verify a JSON Web Token: its form, its algorithm, its signature and its claims, in that order.`,
+  teach: `<p>The first check uses the example in RFC 7515, Appendix A.1.</p>`,
   code: {
     contract: '<code>async verifyJWT(token, keyBytes, {now, iss, aud, leeway = 60})</code> → <code>{ok: true, claims}</code> or <code>{ok: false, reason}</code>. Reasons, checked in this order: <code>"malformed"</code> (not three base64url parts, or header or payload not JSON objects), <code>"alg"</code> (header <code>alg</code> isn’t exactly <code>"HS256"</code>), <code>"signature"</code>, <code>"expired"</code> (<code>exp</code> present and now &gt; exp + leeway), <code>"not_yet"</code> (<code>nbf</code> present and now &lt; nbf − leeway), <code>"iss"</code> (given and differs), <code>"aud"</code> (given, and the token’s aud, a string or an array, doesn’t include it). <code>keyBytes</code> is a <code>Uint8Array</code>. Also write <code>b64urlDecode(s)</code> → <code>Uint8Array</code>.',
     stub: 'function b64urlDecode(s) {\n  return new Uint8Array();\n}\n\nasync function verifyJWT(token, keyBytes, opts) {\n  return { ok: true, claims: {} };\n}\n',
@@ -2120,10 +2132,10 @@ ex: [
       ['Malformed tokens', async () => { const k = new TextEncoder().encode('k'); return (await Promise.all(['', 'a.b', 'a.b.c.d', '!!.??.**', B6e('[1]') + '.' + B6e({}) + '.x'].map(t => verifyJWT(t, k, { now: 0 })))).every(r => r.reason === 'malformed'); }]
     ]
   },
-  done: ['All checks pass.', 'Decode the RFC example’s payload by hand and note what anyone holding the token can read.'],
-  hints: ['base64url: replace <code>-</code> with <code>+</code> and <code>_</code> with <code>/</code>, pad with <code>=</code> to a multiple of 4, then <code>atob</code>.', 'Verify with <code>crypto.subtle.verify</code>, which compares in constant time for you.'] },
+  done: [`All checks pass.`, `The payload of the example decoded by hand, and what anyone who sees the token can read.`, `What an attacker could do if you used the algorithm named in the token.`],
+  hints: [`base64url to base64: <code>-</code> becomes <code>+</code>, <code>_</code> becomes <code>/</code>, and <code>=</code> fills up to a multiple of 4.`, `<code>crypto.subtle.verify</code> compares for you.`] },
 { id: 'B6-3', title: 'PKCE and refresh-token rotation',
-  task: 'Implement the two halves of OAuth that a backend owns: PKCE, checked against the example in RFC 7636, and refresh tokens that rotate and detect reuse.',
+  task: `Write PKCE, checked against the example of RFC 7636, and refresh tokens that notice when they are used twice.`,
   code: {
     contract: '<code>async challenge(verifier)</code> returns BASE64URL(SHA-256(verifier)) without padding, after checking the verifier is 43–128 characters from <code>A–Z a–z 0–9 - . _ ~</code> (throw otherwise). <code>makeTokens(newId)</code> returns <code>{issue(user), refresh(token)}</code>. <code>issue</code> starts a new family and returns a refresh token string from <code>newId()</code>. <code>refresh(token)</code> returns <code>{ok: true, user, token}</code> with a new token and invalidates the presented one; presenting an already-used token revokes its whole family (every later token stops working) and returns <code>{ok: false, reason: "reuse"}</code>; an unknown token is <code>{ok: false, reason: "unknown"}</code>; a revoked family gives <code>"revoked"</code>.',
     stub: 'async function challenge(verifier) {\n  return verifier;\n}\n\nfunction makeTokens(newId) {\n  return { issue: user => newId(), refresh: token => ({ ok: true, user: null, token }) };\n}\n',
@@ -2135,10 +2147,10 @@ ex: [
       ['Families are independent; unknown tokens', () => { let i = 0; const T = makeTokens(() => 'r' + ++i); const a1 = T.issue('ana'), b1 = T.issue('bo'); T.refresh(a1); T.refresh(a1); return T.refresh(b1).ok === true && T.refresh('nope').reason === 'unknown'; }]
     ]
   },
-  done: ['All checks pass.', 'A note: a nightly import job gets <code>reuse</code> halfway through. What should it do, and what should it record?'],
-  hints: ['Store each token with its family id and whether it has been used.'] },
+  done: [`All checks pass.`, `The two stories in which an old token appears again, a thief and a lost answer, and why the server can’t tell them apart.`, `What a nightly import should do when it receives <code>reuse</code>, and what it should record.`],
+  hints: [`Store with each token its family and whether it was used.`, `A used token appears: what happens to the newest one in the family?`] },
 { id: 'B6-4', title: 'Retries that respect the other side',
-  task: 'Decide what to do after each attempt at calling a vendor’s API: stop, refresh the token, or wait and retry, with capped exponential backoff and full jitter.',
+  task: `Decide after each attempt at a foreign interface whether to stop, to renew the token, or to wait and try again.`,
   code: {
     contract: '<code>nextStep(attempt, outcome, {base = 0.2, cap = 20, max = 5, rand = Math.random, now})</code>. <code>attempt</code> counts from 1; <code>outcome</code> is <code>{status, headers}</code> or <code>{timeout: true}</code>. Return <code>{action: "done"}</code> for 2xx; <code>{action: "refresh"}</code> for the first 401 (track it with <code>outcome.refreshed</code>: if true, a 401 is <code>{action: "fail", reason: "auth"}</code>); for other 4xx except 408 and 429, <code>{action: "fail", reason: "client"}</code>; if <code>attempt &gt;= max</code>, <code>{action: "fail", reason: "exhausted"}</code>; for 429 with <code>Retry-After</code> in seconds or as an HTTP date (use <code>now</code>, in ms), <code>{action: "wait", seconds}</code> using that value, capped at <code>cap</code>; otherwise (5xx, 408, 429 without the header, timeouts) <code>{action: "wait", seconds: rand() * min(cap, base * 2^attempt)}</code>.',
     stub: 'function nextStep(attempt, outcome, opts = {}) {\n  return { action: "wait", seconds: 1 };\n}\n',
@@ -2150,10 +2162,10 @@ ex: [
       ['A limit on attempts', () => _eq(nextStep(5, { status: 500 }), { action: 'fail', reason: 'exhausted' }) && nextStep(4, { status: 500 }).action === 'wait']
     ]
   },
-  done: ['All checks pass.', 'A simulation, in a few lines, of 1,000 clients retrying after a 10-second outage with and without jitter: arrivals per second, plotted.'],
-  hints: ['Order matters: success, then 401, then client errors, then the attempt limit, then the waits.', '<code>Date.parse</code> reads HTTP dates.'] },
+  done: [`All checks pass.`, `A simulation of 1,000 clients after an outage of 10 seconds, with and without randomness: requests in each second as a graph.`],
+  hints: [`The order of the questions matters: success, 401, the client’s fault, too many attempts, waiting time.`, `<code>Retry-After</code> is a number of seconds or a date. <code>Date.parse</code> reads the second.`] },
 { id: 'B6-5', title: 'Object-level authorisation and safe audit logs',
-  task: 'Write the authorisation check that OWASP’s first API risk is about, and an audit logger that can’t write secrets.',
+  task: `Write the check for who may do what to which object, and a log from which no secret can be read.`,
   code: {
     contract: '<code>can(user, action, obj)</code>: users are <code>{id, tenant, role}</code> with role <code>viewer</code>, <code>editor</code> or <code>admin</code>; objects are <code>{tenant, owner}</code>. Different tenant: always false. Same tenant: <code>read</code> for everyone; <code>update</code> for editors on objects they own and for admins; <code>delete</code> for admins only. Unknown actions or roles: false. <code>audit(entry)</code> returns a deep copy in which any key matching <code>/pass(word)?|secret|token|authori[sz]ation|api[-_]?key|cookie/i</code>, at any depth, has its value replaced by <code>"[REDACTED]"</code>, and any string value that looks like a bearer token (<code>/^Bearer\\s+\\S+/i</code>) is redacted too.',
     stub: 'function can(user, action, obj) {\n  return true;\n}\n\nfunction audit(entry) {\n  return entry;\n}\n',
@@ -2164,8 +2176,8 @@ ex: [
       ['Secrets never reach the log, at any depth', () => { const e = { user: 'ana', headers: { Authorization: 'Bearer abc', 'X-Api-Key': 'k' }, body: { password: 'p', profile: { refresh_token: 't', name: 'Ana' } }, note: 'Bearer zzz', list: [{ client_secret: 's' }] }; const a = audit(e); return a.headers.Authorization === '[REDACTED]' && a.headers['X-Api-Key'] === '[REDACTED]' && a.body.password === '[REDACTED]' && a.body.profile.refresh_token === '[REDACTED]' && a.body.profile.name === 'Ana' && a.note === '[REDACTED]' && a.list[0].client_secret === '[REDACTED]' && e.body.password === 'p'; }]
     ]
   },
-  done: ['All checks pass.', 'Two tests in your B1 service proving that tenant A gets 404 for tenant B’s record on every route, not just one.'],
-  hints: ['Check the tenant first and return early.', 'Recurse over objects and arrays; build a new structure as you go.'] },
+  done: [`All checks pass.`, `Two tests in your B1 service for each route, which show that a tenant gets 404 for another’s record.`, `Three secrets that a list of key names doesn’t catch.`],
+  hints: [`Compare the tenant first. After that, most cases are one line.`, `Build a new structure while you walk through the old one. What do you do with a list?`] },
 { id: 'B6-6', title: 'seclab parts 1 and 2: passwords, tokens and replay',
   task: 'Write salted PBKDF2 password records and their verifier, a per-account guess throttle, an unambiguous field encoding, HMAC tokens with a signed expiry, and a replay guard.',
   teach: `<p>Copy the starter once and keep it for B6-7. Part 1 follows 6.858 lecture 17. Use <code>hashlib.pbkdf2_hmac</code> and <code>os.urandom</code>, and compare with <code>hmac.compare_digest</code>. Before you code, decide what your verifier does with a record that names 1,000 iterations, and why that record could exist. Part 2 follows lectures 9 and 13. Write <code>encode_fields</code> first and convince yourself, before running the checker, that no two different dicts can produce the same bytes; then build the token on it. The replay guard is a Kerberos server's authenticator cache: work out what bounds its memory.</p>`,
@@ -2260,7 +2272,7 @@ example: `<p><b>A game server and its match database, under Compose.</b> Four de
 traps: ['<code>localhost</code> inside a container, meaning another container.', 'Publishing the database port to the world.', 'Shell-form CMD, so SIGTERM never reaches your server.', 'Copying the whole source before installing dependencies.', 'Secrets baked into an image layer.', 'Forgetting that a pipe reads end of file only when every write end is closed, in every process.', 'Expecting two opens of one file to share an offset. Only fork and dup share one.', 'Thinking a container is a small virtual machine. Containers on a host share its kernel.', 'Installing logged blocks before the commit record is on disk. A crash in between leaves half an operation.', 'Freeing a shared copy-on-write page while another process still maps it.'],
 ex: [
 { id: 'C1-1', title: 'Review a Dockerfile',
-  task: 'Write a small linter that reads a Dockerfile and reports the problems from the lesson. Each rule is something a real reviewer would flag.',
+  task: `Write a program that reads a Dockerfile and names the problems that a reviewer should.`,
   code: {
     contract: '<code>lintDockerfile(text)</code> returns a sorted array of rule ids found. Instructions are case-insensitive; ignore comments and blank lines; a line ending in <code>\\</code> continues on the next. Rules: <code>unpinned-base</code>: a FROM image with no tag, or the tag <code>latest</code>, unless it has a digest (<code>@sha256:</code>) or is <code>scratch</code> or refers to an earlier stage name. <code>root-user</code>: the final stage has no USER, or its last USER is <code>root</code> or <code>0</code>. <code>secret-in-env</code>: an ENV or ARG whose name matches <code>/pass|secret|token|key/i</code> and has a value. <code>copy-before-install</code>: in any stage, a <code>COPY . </code> (copying the whole context) appears before a RUN that installs dependencies (<code>pip install</code>, <code>npm ci</code>, <code>npm install</code>, <code>apt-get install</code> or <code>poetry install</code>). <code>shell-cmd</code>: the final CMD or ENTRYPOINT uses shell form (doesn’t start with <code>[</code>). <code>no-healthcheck</code>: no HEALTHCHECK anywhere.',
     stub: 'function lintDockerfile(text) {\n  return [];\n}\n',
@@ -2272,10 +2284,10 @@ ex: [
       ['ARG with a default secret; ENV without one is fine', () => _eq(lintDockerfile(`from alpine:3.20\narg API_KEY=abc\nenv TOKEN_FILE\nuser 1\nhealthcheck cmd true\ncmd [\"x\"]`), ['secret-in-env'])]
     ]
   },
-  done: ['All checks pass.', 'Run <a href="https://github.com/hadolint/hadolint">hadolint</a> on your real Dockerfile and compare its findings with yours.', 'The size of your image before and after a multi-stage build.'],
-  hints: ['Join continued lines first, then split into instructions.', 'Track stage names from <code>FROM … AS name</code>.'] },
+  done: [`All checks pass.`, `<a href="https://github.com/hadolint/hadolint" target="_blank" rel="noopener">hadolint</a> on a Dockerfile of yours, and its findings beside your program’s.`, `The size of your image before and after a build in stages.`],
+  hints: [`Join continued lines before anything else.`, `<code>FROM build</code> may name an earlier stage and not an image. Remember the names after <code>AS</code>.`] },
 { id: 'C1-2', title: 'Who can reach what',
-  task: 'Model Docker Compose networking: given services, their networks and published ports, decide whether a connection from a container or from the host succeeds, and say why not.',
+  task: `Work out whether a connection between containers, or from your machine, succeeds in a Compose project, and if not, how it fails.`,
   code: {
     contract: 'A project is <code>{services: {name: {networks: [...], listens: [ports], ports: ["[ip:]host:container"]}}}</code>. <code>reach(project, from, host, port)</code>: <code>from</code> is a service name or <code>"host"</code> (your machine). Return <code>"ok"</code> or one of: <code>"no-dns"</code> (the name doesn’t resolve from there), <code>"refused"</code> (it resolves, but nothing listens on that port there), <code>"unreachable"</code> (a container exists but shares no network with the caller). From a container: <code>localhost</code> and <code>127.0.0.1</code> mean that container itself; another service’s name resolves only if they share a network; then any port it listens on is open. From the host: <code>localhost</code> or <code>127.0.0.1</code> reaches a published host port (a binding to <code>127.0.0.1</code> or with no ip); service names don’t resolve on the host. A published port maps to the container port, which must be listened on.',
     stub: 'function reach(project, from, host, port) {\n  return "ok";\n}\n',
@@ -2286,15 +2298,17 @@ ex: [
       ['A published port pointing at nothing', () => { const P = { services: { api: { networks: ['n'], listens: [8000], ports: ['9000:9000'] } } }; return reach(P, 'host', '127.0.0.1', 9000) === 'refused' && reach(P, 'api', '127.0.0.1', 8000) === 'ok'; }]
     ]
   },
-  done: ['All checks pass.', 'Reproduce the first check for real with <code>docker compose</code>: the error message for each case copied into your notes.'],
-  hints: ['Separate the two questions: does the name resolve, then is the port open.'] },
+  done: [`All checks pass.`, `The first check with real containers, and the message that each kind of failure gives.`],
+  hints: [`Two questions, one after the other: does the name lead anywhere from here, and does something listen there?`, `A published port matters for the host. Does it matter between two containers?`] },
 { id: 'C1-3', title: 'Chronoscope in Compose',
-  task: 'Run your B1 service and PostgreSQL with Docker Compose: a health check, a non-root user, a named volume, logs to standard output, and a backup you have restored.',
-  teach: `<p>Use a <code>compose.yaml</code> with two services. The database uses the official <code>postgres</code> image with a named volume for <code>/var/lib/postgresql/data</code> and a health check with <code>pg_isready</code>; the API waits for it with <code>depends_on: condition: service_healthy</code>. The API's own health check calls an endpoint that also checks the database. Then break it on purpose: <code>docker compose kill api</code> and watch it restart; <code>docker compose down</code> and <code>up</code> and check the data survived; take a backup with <code>pg_dump</code>, drop the database, restore it, and compare row counts. Record each command and its output.</p>`,
-  done: ['One command starts everything from a clean checkout.', 'The data survives <code>down</code> and <code>up</code>.', 'A killed API comes back, and its health is visible in <code>docker compose ps</code>.', 'A backup restored into a fresh database, with matching row counts.', 'The API runs as a non-root user (<code>docker compose exec api id</code>).'],
-  hints: ['<code>restart: unless-stopped</code> on the API.'] },
+  task: `Run your B1 service with PostgreSQL in Docker Compose, stop parts of it, and restore a backup.`,
+  teach: `<p>Two services in <code>compose.yaml</code>. The database has a named volume at the data directory that its image documents, and a health check with <code>pg_isready</code>. The API waits for <code>service_healthy</code>, and has a health check of its own that also asks the database.</p>
+<p>Then test it:</p>
+<ol><li><code>docker compose kill api</code>. Does it come back? Read the documentation of your restart policy first, and predict.</li><li><code>down</code> and <code>up</code>. Is the data still there? Which option of <code>down</code> would delete it?</li><li><code>pg_dump</code>, then a new empty database, restore, and compare the numbers of rows.</li></ol>`,
+  done: [`One command starts everything from a fresh copy of the repository.`, `The three tests, with commands, output and your predictions.`, `The API doesn’t run as root: the output of <code>docker compose exec api id</code>.`],
+  hints: [`A container stopped by you is treated differently from one that crashed. To imitate a crash, end the process from inside.`] },
 { id: 'C1-4', title: 'Configuration that fails fast and quietly',
-  task: 'Load configuration from the environment at startup: validate everything, report every problem at once, and never print a secret’s value.',
+  task: `Read the configuration from the environment, report everything that is wrong at once, and never print a secret.`,
   code: {
     contract: '<code>loadConfig(env, spec)</code>. <code>spec</code> maps names to <code>{type: "str"|"int"|"url"|"bool", secret?: true, default?}</code>. Return <code>{ok: true, config}</code> with converted values, or <code>{ok: false, errors}</code> listing every problem in spec order as strings: <code>"NAME is missing"</code> or <code>"NAME must be TYPE"</code>, followed for non-secrets by <code>" (got VALUE)"</code>; secrets never show their value. ints are decimal digits with an optional minus; bools are <code>true</code>, <code>false</code>, <code>1</code> or <code>0</code>; urls must parse with <code>new URL</code> and use http, https, postgres or postgresql. An empty string counts as missing. <code>describe(config, spec)</code> returns a printable object with secrets replaced by <code>"****"</code>.',
     stub: 'function loadConfig(env, spec) {\n  return { ok: true, config: env };\n}\n\nfunction describe(config, spec) {\n  return config;\n}\n',
@@ -2305,8 +2319,8 @@ ex: [
       ['describe hides secrets', () => _eq(describe({ PORT: 8000, API_TOKEN: 'abc' }, { PORT: { type: 'int' }, API_TOKEN: { type: 'str', secret: true } }), { PORT: 8000, API_TOKEN: '****' })]
     ]
   },
-  done: ['All checks pass.', 'The same loader in Python for Chronoscope, called before the app starts serving.'],
-  hints: ['Collect errors in a list; don’t return at the first one.'] },
+  done: [`All checks pass.`, `The same in Python for Chronoscope, called before the server begins to listen.`, `Why the server should refuse to start and not fall back to a default for a missing secret.`],
+  hints: [`Collect errors in a list, and return at the end.`, `What may the message say about a secret of the wrong type?`] },
 { id: 'C1-5', title: 'xvkernel parts 1 and 2: descriptors, pipes and page tables',
   task: 'Write the kernel’s file descriptors, fork, dup and pipes, and the shell’s pipeline code; then two-level page tables, fork by copying, and copy-on-write fork.',
   teach: `<p>Copy the starter once and keep it for C1-6. Part 1 follows chapter 0. Write <code>_install</code> first: every other call depends on the lowest-free rule. Then <code>runcmd</code>, the shell’s part: for each stage, fork, set up descriptors 0 and 1 by close-then-open or close-then-dup, close everything else, and exec. Before you run the pipeline check, trace by hand which process holds which pipe end after each fork in a three-stage pipeline.</p><p>Part 2 follows chapter 2, in a model where a page-table entry holds a page number and flags. Write <code>walk</code>, <code>mappages</code> and <code>translate</code>, then <code>copyuvm</code> and <code>freeuvm</code>, then copy-on-write: <code>cowfork</code> shares pages and marks writable ones read-only with a software flag, and <code>cowfault</code> copies on the first write. The checker counts allocated pages: after both processes free their memory, none may be left.</p>`,
@@ -2383,7 +2397,7 @@ example: `<p><b>A leaderboard service: tracing two failures on paper.</b> The ba
 traps: ['Putting the database in a public subnet “just for testing”.', 'Security group rules by IP range for things that move.', 'Giving the task role the execution role’s permissions, or <code>*</code>.', 'Treating 502 as “the app is down” without reading the cause list.', 'Leaving a NAT gateway or RDS instance running after the exercise.'],
 ex: [
 { id: 'C2-1', title: 'Evaluate IAM policies',
-  task: 'Write a policy evaluator with AWS’s rules for a single account: implicit deny, explicit deny wins, identity and resource policies as a union, and a permissions boundary as an intersection.',
+  task: `Decide whether a request is allowed under a set of AWS policies, for one account.`,
   code: {
     contract: 'Statements are <code>{Effect, Action, Resource, Condition?}</code>; Action and Resource are strings or arrays with <code>*</code> and <code>?</code> wildcards. Actions match case-insensitively; resources case-sensitively. A Condition supports only <code>{StringEquals: {key: value or [values]}}</code> against <code>req.context</code>. <code>matches(pattern, value, ignoreCase)</code> is your wildcard matcher. <code>evaluate({identity, resource, boundary}, req)</code>: each is an array of statements (resource and boundary may be absent); <code>req</code> is <code>{action, resource, context}</code>. Return <code>"Deny"</code> if any statement in any of the three explicitly denies; otherwise, if a boundary is given and allows nothing that applies, <code>"Deny"</code>; otherwise <code>"Allow"</code> if identity or resource allows; otherwise <code>"Deny"</code>.',
     stub: 'function matches(pattern, value, ignoreCase) {\n  return pattern === value;\n}\n\nfunction evaluate(policies, req) {\n  return "Allow";\n}\n',
@@ -2396,10 +2410,10 @@ ex: [
       ['Conditions', () => { const P = { identity: [{ Effect: 'Allow', Action: 's3:GetObject', Resource: '*', Condition: { StringEquals: { 'aws:SourceVpc': ['vpc-1', 'vpc-2'] } } }] }; return evaluate(P, { action: 's3:GetObject', resource: 'arn:aws:s3:::b/k', context: { 'aws:SourceVpc': 'vpc-2' } }) === 'Allow' && evaluate(P, { action: 's3:GetObject', resource: 'arn:aws:s3:::b/k', context: { 'aws:SourceVpc': 'vpc-9' } }) === 'Deny' && evaluate(P, { action: 's3:GetObject', resource: 'arn:aws:s3:::b/k', context: {} }) === 'Deny'; }]
     ]
   },
-  done: ['All checks pass.', 'The task role and task execution role for Chronoscope, written as policies, each with a one-line reason per statement.', 'Check one of them in the IAM policy simulator in the AWS console.'],
-  hints: ['Turn a pattern into a regular expression: escape everything, then <code>*</code> → <code>.*</code> and <code>?</code> → <code>.</code>, anchored at both ends.'] },
+  done: [`All checks pass.`, `The task role and the execution role for Chronoscope as policies, with a reason for each statement.`, `One of them tried in the IAM policy simulator, and the result beside your program’s.`],
+  hints: [`Turn a pattern into a regular expression: escape everything first, then <code>*</code> becomes <code>.*</code> and <code>?</code> becomes <code>.</code>, and it has to match the whole text.`, `Look for a denial in <i>all</i> policies before you look for a permission.`] },
 { id: 'C2-2', title: 'Security groups and CIDR ranges',
-  task: 'Decide whether one resource can open a connection to another, given their security groups, with rules by CIDR range or by security group.',
+  task: `Decide whether one machine can open a connection to another from their security groups.`,
   code: {
     contract: '<code>inCidr(ip, cidr)</code> for IPv4 (<code>"10.0.1.7"</code>, <code>"10.0.0.0/16"</code>; <code>/0</code> matches everything). Resources: <code>{ip, groups: [ids]}</code>. Groups: <code>{id: {ingress: [{from, to, source}]}}</code>, where <code>source</code> is a CIDR or a group id (<code>sg-…</code>), and ports <code>from</code>–<code>to</code> are inclusive. Egress is open. <code>canConnect(groups, a, b, port)</code>: true if any group of <code>b</code> has an ingress rule covering the port whose source is a CIDR containing <code>a.ip</code>, or a group that <code>a</code> belongs to.',
     stub: 'function inCidr(ip, cidr) {\n  return false;\n}\n\nfunction canConnect(groups, a, b, port) {\n  return true;\n}\n',
@@ -2409,10 +2423,10 @@ ex: [
       ['Port ranges and several groups', () => { const G = { a: { ingress: [{ from: 8000, to: 8100, source: '10.0.0.0/8' }] }, b: { ingress: [] } }; return canConnect(G, { ip: '10.9.9.9', groups: [] }, { ip: 'x', groups: ['b', 'a'] }, 8100) && !canConnect(G, { ip: '10.9.9.9', groups: [] }, { ip: 'x', groups: ['b', 'a'] }, 8101); }]
     ]
   },
-  done: ['All checks pass.', 'Your Chronoscope network drawn: subnets, the three security groups and every rule, with the NAT or endpoint choice and its cost per month written next to it.'],
-  hints: ['Turn an address into a 32-bit number, and compare the top <i>n</i> bits with <code>&gt;&gt;&gt;</code>.'] },
+  done: [`All checks pass.`, `Chronoscope’s network drawn: subnets, groups and every rule, with your choice between a NAT gateway and endpoints and the monthly price you looked up.`],
+  hints: [`An address is a 32-bit number. For /n, compare the first n bits, and use <code>&gt;&gt;&gt;</code>. What does shifting by 32 do in JavaScript?`, `A rule may name a group. Whose groups do you compare with it?`] },
 { id: 'C2-3', title: 'A rolling deployment, step by step',
-  task: 'Simulate how an ECS service replaces tasks during a deployment, given the desired count and its minimum healthy and maximum percentages.',
+  task: `Compute the steps in which a service replaces its old tasks by new ones, within a smallest and a largest number.`,
   code: {
     contract: '<code>rollout(desired, minPct, maxPct)</code> returns the list of states <code>[old, new]</code> after each step, starting from <code>[desired, 0]</code> and ending at <code>[0, desired]</code>. The service may never have fewer than <code>ceil(desired × minPct / 100)</code> running tasks or more than <code>floor(desired × maxPct / 100)</code>. Each step does one of two things, preferring the first: start as many new tasks as the maximum allows (never more than still needed); otherwise stop as many old tasks as the minimum allows. Assume new tasks become healthy at once. If no progress is possible, throw.',
     stub: 'function rollout(desired, minPct, maxPct) {\n  return [[desired, 0], [0, desired]];\n}\n',
@@ -2423,27 +2437,23 @@ ex: [
       ['100% / 100% can’t make progress', () => { try { rollout(2, 100, 100); return false; } catch (e) { return true; } }]
     ]
   },
-  done: ['All checks pass.', 'For your own service: the two numbers you chose, the capacity during a deployment, and the extra cost.'],
-  hints: ['Each step: room = max − (old + new); if room &gt; 0, start min(room, desired − new). Else stop min(old, (old + new) − minimum).'] },
+  done: [`All checks pass.`, `For your own service: both percentages, the smallest capacity during a release, and the greatest number of tasks you pay for.`, `A pair of percentages with which nothing can ever happen.`],
+  hints: [`Room to start is the maximum minus what runs. Room to stop is what runs minus the minimum.`, `One of the two bounds is rounded up and the other down. Which, and why?`] },
 { id: 'C2-4', title: 'Deploy it with CDK, then take it down',
-  task: 'Deploy Chronoscope to a sandbox AWS account with CDK: image in ECR tagged by commit, a Fargate service behind an ALB, RDS in private subnets, a private S3 bucket, both roles least-privilege, logs and one alarm. Prove it works, then destroy everything.',
-  teach: `<p>Start with the higher-level construct and refine it:</p>
-<pre>from aws_cdk import Stack, aws_ec2 as ec2, aws_ecs as ecs, aws_ecs_patterns as patterns
-
-class ChronoStack(Stack):
-    def __init__(self, scope, id, **kw):
-        super().__init__(scope, id, **kw)
-        vpc = ec2.Vpc(self, "Vpc", max_azs=2, nat_gateways=1)
-        cluster = ecs.Cluster(self, "Cluster", vpc=vpc)
-        patterns.ApplicationLoadBalancedFargateService(
-            self, "Api", cluster=cluster, cpu=256, memory_limit_mib=512, desired_count=2,
-            task_image_options=patterns.ApplicationLoadBalancedTaskImageOptions(
-                image=ecs.ContainerImage.from_asset("."), container_port=8000),
-            public_load_balancer=True)</pre>
-<p>Then add the database, the bucket and the secrets. Before each <code>cdk deploy</code>, read <code>cdk diff</code>. Set an AWS Budgets alert before the first deploy. Break it once on purpose (a health check path that returns 500) and watch the deployment circuit breaker roll back. Finish with <code>cdk destroy</code> and check the console for anything left behind: NAT gateways, Elastic IPs, snapshots, log groups.</p>
-<p>If cost or access stops you deploying, say so plainly in your notes, and do everything up to <code>cdk synth</code> and <code>cdk diff</code>. Never claim a deployment you didn’t run.</p>`,
-  done: ['A diagram matching what was deployed.', '<code>curl</code> against the ALB, with the commit hash in the response.', 'Logs from both tasks in CloudWatch.', 'A failed deployment rolled back, with the event messages saved.', 'A budget alert set; <code>cdk destroy</code> output; a check that nothing remains.'],
-  hints: ['Use <code>nat_gateways=1</code> or VPC endpoints to keep costs down; write down which and why.'] }
+  task: `Deploy Chronoscope to a test account of AWS with the CDK, let one release fail, and remove everything.`,
+  teach: `<p>Set a budget alarm before the first deployment. This costs money while it runs, so look up the prices of the load balancer, the NAT gateway, the tasks and the database first, and work out an amount for a day.</p>
+<p>Begin with the construct that makes a Fargate service behind a load balancer, and refine it:</p>
+<pre>vpc = ec2.Vpc(self, "Vpc", max_azs=2, nat_gateways=1)
+cluster = ecs.Cluster(self, "Cluster", vpc=vpc)
+patterns.ApplicationLoadBalancedFargateService(
+    self, "Api", cluster=cluster, cpu=256, memory_limit_mib=512, desired_count=2,
+    task_image_options=patterns.ApplicationLoadBalancedTaskImageOptions(
+        image=ecs.ContainerImage.from_asset("."), container_port=8000),
+    public_load_balancer=True)</pre>
+<p>Add the database in private subnets, a private bucket, the secrets, logs and one alarm. Read <code>cdk diff</code> before each deployment. Then release a version whose health path answers 500, and see whether the old one stays in service.</p>
+<p>If you can’t deploy, go as far as <code>cdk synth</code> and <code>cdk diff</code>, and write that down. Don’t claim a deployment that didn’t run.</p>`,
+  done: [`A diagram of what was really deployed.`, `<code>curl</code> against the load balancer, with the commit in the answer.`, `The events of the failed release.`, `The output of <code>cdk destroy</code>, and a check of the console for gateways, addresses, snapshots and logs that are left.`],
+  hints: [`Is the circuit breaker for deployments switched on in your construct? Read <code>cdk synth</code>.`] }
 ],
 viva: { q: 'Task definition, task or service? Execution role or task role? Why might an ALB return 502, and what can you do about RDS failover and cost?',
   points: ['A task definition is the versioned recipe; a task is one running copy; a service keeps N running, registers them and deploys', 'The execution role is for ECS to start the task (pull image, logs, inject secrets); the task role is for the application’s own AWS calls', '502: the target reset or closed the connection, sent a malformed response, or failed TLS; check keep-alive against the ALB idle timeout and the security groups', '503: no registered targets; 504: no connection within 10 s or no answer within the idle timeout', 'Multi-AZ gives a standby that takes over in about a minute or two; the app must reconnect and retry safely', 'Cost: right-size instances, NAT versus VPC endpoints, stop non-production environments, budget alerts'] },
@@ -2500,7 +2510,8 @@ INSERT INTO achievements … if wins is now 10;</pre>
 traps: ['Committing offsets before the work is durable.', 'Assuming order across partitions.', 'More consumers than partitions, and wondering why the extras sit idle.', 'Retrying a poison message forever.', 'Calling Kafka’s exactly-once a guarantee about your database.', 'Changing data in place before the log record describing the change is durable. That breaks write-ahead, and recovery can no longer undo it.', 'Redo or undo that isn’t idempotent. Recovery can crash too, and must be safe to run again from the start.', 'Treating a schedule as safe because its final values match one serial order. Conflict serializability is about the order of every conflict.', 'Releasing a lock before commit and taking another later, which breaks two-phase locking.', 'A prepared participant that gives up and aborts on a timeout. Only the coordinator may decide after a yes vote.', 'Counting on one disk’s rated lifetime. Across many disks, failures are routine.'],
 ex: [
 { id: 'C3-1', title: 'Kafka’s partitioner, exactly',
-  task: 'Implement murmur2 as Kafka’s Java client does, and the partition choice for a key. The checks use the test vectors from Kafka’s own test suite.',
+  task: `Compute to which partition Kafka's Java client sends a key, bit for bit.`,
+  teach: `<p>The checks use the test values from Kafka’s own source.</p>`,
   code: {
     contract: '<code>murmur2(bytes)</code>: <code>bytes</code> is a <code>Uint8Array</code>; return a signed 32-bit integer, identical to <code>org.apache.kafka.common.utils.Utils.murmur2</code>: seed <code>0x9747b28c</code>, m <code>0x5bd1e995</code>, r 24, h = seed ^ length; four bytes at a time read little-endian; then the 1–3 leftover bytes; then the final mixes h ^= h &gt;&gt;&gt; 13; h *= m; h ^= h &gt;&gt;&gt; 15. <code>partitionFor(key, n)</code>: UTF-8 encode the string, then <code>(murmur2 &amp; 0x7fffffff) % n</code>.',
     stub: 'function murmur2(bytes) {\n  return 0;\n}\n\nfunction partitionFor(key, n) {\n  return 0;\n}\n',
@@ -2510,10 +2521,11 @@ ex: [
       ['Keys spread evenly', () => { const c = new Array(8).fill(0); for (let i = 0; i < 8000; i++) c[partitionFor('player-' + i, 8)]++; return c.every(x => x > 850 && x < 1150); }]
     ]
   },
-  done: ['All checks pass.', 'Read the Java version in the Real code appendix and note each place where Java’s int overflow had to become <code>Math.imul</code> or <code>| 0</code>.', 'One paragraph: what happens to key-to-partition mapping when you add partitions to a topic, and why that matters for ordering.'],
-  hints: ['<code>Math.imul</code> multiplies as 32-bit integers, like Java’s <code>int</code>. <code>&gt;&gt;&gt;</code> is Java’s unsigned shift.'] },
+  done: [`All checks pass.`, `Every place where Java’s overflow needed <code>Math.imul</code> or <code>| 0</code>.`, `What happens to the order of one customer’s messages when a topic gets more partitions.`],
+  hints: [`<code>Math.imul</code> multiplies like Java’s <code>int</code>, and <code>&gt;&gt;&gt;</code> is the same in both languages.`, `The last one to three bytes are treated separately. In which order?`] },
 { id: 'C3-2', title: 'Exactly-once effects from at-least-once delivery',
-  task: 'Write a consumer that survives crashes at any point and still applies each message’s effect once. The checker runs 100 seeded crash scenarios against it.',
+  task: `Write a consumer that may stop at any point and still applies every message exactly once to its balance.`,
+  teach: `<p>The checker runs 100 sequences of crashes.</p>`,
   code: {
     contract: '<code>consume(log, db, crashAt)</code>. <code>log</code> is an array of messages <code>{offset, id, amount}</code>. <code>db</code> is <code>{committed: offset, balance, seen: Set, tx(fn)}</code>: <code>tx</code> runs <code>fn(t)</code> atomically, where <code>t</code> has <code>t.seen</code>, <code>t.balance</code> (read and write) and changes become visible only when <code>fn</code> returns. <code>db.committed</code> is the Kafka offset store: the next offset to read. Process from <code>db.committed</code> to the end: for each message add <code>amount</code> to the balance once, record its id, then set <code>db.committed</code> to the next offset. <code>crashAt(step)</code> is called with <code>"after-tx"</code> and <code>"after-commit"</code> at those points for each message and may throw to simulate a crash. After a crash, the test calls <code>consume</code> again with the same db.',
     stub: 'function consume(log, db, crashAt) {\n  for (let i = db.committed; i < log.length; i++) {\n    const m = log[i];\n    db.committed = m.offset + 1;\n    crashAt("after-commit");\n    db.tx(t => { t.balance += m.amount; t.seen.add(m.id); });\n    crashAt("after-tx");\n  }\n}\n',
@@ -2526,10 +2538,10 @@ ex: [
       ['100 seeded crash scenarios, no duplicates and nothing lost', () => { let bad = 0, crashes = 0; for (let s = 1; s <= 100; s++) { const r = C3run(s * 7919, consume); crashes += r.crashes; if (!r.ok) bad++; } return bad === 0 && crashes > 100 ? true : `${bad} of 100 scenarios wrong (${crashes} crashes)`; }]
     ]
   },
-  done: ['All checks pass.', 'Run the stub first and record how many scenarios it gets wrong and in which direction (lost or doubled).', 'Write the same consumer in Python against PostgreSQL, with <code>INSERT … ON CONFLICT DO NOTHING</code> on the message id, and explain why the effect and the id must share one transaction.'],
-  hints: ['Work, then commit the offset.', 'Inside the transaction, skip the message if its id is already in <code>seen</code>.'] },
+  done: [`All checks pass.`, `How often the starter is wrong, and whether it loses or doubles.`, `The same consumer in Python with PostgreSQL, with the message’s id inserted in the same transaction, and what goes wrong with two transactions.`],
+  hints: [`Which comes first, the work or storing the position? What does a crash between them do in each order?`, `In the transaction, look at the id first.`] },
 { id: 'C3-3', title: 'Poison messages and lag',
-  task: 'Process a partition with bounded retries and a dead-letter list, then report lag and the age of the oldest waiting message.',
+  task: `Process a partition in which some messages always fail, without stopping at them, and report how far behind you are.`,
   code: {
     contract: '<code>drain(messages, handle, {maxAttempts = 3})</code>: messages are <code>{offset, ts, body}</code> in order; <code>handle(body)</code> may throw. Try each message up to <code>maxAttempts</code> times; if it still fails, append <code>{offset, error: message of the last error, attempts}</code> to the dead letters and move on. Return <code>{processed, dead}</code> where processed is the count handled successfully. <code>lag(partitions, now)</code>: each partition is <code>{end, committed, oldestUncommittedTs}</code> (end is the next offset to be written). Return <code>{total, perPartition: [...], maxAgeMs}</code>, where age is <code>now − oldestUncommittedTs</code> for partitions with lag &gt; 0, and <code>maxAgeMs</code> is 0 if nothing waits.',
     stub: 'function drain(messages, handle, { maxAttempts = 3 } = {}) {\n  for (const m of messages) handle(m.body);\n  return { processed: messages.length, dead: [] };\n}\n\nfunction lag(partitions, now) {\n  return { total: 0, perPartition: [], maxAgeMs: 0 };\n}\n',
@@ -2539,10 +2551,10 @@ ex: [
       ['Lag and age', () => _eq(lag([{ end: 100, committed: 90, oldestUncommittedTs: 1000 }, { end: 50, committed: 50, oldestUncommittedTs: null }, { end: 7, committed: 2, oldestUncommittedTs: 4000 }], 5000), { total: 15, perPartition: [10, 0, 5], maxAgeMs: 4000 }) && lag([{ end: 3, committed: 3, oldestUncommittedTs: null }], 9).maxAgeMs === 0]
     ]
   },
-  done: ['All checks pass.', 'An alert rule for your consumer written down: on lag, on age, or on both, with thresholds and the reason.'],
-  hints: ['A loop over attempts, catching the error each time.'] },
+  done: [`All checks pass.`, `An alarm for your consumer: on the number waiting, on the age of the oldest, or both, with limits and reasons.`, `What becomes of the order when a message is set aside.`],
+  hints: [`Count the attempts for each message, and keep the last error.`, `A queue with one very old message: which of the two numbers shows it?`] },
 { id: 'C3-4', title: 'Kafka’s range assignor',
-  task: 'Assign partitions to the members of a consumer group exactly as Kafka’s RangeAssignor does, and see what a rebalance moves.',
+  task: `Distribute partitions among consumers exactly as Kafka's range assignor does.`,
   code: {
     contract: '<code>rangeAssign(members, topics)</code>: <code>members</code> is an array of member ids; <code>topics</code> maps topic name to partition count. For each topic separately: partitions in numeric order, members in lexicographic order; each member gets <code>floor(n / m)</code> consecutive partitions, and the first <code>n % m</code> members get one extra. Return <code>{member: ["t0p0", …]}</code> with topics in name order, and every member present even if it gets nothing. <code>moved(before, after)</code> returns how many partitions changed owner.',
     stub: 'function rangeAssign(members, topics) {\n  return {};\n}\n\nfunction moved(before, after) {\n  return 0;\n}\n',
@@ -2553,13 +2565,15 @@ ex: [
       ['Counting what a rebalance moves', () => { const a = rangeAssign(['c0', 'c1'], { t: 6 }), b = rangeAssign(['c0', 'c1', 'c2'], { t: 6 }); return moved(a, b) === 3; }]
     ]
   },
-  done: ['All checks pass.', 'Look up the cooperative sticky assignor and write two sentences on what it changes about rebalances.'],
-  hints: ['Partition names are topic + "p" + number, as in the documentation example.'] },
+  done: [`All checks pass.`, `With 10 topics of 3 partitions and 2 members, how many partitions each gets, and why that is uneven.`, `How many partitions change hands when a third member joins, counted with your program.`],
+  hints: [`Names sort as text: <code>c10</code> comes before <code>c2</code>.`, `For each topic separately, the first n mod m members get one more.`] },
 { id: 'C3-5', title: 'Celery or Kafka: an ADR',
-  task: 'Write an architecture decision record comparing the existing Celery task queue with a Kafka log for Chronoscope’s import pipeline, before anyone migrates anything.',
-  teach: `<p>Use the ADR format from P4: context, decision, alternatives (simplest first), consequences. Compare them on the forces that matter here: what happens to queued work when a worker restarts; whether you can replay last week’s imports after fixing a parser bug; ordering per claim; how you would see a backlog; what each costs you to run and to learn. Run the experiment you need for at least one claim: for example, kill a Celery worker mid-task with and without <code>acks_late</code>, and record what happens to the task.</p>`,
-  done: ['A one-page ADR, with the simplest option considered first.', 'At least one claim in it backed by an experiment you ran, with the transcript.', 'The condition that would reverse your decision.'],
-  hints: ['Replay is usually the deciding force. Ask whether you actually need it.'] },
+  task: `Decide in writing whether Chronoscope's imports should stay with Celery or move to a log like Kafka.`,
+  rubric: { prompt: `Write the record: context, decision, alternatives, consequences.`, points: [`The simplest alternative, changing nothing, is considered first`, `The comparison uses this project’s numbers, such as imports in a day`, `One statement rests on an experiment that was run`, `Names what becomes worse with the decision`, `Says which change of circumstances would reverse it`] },
+  teach: `<p>Compare them by what matters here: what happens to waiting work when a worker restarts; whether last week’s imports can be run again after a repair of the parser; the order within a claim; how you see that work is piling up; what each takes to run.</p>
+<p>Test at least one statement. For example, end a Celery worker in the middle of a task, with and without <code>acks_late</code>, and see what becomes of the task.</p>`,
+  done: [`The commands and output of the experiment.`],
+  hints: [`Do you really need to run old imports again? What would it take with the queue you have?`] },
 { id: 'C3-6', title: 'txlab parts 1 and 2: the log and isolation',
   task: 'Implement reading from a log, crash recovery with undo and redo, and log truncation; then conflict graphs, serial orders and a two-phase-locking checker.',
   teach: `<p>Copy the starter once and keep it for C3-7. Part 1 follows lecture 16 step by step. <code>readFromLog</code> is the first design, where the log is the only storage. <code>recover</code> is the last: given whatever values happened to reach cell storage before the crash, undo every update of an uncommitted transaction, newest first, then redo every update of a committed one, oldest first. <code>truncate</code> returns the part of the log recovery still needs after a checkpoint. Before coding, work questions 1 to 4 of the problem set by hand.</p><p>Part 2 follows lecture 17: <code>conflictGraph</code>, <code>serialOrder</code> (a topological order of that graph, or <code>null</code> when it has a cycle), and <code>follows2PL</code>, which checks a history of lock, unlock, read and write steps against the three rules. The checker compares your <code>serialOrder</code> with a brute-force search over every serial order on random schedules.</p>`,
@@ -2668,7 +2682,7 @@ example: `<p><b>A chat channel for 200 players, over TCP.</b> Messages are lengt
 traps: ['Assuming one <code>recv</code> returns one message.', 'Trusting a length prefix without a maximum.', 'Writing to a socket without waiting for the buffer to drain.', 'Reporting the average latency.', 'Labelling metrics with unbounded values such as user ids, which explodes the number of series.', 'Reading a distance-vector table as if the node knew the topology. It knows only costs, which is why bad news travels slowly.', 'Choosing a window without the bandwidth-delay product. Below it the link idles; far above it every packet waits in a queue.', 'Thinking TCP detects congestion directly. It infers it from loss (or an ECN mark), so it reacts only after a queue has filled.', 'Plain round robin over queues with different packet sizes: it shares packets, not bytes.', 'Strict priority with no limit, which can starve every queue below it.'],
 ex: [
 { id: 'C4-1', title: 'A length-prefixed frame reader',
-  task: 'Write a decoder for 4-byte big-endian length-prefixed frames that accepts input in arbitrary pieces, and an encoder, and fuzz them against each other.',
+  task: `Write an encoder and a decoder for messages that begin with their length, where the bytes arrive in pieces of any size.`,
   code: {
     contract: '<code>encode(bytes)</code> → Uint8Array with the 4-byte big-endian length then the bytes. <code>makeDecoder(max)</code> → <code>{push(chunk)}</code>, where <code>push</code> takes a Uint8Array and returns an array of the complete frames (Uint8Arrays) now available, in order. A declared length greater than <code>max</code> throws an Error whose message starts with <code>frame too large</code>, as soon as the 4 length bytes have arrived. Partial frames stay buffered between calls.',
     stub: 'function encode(bytes) {\n  return bytes;\n}\n\nfunction makeDecoder(max) {\n  return { push: chunk => [chunk] };\n}\n',
@@ -2679,10 +2693,10 @@ ex: [
       ['Oversized lengths are refused early', () => { const d = makeDecoder(1024); try { d.push(Uint8Array.of(0, 0, 4)); d.push(Uint8Array.of(1)); return false; } catch (e) { return /^frame too large/.test(e.message); } }]
     ]
   },
-  done: ['All checks pass.', 'The cost of your buffer handling: does it copy the whole buffer on every push? Measure with one large frame arriving in 1-byte pieces.'],
-  hints: ['Keep one growing buffer and an offset; compact only occasionally.', '<code>DataView.getUint32(i, false)</code> reads big-endian.'] },
+  done: [`All checks pass.`, `The time to receive one message of a megabyte byte by byte, and how often your decoder copies its buffer.`],
+  hints: [`Two states: waiting for four bytes of length, or for the message.`, `<code>DataView.getUint32(i, false)</code> reads the high byte first.`, `When is a length that is too large refused, before or after its bytes arrive?`] },
 { id: 'C4-2', title: 'Percentiles and histograms',
-  task: 'Summarise latency samples by nearest-rank percentiles, then by cumulative histogram buckets as Prometheus does, and estimate a percentile from the buckets.',
+  task: `Compute percentiles exactly, count values in ranges as Prometheus does, and estimate a percentile from the counts.`,
   code: {
     contract: '<code>percentile(samples, p)</code>: nearest rank, 0 &lt; p ≤ 100: sort a copy, return the value at position ceil(p/100 × n), counting from 1. Throws on an empty array. <code>histogram(samples, bounds)</code>: <code>bounds</code> ascending; return cumulative counts <code>[count ≤ b0, count ≤ b1, …, total]</code> (the last is the +Inf bucket). <code>estimate(buckets, bounds, p)</code>: find the first bucket whose cumulative count reaches the rank p/100 × total, and interpolate linearly inside it between the previous bound (0 for the first) and its bound; if that is the +Inf bucket, return the last finite bound.',
     stub: 'function percentile(samples, p) {\n  return 0;\n}\n\nfunction histogram(samples, bounds) {\n  return [];\n}\n\nfunction estimate(buckets, bounds, p) {\n  return 0;\n}\n',
@@ -2694,10 +2708,10 @@ ex: [
       ['Empty input throws', () => { try { percentile([], 50); return false; } catch (e) { return true; } }]
     ]
   },
-  done: ['All checks pass.', 'Benchmark your C4-5 server under a stated load (number of clients, message size, duration) and report p50, p95, p99 and memory.'],
-  hints: ['Rank r = p/100 × total; in bucket i, the position is (r − previous count) / (this count − previous count).'] },
+  done: [`All checks pass.`, `The greatest error of the estimate for your ranges, and how to choose ranges for a limit that matters to you.`, `Your C4-5 server under a stated load: p50, p95, p99 and memory.`],
+  hints: [`The rank is p/100 of the total. In which range does it fall, and how far into it?`, `What can be said about a value in the last range, which has no upper end?`] },
 { id: 'C4-3', title: 'Trace context across services',
-  task: 'Parse and propagate the W3C <code>traceparent</code> header: validate it, start a new trace when it’s invalid, and make the header to send onwards.',
+  task: `Read the W3C traceparent header, begin a new trace if it is invalid, and write the one to pass on.`,
   code: {
     contract: '<code>parseTraceparent(h)</code> → <code>{version, traceId, parentId, sampled}</code> or <code>null</code> when invalid. Version 00: exactly 55 characters, lower-case hex, dashes in place; trace id not all zeros; parent id not all zeros; version <code>ff</code> invalid. A higher version: at least 55 characters, the same first fields, and after the flags either the end or a dash. <code>sampled</code> is the lowest bit of the flags. <code>childOf(incoming, newId)</code>: <code>incoming</code> is a header string or undefined; <code>newId(n)</code> returns n random lower-case hex characters. Return the header to send downstream: version <code>00</code>, the same trace id and sampled flag with a new span id, or, if the incoming header is missing or invalid, a new trace id and span id, with sampled set.',
     stub: 'function parseTraceparent(h) {\n  return null;\n}\n\nfunction childOf(incoming, newId) {\n  return incoming;\n}\n',
@@ -2709,10 +2723,10 @@ ex: [
       ['An invalid or missing header restarts the trace', () => { let n = 0; const id = k => (++n).toString(16).padStart(k, 'b'); const a = parseTraceparent(childOf('garbage', id)), b = parseTraceparent(childOf(undefined, id)); return a && b && a.sampled && a.traceId !== b.traceId; }]
     ]
   },
-  done: ['All checks pass.', 'OpenTelemetry added to Chronoscope and one worker: one trace screenshot showing both, and a log line carrying the same trace id.'],
-  hints: ['Check the version first; then the fixed positions of the dashes; then each field.'] },
+  done: [`All checks pass.`, `OpenTelemetry in Chronoscope and one worker: a trace that shows both, and a log line with the same trace id.`],
+  hints: [`Test the length and the places of the dashes first, and then each field.`, `In what you send on, which of the two ids changes?`] },
 { id: 'C4-4', title: 'A bounded queue that pushes back',
-  task: 'Write an async queue with a capacity: producers wait when it is full, consumers wait when it is empty, and memory never exceeds the limit however fast the producer is.',
+  task: `Write a queue with a limit, where whoever adds has to wait when it is full and whoever takes waits when it is empty.`,
   code: {
     contract: '<code>makeQueue(capacity)</code> → <code>{put(x), get(), size}</code> (size as a property). <code>put</code> returns a promise that resolves once the item is in the queue; if the queue is full it waits until a <code>get</code> makes room. <code>get</code> returns a promise of the oldest item, waiting if empty. Waiters are served first come, first served.',
     stub: 'function makeQueue(capacity) {\n  const items = [];\n  return { put: async x => { items.push(x); }, get: async () => items.shift(), get size() { return items.length; } };\n}\n',
@@ -2723,14 +2737,16 @@ ex: [
       ['Waiting producers are served in order', async () => { const q = makeQueue(1); await q.put('a'); const order = []; const b = q.put('b').then(() => order.push('b')), c = q.put('c').then(() => order.push('c')); const x = [await q.get(), await q.get(), await q.get()]; await Promise.all([b, c]); return _eq(x, ['a', 'b', 'c']) && _eq(order, ['b', 'c']); }]
     ]
   },
-  done: ['All checks pass.', 'The same queue with Python’s <code>asyncio.Queue(maxsize=…)</code> in your C4-5 server: one queue per client for outgoing frames.'],
-  hints: ['Keep two lists of waiting resolvers: getters and putters.'] },
+  done: [`All checks pass.`, `What happens to memory without a limit if messages arrive at 1,000 a second and leave at 900, in numbers.`, `Python’s <code>asyncio.Queue(maxsize=…)</code> in your C4-5 server, one for each client.`],
+  hints: [`Two lists of waiting promises, one for each side. Can both contain something at the same time?`, `When a waiting taker exists, does the item need to enter the queue at all?`] },
 { id: 'C4-5', title: 'Wireglass: a real TCP server',
-  task: 'Write an asyncio TCP server for the length-prefixed protocol. The checker connects to it over real sockets and sends frames one byte at a time, fifty at once, in random chunks, and an oversized length.',
-  teach: `<p>Write <code>wire.py</code> with <code>async def handle(reader, writer)</code>, which serves one connection: read a 4-byte big-endian length, then that many bytes, and reply with a frame holding the same bytes upper-cased; a length over 1 MiB closes the connection. The checker starts your handler with <code>asyncio.start_server</code> on a free local port. Start with the obvious version that calls <code>reader.read()</code> and treats what comes back as one message, run the checker, and look at which checks fail. Then fix it with <code>readexactly</code> and <code>drain</code>.</p><p>Only ever test against your own server on your own machine.</p>`,
+  task: `Write a TCP server for messages with a length in front, and test it with bytes that arrive in unfortunate pieces.`,
+  teach: `<p>Write <code>wire.py</code> with <code>async def handle(reader, writer)</code>. For each connection: read a length of 4 bytes, high byte first, then that many bytes, and answer with a message that contains the same bytes in capital letters. A length above 1 MiB closes the connection.</p>
+<p>Write the obvious version first, which calls <code>reader.read()</code> and takes the result for one message. See which checks fail. Then use <code>readexactly</code> and <code>drain</code>.</p>
+<p>Test only against your own server on your own machine.</p>`,
   script: { file: 'check_c4_5.py', key: 'c4_5', yours: 'wire.py', needs: 'Python 3 only' },
-  done: ['The naive version’s failures recorded.', '6 of 6.', 'A benchmark with a stated setup: clients, frame size, duration, p50, p95, p99 and memory, for your async server and a thread-per-connection version.'],
-  hints: ['<code>asyncio.IncompleteReadError</code> means the client closed mid-frame; close quietly.'] },
+  done: [`6 of 6 from the checker.`, `Which checks the first version failed, and why each.`, `A measurement of this server and of one with a thread for each connection, with clients, size, duration, p50, p95, p99 and memory.`],
+  hints: [`<code>asyncio.IncompleteReadError</code> says that the client left in the middle of a message. That isn’t your error.`, `What does <code>drain</code> wait for?`] },
 { id: 'C4-6', title: 'netlab parts 1 and 2: routing and reliable transport',
   task: 'Build link-state and distance-vector routing, then a sliding-window sender and receiver that survive loss, duplication and reordering. The checker runs random networks and lossy links against your code.',
   teach: `<p>Copy the starter once and keep working in the same <code>netlab.mjs</code> for C4-7. Part 1: <code>linkStateTable</code> runs Dijkstra’s algorithm over every node’s advertisement, using a link only if both ends still list it. <code>DVNode</code> keeps a table of first hop and cost, builds advertisements (leaving out, with split horizon, the routes whose first hop is the neighbour being told), and follows the receive rule in its comment. The checker builds random networks with link costs 1 to 5, runs your nodes until they stop changing, compares every table with Dijkstra’s, fails a link, and checks again. Before running it, work questions 1 to 3 of the problem set by hand.</p><p>Part 2: <code>Receiver</code> delivers each sequence number once, in order, and sends a cumulative ACK after every packet. <code>Sender</code> keeps at most <code>window()</code> packets outstanding, gives each its own retransmission timer, and resends at once on the third duplicate ACK. The simulator is deterministic: when a check fails, it prints the seed, and <code>--seed</code> repeats the run exactly.</p>`,
@@ -2811,7 +2827,7 @@ example: `<p><b>Matchmaking.</b> The indicator: matches formed within 60 s, over
 traps: ['Rebuilding the image for production.', 'An availability SLI that counts the health-check endpoint.', 'Alerting on every error spike, so people learn to ignore pages.', 'A postmortem whose root cause is “human error”.', 'Calling a backup verified because the file exists.'],
 ex: [
 { id: 'C5-1', title: 'A promotion gate',
-  task: 'Write the rule that decides whether a release candidate may go to production, from the evidence the pipeline recorded.',
+  task: `Decide from recorded evidence whether a build may go into production, and list every reason if it may not.`,
   code: {
     contract: '<code>canPromote(candidate, evidence, now)</code>. <code>candidate</code> is <code>{digest, commit}</code>. <code>evidence</code> is an array of <code>{stage, digest, commit, result: "pass"|"fail", at}</code> for stages <code>"unit"</code>, <code>"build"</code>, <code>"integration"</code>, <code>"staging-health"</code>. Return <code>{ok: true}</code> or <code>{ok: false, reasons: [...]}</code>, every reason that applies, in this order: <code>"missing STAGE"</code> for each stage with no evidence for this commit; <code>"failed STAGE"</code> if the latest evidence for a stage failed; <code>"digest mismatch STAGE"</code> if the latest build, integration or staging-health evidence names a different digest from the candidate; <code>"stale staging"</code> if the latest staging-health is older than 1 hour (ms).',
     stub: 'function canPromote(candidate, evidence, now) {\n  return { ok: true };\n}\n',
@@ -2823,10 +2839,10 @@ ex: [
       ['Nothing recorded', () => _eq(canPromote({ digest: 'd', commit: 'c' }, [], 0).reasons, ['missing unit', 'missing build', 'missing integration', 'missing staging-health'])]
     ]
   },
-  done: ['All checks pass.', 'The same gate in your real CI (GitHub Actions or another): a deliberately broken health endpoint that stops the pipeline, with the run linked in your notes.'],
-  hints: ['Filter by commit, group by stage, take the latest by <code>at</code>.'] },
+  done: [`All checks pass.`, `The same rule in your real build, with a health path broken on purpose, and a link to the run that it stopped.`],
+  hints: [`Which results belong to this commit? And of several for one stage, which counts?`, `Why isn’t the commit enough, and the digest is needed too?`] },
 { id: 'C5-2', title: 'Error budgets and burn-rate alerts',
-  task: 'Compute an SLI, the error budget left, burn rates, and the alerts the SRE Workbook recommends for a 99.9% SLO.',
+  task: `Compute how much of an error budget is left, how fast it is being used, and which alarms should sound.`,
   code: {
     contract: '<code>sli(good, total)</code>: good / total, or 1 if total is 0. <code>budgetLeft(slo, good, total)</code>: the fraction of the error budget remaining, 1 − (bad / (total × (1 − slo))), and never below 0. <code>burnRate(slo, errorRate)</code> = errorRate / (1 − slo). <code>alerts(slo, rates)</code>: <code>rates</code> maps window names <code>"5m"</code>, <code>"30m"</code>, <code>"1h"</code>, <code>"6h"</code>, <code>"3d"</code> to error rates. Return the list of alerts that fire, from the Workbook’s table: <code>"page-fast"</code> when burn rate &gt; 14.4 in both 1h and 5m; <code>"page-slow"</code> when &gt; 6 in both 6h and 30m; <code>"ticket"</code> when &gt; 1 in both 3d and 6h.',
     stub: 'function sli(good, total) {\n  return 1;\n}\n\nfunction budgetLeft(slo, good, total) {\n  return 1;\n}\n\nfunction burnRate(slo, errorRate) {\n  return 0;\n}\n\nfunction alerts(slo, rates) {\n  return [];\n}\n',
@@ -2838,19 +2854,21 @@ ex: [
       ['A sustained moderate problem pages slowly', () => _eq(alerts(0.999, { '5m': 0.008, '30m': 0.008, '1h': 0.008, '6h': 0.007, '3d': 0.002 }), ['page-slow', 'ticket'])]
     ]
   },
-  done: ['All checks pass.', 'Chronoscope’s SLI and SLO written down: what counts as good, what counts as valid, the window, and the alerts, as Prometheus rules or plain text.'],
-  hints: ['Budget used = bad events ÷ allowed bad events.'] },
+  done: [`All checks pass.`, `How many minutes of complete failure a 99.9% objective allows in 30 days, and how long it takes to use them at a burn rate of 14.4.`, `Chronoscope’s objective in writing: which requests count, which of them are good, the period, and the alarms.`],
+  hints: [`Used budget is bad events divided by permitted bad events.`, `Why does each alarm look at a long window and a short one?`] },
 { id: 'C5-3', title: 'Break it, fix it, write it up',
-  task: 'Cause a real failure in your local Chronoscope, detect it from your measurements, mitigate it, verify recovery, and write a blameless postmortem.',
-  teach: `<p>Pick one failure: the database container stops; a migration locks a table; a bad release returns 500 for one route; the worker falls behind. Before causing it, write down what you expect to see and where. Then cause it, and keep a timeline with real timestamps: when it started, when a measurement showed it, when you understood it, when you mitigated, when you verified recovery. The postmortem has: summary, impact (numbers), timeline, root cause and contributing factors, detection (how long, and why), what went well, what went badly, and action items with an owner and a date each.</p>`,
-  done: ['A timeline with real timestamps.', 'Detection came from a measurement, not from you knowing what you broke.', 'A postmortem with every section filled in.', 'At least one action item done, with a test or alert that would catch it next time.'],
-  hints: ['The Google SRE book’s postmortem chapter has a full example worth copying the structure of.'] },
+  task: `Break your own Chronoscope on purpose, find the fault from its measurements, repair it, and write the report.`,
+  rubric: { prompt: `Write the report: summary, effect in numbers, times, causes, how it was noticed, what went well and badly, actions.`, points: [`The effect is given in numbers, such as failed requests and minutes`, `The times are real, and the longest gap is explained`, `Causes describe the system and not a person’s mistake`, `It was noticed through a measurement, or the report says that it wasn’t`, `Every action has someone responsible and a date`] },
+  teach: `<p>Choose one: the database stops; a migration holds a lock; a release answers 500 on one route; the worker falls behind. Write down first where you expect to see it. Then cause it, and note real times: beginning, first sign in a measurement, understanding, repair, proof that it works again.</p>`,
+  done: [`The list of times.`, `One of the actions carried out, with a test or alarm that would have shown the fault earlier.`],
+  hints: [`If you knew where to look only because you caused it, which measurement is missing?`] },
 { id: 'C5-4', title: 'Prove a restore',
-  task: 'Write the fingerprint that tells you a restored database really matches its source: row counts are not enough. The checker uses SQLite’s backup API, then changes single values to see if you notice.',
-  teach: `<p>Write <code>restore.py</code> with <code>fingerprint(conn)</code>, returning for each user table its row count and a SHA-256 over its rows in primary-key order, and <code>compare(fa, fb)</code>, returning the sorted names of tables that differ or exist on only one side. Start with row counts only and see which checks fail. Encode rows so that <code>NULL</code> and the empty string hash differently. Then do the same for PostgreSQL: <code>pg_dump</code>, restore into a fresh database, and compare fingerprints computed with SQL.</p>`,
+  task: `Compute a fingerprint of a database by which a restored copy can be compared with the original, value by value.`,
+  teach: `<p>Write <code>restore.py</code> with <code>fingerprint(conn)</code>, which returns for each user table the number of rows and a SHA-256 of all rows in the order of the primary key, and <code>compare(fa, fb)</code>, which returns the sorted names of the tables that differ or exist only once.</p>
+<p>Begin with the number of rows only, and see which checks fail. <code>NULL</code> and an empty text have to give different results. The checker copies a SQLite database and then changes single values.</p>`,
   script: { file: 'check_c5_4.py', key: 'c5_4', yours: 'restore.py', needs: 'Python 3 only' },
-  done: ['5 of 5.', 'A real PostgreSQL restore, timed, with matching fingerprints: that time is your measured RTO.', 'Your RPO stated: how often backups run, and so how much data you could lose.'],
-  hints: ['<code>json.dumps(row)</code> distinguishes <code>null</code> from <code>""</code>.'] }
+  done: [`5 of 5 from the checker.`, `A real restore of PostgreSQL into a new database, with equal fingerprints and the time it took.`, `How much work you could lose, given how often you make backups.`],
+  hints: [`<code>json.dumps(row)</code> writes <code>null</code> and <code>""</code> differently. What does it do with bytes?`] }
 ],
 viva: { q: 'How does a rolling deploy differ from blue-green? Which metrics warn you that a worker is saturated?',
   points: ['Rolling replaces instances a few at a time; versions coexist; cheap; rollback is another rolling deploy', 'Blue-green runs a full new environment and switches traffic at once; instant switch back; double capacity during the change', 'Canary sends a small share of traffic first and compares error rate and latency automatically', 'Either way, schema changes must be backwards compatible: expand, then contract', 'Saturation: queue depth and the age of the oldest item rising, worker utilisation near 100%, latency rising before errors', 'Also pool exhaustion: database connections, threads, memory approaching its limit, CPU throttling'] },
@@ -2903,25 +2921,29 @@ public:
 traps: ['Keeping a reference into a vector across a <code>push_back</code>.', 'A move constructor that isn’t <code>noexcept</code>.', 'Forgetting to empty the source in a move, so two objects release one resource.', 'shared_ptr everywhere, and cycles that never die.', 'Testing only optimised builds, or only unoptimised ones.'],
 ex: [
 { id: 'X1-1', title: 'What does it print, or what goes wrong?',
-  task: 'For each program, write exactly what it prints, or <code>ASan</code> or <code>UBSan</code> if a sanitizer stops it, or <code>undefined</code> if it is undefined behaviour that no tool reported here. The answers were produced by compiling each one with <code>g++ -std=c++17 -O0 -fsanitize=address,undefined</code> and running it.',
-  teach: '<p>The programs share the usual includes. Some use a type <code>N</code> that prints when it is copied, moved or destroyed. Separate printed words with single spaces, as the program prints them. After checking, compile the ones you missed yourself and read the sanitizer report line by line: it names the bad access, where the memory was freed, and where it was allocated.</p>',
+  task: `Write down what each C++ program prints, or which tool stops it, or that its behaviour is undefined.`,
+  teach: `<p>Write exactly what is printed, with single spaces between words. Write <code>ASan</code> or <code>UBSan</code> if that sanitizer stops the program, and <code>undefined</code> if the standard doesn’t define it and no tool reported anything. The results come from <code>g++ -std=c++17 -O0 -fsanitize=address,undefined</code>.</p>
+<p>Some programs use a type <code>N</code> that prints when it is copied, moved or destroyed.</p>`,
   predict: 'X1',
-  done: ['All predicted before checking.', 'Every miss explained in a sentence, with the rule from the lesson that decides it.', 'The last one rewritten so it is correct.'],
-  hints: ['Destruction runs in reverse order of construction.'] },
+  done: [`All written before looking.`, `For each mistake, the rule that decides it.`, `The report of the address sanitizer for one of them, read line by line: the access, where the memory was freed, where it was allocated.`, `The last program, corrected.`],
+  hints: [`Objects are destroyed in the reverse of the order in which they were made.`] },
 { id: 'X1-2', title: 'A move-only resource handle',
-  task: 'Write a RAII class that owns a file descriptor from a fake operating-system API: it can be moved but not copied, it closes exactly once, and it works inside a growing <code>std::vector</code>.',
-  teach: `<p>Write <code>handle.h</code> with a class <code>Handle</code>: <code>explicit Handle(const char* path)</code> opens with <code>fakeos::open</code>; the destructor closes with <code>fakeos::close</code> if it holds a descriptor; copying is deleted; moving transfers ownership and leaves the source empty (<code>valid()</code> false); move assignment closes what it held first and survives self-assignment; <code>get()</code> returns the descriptor and <code>release()</code> gives it up without closing. The checker counts every open and close and fails on a leak or a double close. Build it with the sanitizers, as the first line of the checker says.</p>`,
+  task: `Write a class that owns an open file: it can be moved and not copied, and closes the file exactly once.`,
+  teach: `<p>Write <code>handle.h</code> with a class <code>Handle</code>:</p>
+<ul><li><code>explicit Handle(const char* path)</code> opens with <code>fakeos::open</code></li><li>the destructor closes with <code>fakeos::close</code> if there is something to close</li><li>copying is deleted</li><li>moving passes the file on and leaves the source empty, so that <code>valid()</code> is false</li><li>move assignment first closes what it had, and survives assignment to itself</li><li><code>get()</code> returns the number, and <code>release()</code> gives it away without closing</li></ul>
+<p>The checker counts every opening and closing, also inside a growing <code>std::vector</code>.</p>`,
   script: { file: 'check_x1_2.cpp', key: 'x1_2', yours: 'handle.h', needs: 'a C++17 compiler (g++ or clang++)', run: 'g++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wextra check_x1_2.cpp -o check &amp;&amp; ./check' },
-  done: ['11 of 11, with no sanitizer reports.', 'The same class written with <code>std::unique_ptr</code> and a custom deleter instead, and a sentence on which you prefer.', 'What breaks if you remove <code>noexcept</code> from the move constructor? Try it.'],
-  hints: ['Implement <code>release()</code> first; both moves can use it.'] },
+  done: [`11 of 11, and no report from the sanitizers.`, `What happens in the vector without <code>noexcept</code> on the move constructor. Try it.`, `The same class with <code>std::unique_ptr</code> and a deleter of your own, and which you prefer.`],
+  hints: [`Write <code>release()</code> first. Both moves can use it.`] },
 { id: 'X1-3', title: 'Handles that survive: a slot map',
-  task: 'Write a slot map, a container game engines use for entities: inserting returns a handle (an index and a generation), the handle stays valid while storage grows, and a handle to an erased element never finds the new element that reuses its slot.',
-  teach: `<p>Write <code>slotmap.h</code> with <code>struct Handle { uint32_t index, generation; };</code> and <code>template &lt;class T&gt; class SlotMap</code> with <code>insert</code>, <code>get</code> (a pointer, or <code>nullptr</code> for a stale or unknown handle), <code>erase</code>, <code>size</code> and <code>for_each</code>. Keep a vector of slots, each with an optional value and a generation; keep a list of free slots; bump the generation on erase. The checker compares 50,000 random operations against a reference model.</p>`,
+  task: `Write a container whose references stay valid while it grows, and which notices a reference to something that was removed.`,
+  teach: `<p>Write <code>slotmap.h</code> with <code>struct Handle { uint32_t index, generation; };</code> and a template <code>SlotMap&lt;T&gt;</code> with <code>insert</code>, <code>get</code> (a pointer, or <code>nullptr</code> if the handle is old or unknown), <code>erase</code>, <code>size</code> and <code>for_each</code>.</p>
+<p>Keep the slots in a vector, each with an optional value and a generation, and a list of free slots. Removing raises the slot’s generation, so an old handle doesn’t match any more. The checker compares 50,000 random operations with a simple model.</p>`,
   script: { file: 'check_x1_3.cpp', key: 'x1_3', yours: 'slotmap.h', needs: 'a C++17 compiler', run: 'g++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra check_x1_3.cpp -o check &amp;&amp; ./check' },
-  done: ['6 of 6.', 'The complexity of each operation written down, and what happens when a generation counter wraps after 2³² reuses.', 'Where TRIPLE BLACK could use it: the people and objects in <code>tb-world.mjs</code>, case 19.'],
-  hints: ['<code>std::optional&lt;T&gt;</code> holds a value or nothing without a separate flag.'] },
+  done: [`6 of 6, and no report from the sanitizers.`, `The cost of each operation.`, `How long it takes until a generation returns to an old value, if one slot is reused 1,000 times a second.`],
+  hints: [`<code>std::optional&lt;T&gt;</code> holds a value or nothing.`, `Why return a pointer that is used at once, and not store it?`] },
 { id: 'X1-4', title: 'A CMake project with sanitizers',
-  task: 'Set up a CMake project for your C++ code with a library, a test executable, a Debug build with sanitizers and a Release build, and run the tests in both.',
+  task: `Set up a C++ project with CMake: a library, a test program, one build with sanitizers and one that is optimised.`,
   teach: `<pre>cmake_minimum_required(VERSION 3.20)
 project(native_frame_reader CXX)
 set(CMAKE_CXX_STANDARD 17)
@@ -2935,15 +2957,15 @@ target_compile_options(frame_tests PRIVATE -Wall -Wextra
 target_link_options(frame_tests PRIVATE $&lt;$&lt;CONFIG:Debug&gt;:-fsanitize=address,undefined&gt;)
 enable_testing()
 add_test(NAME frame COMMAND frame_tests)</pre>
-<p>Build with <code>cmake -B build-debug -DCMAKE_BUILD_TYPE=Debug</code> and <code>cmake -B build-release -DCMAKE_BUILD_TYPE=Release</code>, then <code>cmake --build</code> and <code>ctest</code> in each. On Windows with MSVC, AddressSanitizer is <code>/fsanitize=address</code> and UBSan isn't available; note that in your README.</p>`,
-  done: ['Both configurations build from a clean checkout with no warnings.', 'Tests pass in both.', 'A planted bug (an off-by-one read) is caught by the Debug build and recorded.'],
-  hints: ['Generator expressions <code>$&lt;CONFIG:Debug&gt;</code> keep one CMakeLists for both builds.'] },
+<p><code>cmake -B build-debug -DCMAKE_BUILD_TYPE=Debug</code> prepares one build, and the same with <code>Release</code> in another directory the other. Then <code>cmake --build</code> and <code>ctest</code> for each. With Microsoft’s compiler the option is <code>/fsanitize=address</code>, and there is no counterpart for undefined behaviour.</p>`,
+  done: [`Both build from a fresh copy without a warning, and the tests pass in both.`, `A read one element past the end, put in on purpose: what each build says about it.`],
+  hints: [`<code>$&lt;CONFIG:Debug&gt;</code> is decided for each configuration, so one file serves both.`] },
 { id: 'X1-5', title: 'The frame decoder again, in C++',
-  task: 'Rewrite your C4-1 length-prefixed decoder in C++ from a blank file: a buffer, a read position, frames out, and a hard limit, clean under the sanitizers.',
-  teach: `<p>Write <code>frame.h</code> with <code>encode</code> and a class <code>Decoder</code> as described in the checker’s first lines. The checker fuzzes it with 200 trials of random frames in random chunks and feeds a 1 MiB frame one byte at a time, which will be very slow if you copy the whole buffer on every push. Afterwards, compare it with your JavaScript and Python versions: where did C++ make you state something the others hid, and where could it go wrong that they couldn’t?</p>`,
+  task: `Write C4-1's decoder again in C++ from an empty file, and compare the versions.`,
+  teach: `<p>Write <code>frame.h</code> with <code>encode</code> and a class <code>Decoder</code>, as the first lines of the checker describe. It sends random messages in random pieces, 200 times, and then 1 MiB one byte at a time. If every byte copies the whole buffer, that is about 2<sup>39</sup> copied bytes.</p>`,
   script: { file: 'check_x1_5.cpp', key: 'x1_5', yours: 'frame.h', needs: 'a C++17 compiler', run: 'g++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra check_x1_5.cpp -o check &amp;&amp; ./check' },
-  done: ['5 of 5 with no sanitizer reports.', 'A short comparison of the three versions: lines, clarity, and what each language checks for you.'],
-  hints: ['Keep a read position and compact the buffer only once it has advanced a long way.'] }
+  done: [`5 of 5, and no report from the sanitizers.`, `Where C++ made you decide something that JavaScript decides for you.`, `A mistake that one language finds and the other lets through.`],
+  hints: [`Keep a position in the buffer, and remove what was read only now and then.`] }
 ],
 viva: { q: 'Why is RAII fundamental? Explain copy versus move, and when vector iterators become invalid.',
   points: ['RAII ties a resource to an object’s lifetime; the destructor releases it on every path, including exceptions', 'No leaks and no double releases without manual cleanup; it is how the standard library manages memory, locks and files', 'A copy duplicates; a move transfers the resource and leaves the source valid but unspecified, usually empty', 'std::move is only a cast; the move constructor does the work; mark moves noexcept so vector can use them', 'Rule of zero: hold self-managing members and write no special functions; rule of five otherwise', 'A vector push_back beyond capacity reallocates and invalidates all iterators, pointers and references; insert and erase invalidate from the position onwards'] },
@@ -2999,41 +3021,44 @@ example: `<p><b>Rendering a 200 × 60 screen on 4 threads.</b> Each thread gets 
 traps: ['Benchmarking a debug build.', 'One run, reported as the result.', 'A counter made atomic while the invariant around it still races.', '<code>cv.wait(lock)</code> without a predicate.', 'Expecting a parallel floating-point sum to match the serial one bit for bit.', 'Walking a row-major matrix down its columns in the inner loop: every access is a new line.', 'Tuning a tile size on an idle machine and shipping it to one where other jobs share the cache.', 'Expecting fewer cache misses to mean proportionally less time, when prefetching and bandwidth already hide much of the cost.', 'Calling a program correct because it has no data races: lock acquisition order can still make it nondeterministic.', 'Taking locks in different orders in different places: the circular wait that deadlocks.', 'Assuming your processor is sequentially consistent: on x86 a load can pass an earlier store to another location.', 'Writing Peterson’s algorithm with plain variables in C++: the compiler and the hardware may both reorder it.'],
 ex: [
 { id: 'X2-1', title: 'Layout: predict, then measure',
-  task: 'Predict the size or alignment of each type on x86-64 with g++, then build the benchmark that compares array-of-structures with structure-of-arrays on your own machine.',
-  teach: '<p>For each line, write the number it prints. The answers were produced by compiling each one with g++ 13 on x86-64 Linux. Then do X2-1b, the benchmark, on your own machine.</p>',
+  task: `Work out the size or alignment of each C++ type on a 64-bit PC, and only then compare.`,
+  teach: `<p>The results come from g++ 13 on x86-64 Linux.</p>`,
   predict: 'X2',
-  done: ['All predicted before checking, every miss explained.', 'Reorder the members of <code>ParticleAoS</code> to minimise padding and say how much it saved, and why it didn’t change the timing much.'],
-  hints: ['Padding goes before a member to align it, and at the end to make the size a multiple of the largest alignment.'] },
+  done: [`All written before looking, with the padding drawn for each mistake.`, `<code>ParticleAoS</code> with its members in a better order: how many bytes it saves, and what that does to the time.`],
+  hints: [`Each member begins at a multiple of its alignment. The whole size is a multiple of the largest one.`] },
 { id: 'X2-1b', title: 'The AoS and SoA benchmark',
-  task: 'Write the two layouts and their update functions so that they do exactly the same work, then run the harness built with optimisation.',
-  teach: '<p>Write <code>layout.h</code> as described at the top of the checker. Both functions move each live particle by its velocity times dt and return the sum of x over live particles; the harness checks the two answers are identical before timing them.</p>',
+  task: `Write the same calculation for two arrangements in memory, and measure which is faster.`,
+  teach: `<p>Write <code>layout.h</code> as the checker’s first lines describe. Both functions move each living particle by its speed times dt, and return the sum of x over the living ones. The program compares the two sums before it measures.</p>`,
   script: { file: 'check_x2_1.cpp', key: 'x2_1', yours: 'layout.h', needs: 'a C++17 compiler', run: 'g++ -std=c++17 -O2 -march=native check_x2_1.cpp -o bench &amp;&amp; ./bench' },
-  done: ['The pass line, and your timings with the machine details.', 'The same benchmark at -O0, and one sentence on why the ratio changes.'],
-  hints: ['Keep the loops as simple as possible so the compiler can vectorise the SoA one.'] },
+  done: [`The line that says it passed, and both times with processor, compiler and options.`, `A calculation from the lesson of how many cache lines each version reads.`, `The same measurement with <code>-O0</code>, and why the ratio is different.`],
+  hints: [`Simple loops without early exits are easier for the compiler to turn into vector instructions.`] },
 { id: 'X2-2', title: 'A bounded thread pool',
-  task: 'Write a thread pool with a fixed number of workers, a bounded queue that makes <code>submit</code> wait when full, results and exceptions through futures, and a clean shutdown. The checker runs under ThreadSanitizer.',
-  teach: '<p>Write <code>pool.h</code> with the interface at the top of the checker. One mutex, two condition variables (not empty, not full), a <code>std::deque</code> of <code>std::function&lt;void()&gt;</code>, and a <code>std::packaged_task</code> per submitted job so its future carries the result or the exception. Shutdown: set a flag, wake everyone, let the workers drain the queue, join.</p>',
+  task: `Write a pool of threads with a limited queue, results through futures, and an orderly end.`,
+  teach: `<p>Write <code>pool.h</code> with the interface at the top of the checker. One mutex, two condition variables (not empty, not full), a queue of functions, and a <code>std::packaged_task</code> for each job, whose future carries the result or the exception. At the end: set a flag, wake everybody, let the queue run empty, join.</p>`,
   script: { file: 'check_x2_2.cpp', key: 'x2_2', yours: 'pool.h', needs: 'a C++17 compiler with ThreadSanitizer (g++ or clang++ on Linux or macOS)', run: 'g++ -std=c++17 -O1 -g -fsanitize=thread check_x2_2.cpp -o check -pthread &amp;&amp; ./check' },
-  done: ['5 of 5 with no ThreadSanitizer warnings.', 'One sentence on what goes wrong if a worker holds the mutex while running the job.'],
-  hints: ['<code>std::packaged_task</code> is move-only, and <code>std::function</code> needs a copyable callable: wrap the task in a <code>std::shared_ptr</code>.'] },
+  done: [`5 of 5, and no warning from ThreadSanitizer.`, `The two conditions written as invariants of the queue.`, `What happens if a worker holds the mutex while it runs the job.`],
+  hints: [`Wait in a loop that tests the condition, or with <code>wait(lock, predicate)</code>. Why isn’t one test enough?`, `<code>std::function</code> must be copyable and <code>std::packaged_task</code> isn’t. A <code>std::shared_ptr</code> to it is.`] },
 { id: 'X2-3', title: 'Find the race, then remove it',
-  task: 'Start from a parallel histogram with a data race, see ThreadSanitizer report it, and fix it without a lock in the inner loop.',
-  teach: `<p>Start with this version in <code>histo.h</code>:</p><pre>inline void histogram(const std::vector&lt;int&gt;&amp; v, std::vector&lt;long&gt;&amp; bins, int threads) {
+  task: `Find the data race in a parallel histogram with a tool, and remove it without a lock in the inner loop.`,
+  teach: `<p>Start with this in <code>histo.h</code>:</p>
+<pre>inline void histogram(const std::vector&lt;int&gt;&amp; v, std::vector&lt;long&gt;&amp; bins, int threads) {
     std::vector&lt;std::thread&gt; ts; size_t n = v.size();
     for (int t = 0; t &lt; threads; ++t) ts.emplace_back([&amp;, t] {
         for (size_t i = n * t / threads; i &lt; n * (t + 1) / threads; ++i) ++bins[size_t(v[i])];
     });
     for (auto&amp; th : ts) th.join();
-}</pre><p>Run the checker and read the ThreadSanitizer report: it names both accesses and both threads. Then try three fixes and time each: a mutex around the increment; <code>std::atomic&lt;long&gt;</code> bins; and a private histogram per thread merged at the end.</p>`,
+}</pre>
+<p>Run the checker and read the report. It names two accesses and two threads. Then try three repairs and time each: a mutex round the addition, <code>std::atomic&lt;long&gt;</code>, and a histogram for each thread that is added up at the end.</p>`,
   script: { file: 'check_x2_3.cpp', key: 'x2_3', yours: 'histo.h', needs: 'a C++17 compiler with ThreadSanitizer', run: 'g++ -std=c++17 -O1 -g -fsanitize=thread check_x2_3.cpp -o check -pthread &amp;&amp; TSAN_OPTIONS=halt_on_error=1 ./check' },
-  done: ['The ThreadSanitizer report for the racy version saved.', '4 of 4 with no warning.', 'Timings of all three fixes without the sanitizer, at -O2, and which you’d keep.'],
-  hints: ['Per-thread data plus one merge is almost always fastest.'] },
+  done: [`4 of 4 without a warning, with the last of the three.`, `The report for the first version.`, `The three times with <code>-O2</code> and without the sanitizer, and an explanation of their order.`],
+  hints: [`<code>++x</code> reads, adds and writes. Which order of two threads loses one?`, `Two threads that write different counters in the same cache line still slow each other down.`] },
 { id: 'X2-4', title: 'Same bits on any number of threads',
-  task: 'Parallelise a simulation step whose result feeds back into the next, so that 1, 2, 3, 4 and 8 threads give bit-for-bit identical states.',
-  teach: '<p>Write <code>sim.h</code> with <code>step</code> as described in the checker. The obvious version (each thread sums its share, then add the shares) passes on one thread and fails on the others, because the additions happen in a different order. Fix it by summing fixed-size blocks whose boundaries don’t depend on the thread count, then adding the block sums in order.</p>',
+  task: `Divide a simulation among threads so that any number of them gives exactly the same bits.`,
+  teach: `<p>Write <code>sim.h</code> with <code>step</code>, as the checker describes. If each thread adds up its share, and the shares are then added, the result depends on the number of threads, because floating-point addition isn’t associative: (a + b) + c may differ from a + (b + c).</p>
+<p>Add up blocks of a fixed size, whose limits don’t depend on the number of threads, and then add the blocks in order.</p>`,
   script: { file: 'check_x2_4.cpp', key: 'x2_4', yours: 'sim.h', needs: 'a C++17 compiler with ThreadSanitizer', run: 'g++ -std=c++17 -O2 -g -fsanitize=thread check_x2_4.cpp -o check -pthread &amp;&amp; TSAN_OPTIONS=halt_on_error=1 ./check' },
-  done: ['The naive version’s failures recorded.', '6 of 6 with no warning.', 'A paragraph: where TRIPLE BLACK or your terminal game needs this (replays, recorded demos, golden-frame tests), and what <code>-ffast-math</code> would do to it.'],
-  hints: ['Accumulate block sums in double; it reduces error, though it isn’t what makes the result deterministic.'] },
+  done: [`6 of 6 without a warning.`, `Three numbers for which the two orders of addition give different results.`, `Where your own game needs this: replays, saved demonstrations, tests that compare frames.`, `What <code>-ffast-math</code> permits the compiler, and why it doesn’t fit here.`],
+  hints: [`Adding in <code>double</code> makes the error smaller. Does it make the result independent of the order?`] },
 { id: 'X2-5', title: 'perflab parts 3 and 4: caches, scheduling, races and TSO',
   task: 'Write an LRU cache simulator and three matrix multiplies (loops, tiles, recursion); then work and span, a greedy scheduler, a race detector and an outcome enumerator for sequential consistency and TSO.',
   teach: `<p>Use the same <code>perflab.py</code> as R9-5. Part 3 follows 6.172 lectures 14 and 15. Your multiplies don’t touch memory: they call <code>fma(i, j, k)</code>, and the checker turns each call into three addresses and runs them through its own LRU cache. Before you run it, predict which of the six loop orders miss least and why. Part 4 follows lectures 7, 16 and 17. For <code>outcomes</code>, model each thread’s store buffer as a queue and treat draining one entry as a move either thread’s buffer can make at any time; remember visited states, or the search explodes.</p>`,
@@ -3123,7 +3148,7 @@ example: `<p><b>A game console: <code>spawn lamp at 3, 4 * scale</code>.</b> </p
 traps: ['Parsing <code>2 - 3 - 4</code> as <code>2 - (3 - 4)</code>.', 'Losing token positions, so errors can only say “syntax error”.', 'Dynamic scope by accident: functions that see the caller’s variables.', 'A closure that captures a copy of the environment instead of a reference to it.', 'Testing the VM only on hand-picked programs.'],
 ex: [
 { id: 'X3-1', title: 'A lexer and a Pratt parser',
-  task: 'Lex and parse arithmetic expressions with precedence, associativity, unary minus and parentheses into a printed tree, with errors that say what was expected and where.',
+  task: `Turn arithmetic text into a tree, with the right precedence, and with errors that say where they are.`,
   code: {
     contract: '<code>parse(src)</code> returns <code>{ok: true, tree}</code> or <code>{ok: false, error}</code>. Tokens: numbers (<code>12</code>, <code>3.5</code>), identifiers (<code>[a-z_][a-z0-9_]*</code>), <code>+ - * / ^ ( )</code>, whitespace including newlines. Precedence from low to high: <code>+ -</code> (left), <code>* /</code> (left), unary <code>-</code>, <code>^</code> (right; and <code>-2^2</code> is <code>-(2^2)</code>). <code>tree</code> is an S-expression string: <code>(+ 1 (* 2 3))</code>, unary minus as <code>(neg x)</code>, numbers as written. Errors are <code>"LINE:COL: expected WHAT but found TOKEN"</code>, with 1-based line and column of the offending token, TOKEN being its text in single quotes or <code>end of input</code>, and WHAT being <code>an expression</code> or <code>&#39;)&#39;</code> or <code>end of input</code>. An unknown character gives <code>"LINE:COL: unexpected character &#39;C&#39;"</code>.',
     stub: 'function parse(src) {\n  return { ok: true, tree: src };\n}\n',
@@ -3136,10 +3161,10 @@ ex: [
       ['Numbers and names', () => parse('3.25 * rate_2').tree === '(* 3.25 rate_2)']
     ]
   },
-  done: ['All checks pass.', 'The grammar written in a short notation (EBNF) in your notes, with the binding power of each operator.'],
-  hints: ['Binding powers: + − 10, * / 20, unary − 30, ^ 40 (and parse its right side at 40, not 41, to make it right-associative).', 'The lexer returns tokens with <code>{type, text, line, col}</code> and an end-of-input token.'] },
+  done: [`All checks pass.`, `The grammar in EBNF, with the binding power of each operator.`, `The parse of <code>1 - 2 - 3</code> and of <code>2 ^ 3 ^ 2</code> by hand, with the calls that are active.`],
+  hints: [`A tokenizer that notes line and column, and a last token for the end of the input.`, `For an operator with power p, the right side is parsed with p or p + 1. Which of them makes it group to the left?`] },
 { id: 'X3-2', title: 'An interpreter with scope and closures',
-  task: 'Extend your parser to statements and write a tree-walking interpreter with blocks, shadowing, functions, recursion and closures.',
+  task: `Add variables, blocks, functions and closures to your parser, and write an interpreter that walks the tree.`,
   code: {
     contract: '<code>run(src)</code> returns the array of values printed. Statements: <code>let NAME = EXPR;</code>, <code>NAME = EXPR;</code> (assigns the nearest existing variable; error if none), <code>print EXPR;</code>, <code>{ … }</code> (a block, new scope), <code>if (EXPR) STMT else STMT</code> (else optional), <code>while (EXPR) STMT</code>, <code>fn NAME(PARAMS) { … }</code>, <code>return EXPR;</code>. Expressions add comparisons <code>&lt; &gt; == !=</code> (lower than + and −, giving 1 or 0) and calls <code>f(a, b)</code>. Numbers only; 0 is false. Functions are closures over the scope where they are declared. A runtime error throws an Error whose message starts with <code>runtime:</code>, such as an undefined variable.',
     stub: 'function run(src) {\n  return [];\n}\n',
@@ -3153,10 +3178,10 @@ ex: [
       ['Runtime errors are reported', () => { try { run('print y;'); return false; } catch (e) { return /^runtime:/.test(e.message); } }]
     ]
   },
-  done: ['All checks pass.', 'A script in your language that runs a small simulation (falling particles, a bouncing lamp) and prints its state each step.'],
-  hints: ['A function value is <code>{params, body, closure: env}</code>. Calling makes a new environment whose parent is <code>closure</code>, not the caller’s.', 'Implement <code>return</code> by throwing a special object and catching it in the call.'] },
+  done: [`All checks pass.`, `A program in your language with a function that returns another one, and a drawing of the environments while it runs.`, `A small simulation in your language that prints its state at each step.`],
+  hints: [`A function’s value contains its parameters, its body and the environment in which it was <i>made</i>.`, `<code>return</code> has to leave several nested statements at once. What in JavaScript does that?`] },
 { id: 'X3-3', title: 'A bytecode VM that agrees with the tree',
-  task: 'Compile expressions with variables to bytecode for a stack machine, run it, and prove it agrees with direct evaluation of the tree on thousands of random expressions.',
+  task: `Translate expressions into instructions for a stack machine, run them, and compare with the tree on thousands of random expressions.`,
   code: {
     contract: '<code>compile(src)</code> returns an array of instructions: <code>["push", n]</code>, <code>["load", name]</code>, <code>["add"]</code>, <code>["sub"]</code>, <code>["mul"]</code>, <code>["div"]</code>, <code>["pow"]</code>, <code>["neg"]</code>. <code>execute(code, vars)</code> runs it on a stack and returns the single value left. <code>evaluate(src, vars)</code> walks the tree directly. Use your X3-1 grammar. Both must give identical numbers (including <code>Infinity</code> and <code>NaN</code> from division by zero, compared with <code>Object.is</code>). An unknown variable throws in both.',
     stub: 'function compile(src) {\n  return [];\n}\n\nfunction execute(code, vars) {\n  return 0;\n}\n\nfunction evaluate(src, vars) {\n  return 0;\n}\n',
@@ -3168,13 +3193,14 @@ ex: [
       ['Unknown variables throw in both', () => { let n = 0; try { execute(compile('q + 1'), {}); } catch (e) { n++; } try { evaluate('q + 1', {}); } catch (e) { n++; } return n === 2; }]
     ]
   },
-  done: ['All checks pass.', 'A benchmark: one expression evaluated a million times by each, and the ratio.', 'A constant-folding pass (<code>2 * 3</code> compiles to <code>push 6</code>) that still passes the random test.'],
-  hints: ['Compile a binary node as: left, right, then the operator.'] },
+  done: [`All checks pass.`, `The instructions for <code>(a + 2) * -b</code> by hand, with the stack after each.`, `The time for a million evaluations with the tree and with the machine.`, `A version that computes constant parts in advance and still passes the random comparison.`],
+  hints: [`Left side, right side, operator. What is on the stack after each of the three?`, `The random comparison is an oracle, as in B5: two independent ways to the same answer.`] },
 { id: 'X3-4', title: 'Incremental parsing with Tree-sitter',
-  task: 'Use Tree-sitter from Python or JavaScript to index the function names in a real source file, then measure how long an edit takes to re-parse incrementally compared with a full parse.',
-  teach: `<p>Install the bindings (<code>pip install tree-sitter tree-sitter-javascript</code>) and parse <code>js/tb/engine3d.mjs</code> from your own repository. Walk the tree and list every function and method with its line. Then make a one-character edit in the middle, call <code>tree.edit(…)</code> with the byte and point positions, re-parse with the old tree, and time both kinds of parse many times. Report the medians, and what the incremental parse could and couldn’t reuse.</p>`,
-  done: ['A symbol list of <code>engine3d.mjs</code> with line numbers.', 'Full and incremental parse times, median of 100 each, with file size.', 'One limitation you hit, written down.'],
-  hints: ['<code>tree.changed_ranges(new_tree)</code> shows what the edit actually affected.'] }
+  task: `Use Tree-sitter to list the functions in a real file, and measure what it saves when only a little was changed.`,
+  teach: `<p>Install the Python or JavaScript bindings with a JavaScript grammar, and parse <code>js/tb/engine3d.mjs</code> from your site. Go through the tree and list each function and method with its line.</p>
+<p>Then change one character in the middle, tell the old tree about it with <code>edit</code>, parse again with the old tree, and compare the time with a complete parse. Repeat both a hundred times.</p>`,
+  done: [`The list of functions with line numbers.`, `Both medians, with the size of the file.`, `Something the tree can’t tell you about the code.`],
+  hints: [`<code>changed_ranges</code> shows which part differs between the trees.`] }
 ],
 viva: { q: 'Explain the difference between an AST interpreter and a bytecode VM, and why incremental parsing matters in an editor.',
   points: ['An AST interpreter walks tree nodes recursively; simple, but every step chases pointers and allocates', 'A compiler flattens the tree into a compact instruction array; a VM loop runs it with a stack or registers', 'Bytecode is faster and smaller, and is how CPython, Lua and the JVM work', 'Both must agree; test with differential fuzzing against the tree-walker', 'Editors re-parse on every keystroke; incremental parsing reuses unchanged subtrees and stays fast on large files', 'Error-tolerant parsing keeps highlighting and navigation working while code is broken'] },
@@ -3215,7 +3241,7 @@ example: `<p><b>Numbers.</b> Sphere: centre (0, 0, 5), radius 2. Ray: from the o
 traps: ['Taking the smaller root when the origin is inside the sphere.', 'Forgetting that a hit behind the eye (t &lt; 0) isn’t a hit.', 'Dividing by a zero direction component and not thinking about the NaN case.', 'Shadow rays that start exactly on the surface.', 'Unnormalised normals in the lighting.'],
 ex: [
 { id: 'G1-1', title: 'Exact sphere and box intersection',
-  task: 'Write the analytic ray–sphere and ray–box tests with normals, covering hits from outside, hits from inside, misses, objects behind the ray, and rays parallel to a box face.',
+  task: `Compute exactly where a ray meets a sphere and a box, with the normal, from outside and from inside.`,
   code: {
     contract: 'Vectors are <code>[x, y, z]</code>; <code>d</code> is unit length. <code>hitSphere(o, d, c, r)</code> and <code>hitBox(o, d, min, max)</code> return <code>null</code> or <code>{t, n}</code>: the nearest hit with t ≥ 0 and the unit outward normal there. From inside, the hit is where the ray leaves, and the normal still points out of the object. For the box, the normal is the axis of the face hit, e.g. <code>[0, 0, -1]</code>. Treat <code>-0</code> as 0 in normals.',
     stub: 'function hitSphere(o, d, c, r) {\n  return null;\n}\n\nfunction hitBox(o, d, min, max) {\n  return null;\n}\n',
@@ -3228,13 +3254,13 @@ ex: [
       ['Box from inside, behind, missed, and parallel to a face', () => { const B = [[-1, -1, -1], [1, 1, 1]]; const i = hitBox([0, 0, 0], [0, 1, 0], ...B); const s = Math.SQRT1_2; return Math.abs(i.t - 1) < 1e-9 && _eq(i.n.map(v => v + 0), [0, 1, 0]) && hitBox([0, 0, 5], [0, 0, 1], ...B) === null && hitBox([0, 3, -5], [0, 0, 1], ...B) === null && hitBox([0, 0.5, -5], [0, 0, 1], ...B).t === 4 && hitBox([-5, 2, 0], [s, 0, s], ...B) === null; }]
     ]
   },
-  done: ['All checks pass.', 'Both derivations on paper, with the inside case worked through with numbers.', 'Compare your box test with <code>intersect</code> in <code>engine3d.mjs</code> and note any case it handles differently.'],
-  hints: ['Sphere: b = m·d, c\' = m·m − r²; if c\' &gt; 0 and b &gt; 0 the sphere is behind or beside you and can’t be hit.', 'Box: track which axis produced t_near and which produced t_far.'] },
+  done: [`All checks pass.`, `Both derivations on paper, with an example that begins inside.`, `<code>intersect</code> in your site’s <code>engine3d.mjs</code> beside yours, and each case they treat differently.`],
+  hints: [`For the sphere: a quadratic equation. What do the signs of its two solutions say about where you are?`, `For the box: remember which axis gave the latest entry and which the earliest exit.`] },
 { id: 'G1-2', title: 'The renderer cases, defended',
-  task: 'Solve or revisit cases 1, 3, 6 and 7 in Part I, then answer this module’s viva aloud, using your own code as the example.',
-  teach: '<p>Case 1 is the circle that came out as an ellipse, case 3 the camera basis, case 6 diffuse light, case 7 shadows. For each, record a frame time at 80 and at 160 columns with the same camera, so you can say how cost scales with resolution.</p>',
-  done: ['Cases 1, 3, 6 and 7 solved, with their recall dates kept.', 'Frame times at two resolutions, and the ratio explained.', 'The viva answered aloud and recorded.'],
-  hints: ['Four times the cells should cost about four times as much. If it doesn’t, find out why.'] }
+  task: `Solve cases 1, 3, 6 and 7 again, measure a frame at two sizes, and answer this module's viva aloud with your own code.`,
+  teach: `<p>Case 1 turns cells into coordinates, case 3 makes the camera, case 6 the light and case 7 the shadows. Measure the time for a frame at 80 and at 160 columns with the same camera.</p>`,
+  done: [`The four cases pass, and their dates for recall are kept.`, `Both times and their ratio.`, `The answer to the viva recorded.`],
+  hints: [`Twice the columns and rows are four times the cells. If the ratio isn’t near four, something doesn’t depend on the cells. What?`] }
 ],
 viva: { q: 'Why does a circle drawn in a terminal come out as an egg? Compare ray casting with rasterisation, and explain how a shadow test works.',
   points: ['Character cells are about twice as tall as wide; equal steps in column and row aren’t equal distances on screen', 'Fix it by measuring screen coordinates in real length: scale one axis by the cell aspect ratio, in one place only', 'Ray casting loops over pixels and asks what each sees; cost scales with pixels times objects unless accelerated', 'Rasterisation loops over triangles and finds the pixels each covers; GPUs are built for it', 'Shadow test: from the hit point, lifted slightly along the normal, cast a ray to the light; any hit closer than the light means shadow', 'Cost: one extra query per pixel per light; store surfaces once and relight from the store'] },
@@ -3274,7 +3300,7 @@ example: `<p><b>A road seen in perspective.</b> One end is at depth w = 1 with u
 traps: ['Interpolating texture coordinates linearly in screen space.', 'Ignoring winding, so back faces render or front faces vanish.', 'A BVH traversal that visits the far child first and never prunes.', 'A degenerate split that puts every primitive on one side forever.', 'Calling Blinn–Phong physically based.'],
 ex: [
 { id: 'G2-1', title: 'Barycentric weights and perspective-correct UVs',
-  task: 'Compute barycentric weights with edge functions, detect winding, and interpolate texture coordinates perspective-correctly.',
+  task: `Compute the three weights of a point in a triangle, find out which way the triangle turns, and blend texture coordinates correctly in perspective.`,
   code: {
     contract: '<code>bary(a, b, c, p)</code>: 2D points <code>[x, y]</code>; return <code>[α, β, γ]</code> (they sum to 1), or <code>null</code> for a degenerate triangle (area 0). <code>winding(a, b, c)</code>: <code>"ccw"</code> if the signed area (B − A) × (C − A) is positive, <code>"cw"</code> if negative, <code>"degenerate"</code> if zero. <code>inside(w)</code>: all weights ≥ 0 (allow −1e-12). <code>uvAt(a, b, c, p, uvs, ws)</code>: screen points a, b, c with texture coordinates <code>uvs</code> (three <code>[u, v]</code>) and clip-space w values <code>ws</code>; return the perspective-correct <code>[u, v]</code> at p.',
     stub: 'function bary(a, b, c, p) {\n  return [1 / 3, 1 / 3, 1 / 3];\n}\n\nfunction winding(a, b, c) {\n  return "ccw";\n}\n\nfunction inside(w) {\n  return true;\n}\n\nfunction uvAt(a, b, c, p, uvs, ws) {\n  return [0, 0];\n}\n',
@@ -3286,10 +3312,10 @@ ex: [
       ['Different w: the far end is squeezed', () => { const r = uvAt([0, 0], [4, 0], [0, 4], [2, 0], [[0, 0], [1, 0], [0, 1]], [1, 3, 1]); return Math.abs(r[0] - 0.25) < 1e-12; }]
     ]
   },
-  done: ['All checks pass.', 'Draw a textured, tilted quad in your renderer both ways (affine and perspective-correct) and record the difference.'],
-  hints: ['u = (Σ wᵢ uᵢ / wwᵢ) / (Σ wᵢ / wwᵢ), where wᵢ are the barycentric weights and wwᵢ the clip w values.'] },
+  done: [`All checks pass.`, `A tilted square with a pattern in your renderer, blended in both ways, side by side.`, `The error in the middle of an edge from depth 1 to depth 3 when it is blended directly, calculated.`],
+  hints: [`Case 8 has the edge function, and G2 the proof that 1/w is what changes linearly.`] },
 { id: 'G2-2', title: 'A BVH that earns its keep',
-  task: 'Build a bounding volume hierarchy over spheres, traverse it for the nearest hit, and show that it gives exactly the brute-force answer with far fewer tests.',
+  task: `Build a tree of boxes over many spheres, and show that it gives the same answer as testing them all, with far fewer tests.`,
   code: {
     contract: 'Spheres are <code>{c: [x,y,z], r, id}</code>. <code>build(spheres, leafSize = 4)</code> returns a tree of nodes <code>{min, max, left, right}</code> or leaves <code>{min, max, items}</code>, splitting at the median centroid on the longest axis. <code>nearest(tree, o, d, stats)</code> returns <code>{t, id}</code> of the nearest sphere hit with t ≥ 0, or <code>null</code>; it increments <code>stats.boxes</code> per node box tested and <code>stats.prims</code> per sphere tested, visits the nearer child first, and skips nodes whose box is entered beyond the best t found. <code>bruteForce(spheres, o, d, stats)</code> tests every sphere. You may use your G1-1 functions; include them.',
     stub: 'function build(spheres, leafSize = 4) {\n  return { min: [0, 0, 0], max: [0, 0, 0], items: spheres };\n}\n\nfunction nearest(tree, o, d, stats) {\n  return null;\n}\n\nfunction bruteForce(spheres, o, d, stats) {\n  return null;\n}\n',
@@ -3302,22 +3328,23 @@ ex: [
       ['Bounds enclose their spheres', () => { const S = G2scene(300, 5), T = build(S); let ok = true; (function walk(n) { const all = []; (function g(m) { if (m.items) all.push(...m.items); else { g(m.left); g(m.right); } })(n); for (const s of all) for (let a = 0; a < 3; a++) if (s.c[a] - s.r < n.min[a] - 1e-9 || s.c[a] + s.r > n.max[a] + 1e-9) ok = false; if (!n.items) { walk(n.left); walk(n.right); } })(T); return ok; }]
     ]
   },
-  done: ['All checks pass.', 'Test counts per ray for 2,000, 20,000 and 200,000 spheres, plotted against n, with log n drawn for comparison.', 'Read the surface area heuristic in the PBR book and say what it would change.'],
-  hints: ['Store each node’s box; the slab test from G1-1 gives the entry distance.', 'Traverse with an explicit stack; push the farther child first so the nearer pops first.'] },
+  done: [`All checks pass.`, `Tests for each ray with 2,000, 20,000 and 200,000 spheres as a graph, with the logarithm beside it.`, `A scene in which the tree saves almost nothing, and why.`],
+  hints: [`Each node keeps the box round everything below it. When may a whole branch be skipped?`, `Visit the nearer child first. What does that do to the nearest hit so far?`] },
 { id: 'G2-3', title: 'One shader, end to end',
-  task: 'Draw a lit, textured object with WebGPU (or WebGL2), writing the vertex and fragment shaders yourself, and measure the frame time.',
-  teach: '<p>Follow WebGPU Fundamentals up to uniforms and textures, then build your own: a vertex buffer and index buffer for a cube, a uniform buffer with the model-view-projection matrix and the light direction, a vertex shader that outputs clip position, normal and UV, and a fragment shader that samples a texture and applies Lambert diffuse plus a simple Fresnel rim, the GPU version of cases 6, 9 and 30. Measure frame time with timestamp queries if your browser supports them, or with <code>requestAnimationFrame</code> deltas otherwise, and say which.</p>',
-  done: ['A running page, with your shaders in it, recorded on video.', 'Frame time at two canvas sizes and two object counts, and which one the time follows.', 'A diagram of your pipeline with every buffer and when it is created and destroyed.'],
-  hints: ['Get a single coloured triangle on screen first. Every later step changes one thing.'] },
+  task: `Draw a lit object with a texture in WebGPU or WebGL2, with shaders you wrote, and measure it.`,
+  teach: `<p>Follow WebGPU Fundamentals as far as textures, and then write your own: buffers for the corners and indices of a cube, a block of values with the matrix and the direction of the light, a vertex shader that passes on position, normal and texture place, and a fragment shader with case 6’s light and case 9’s reflection at flat angles.</p>
+<p>Measure with timestamp queries if the browser has them, and otherwise with the time between frames. Say which.</p>`,
+  done: [`A recording of the running page.`, `The time at two sizes of the canvas and with two numbers of objects, and which of the two it follows.`, `A drawing of every buffer, with when it is made and when it is freed.`],
+  hints: [`First a triangle in one colour. Then change one thing at a time.`] },
 { id: 'G2-4', title: 'A crowd, measured',
-  task: 'Using cases 22 to 29, put a crowd of skinned or billboard people in your renderer and measure what each optimisation from case 29 buys.',
-  done: ['Cases 22 to 29 solved.', 'A table: crowd size, technique (billboards, impostors, skinned meshes, level of detail), p95 frame time, on a named device.', 'The plan you would defend for TRIPLE BLACK, citing your numbers.'],
-  hints: ['Change one thing between measurements.'] },
+  task: `Put a crowd into your renderer and measure what each method of case 29 saves.`,
+  done: [`Cases 22 to 29 pass.`, `A table: number of people, method, 95th percentile of the frame time, on a named device.`, `The plan you would choose for TRIPLE BLACK, with the numbers that support it.`],
+  hints: [`Change one thing between two measurements.`, `Predict each result from the number of tests before you run it.`] },
 { id: 'G2-5', title: 'A text route through a 3D scene',
-  task: 'Give TRIPLE BLACK’s 3D world an accessible text alternative: every place, sign and interaction reachable by keyboard and screen reader, and a reduced-motion mode.',
-  teach: '<p>The data already exists: <code>tripleblack.mjs</code> and <code>tb-world.mjs</code> describe places, people and objects. Generate a page from it with headings per place, lists of what is there, and buttons for each interaction, so the same world is navigable without the canvas. Respect <code>prefers-reduced-motion</code> in the 3D view by stopping camera sway and animated sequences. Test as in B4-4.</p>',
-  done: ['The text route covers every place and interaction.', 'A keyboard-only and screen-reader walkthrough recorded.', 'Reduced motion verified with the operating system setting.'],
-  hints: ['Build the text route from the data, not by hand, so it never falls out of date.'] }
+  task: `Give TRIPLE BLACK's world a second form in text, in which every place and action can be reached with keyboard and screen reader.`,
+  teach: `<p>The descriptions are already data, in <code>data/tb-world.mjs</code> and the files round it. Write a program that makes a page from them: a heading for each place, lists of people and things, and a button for each action. In the 3D view, stop the swaying of the camera and the moving scenes when <code>prefers-reduced-motion</code> is set.</p>`,
+  done: [`A test that compares the page with the data and finds no missing place or action.`, `A recording with the keyboard only and one with a screen reader, as in B4-4.`, `The setting for reduced motion tested in the operating system.`],
+  hints: [`Make the page from the data and not by hand, or it will be out of date after the next change.`] }
 ],
 viva: { q: 'What happens at each stage of the GPU pipeline? What is a BVH? Which common effects are approximations, and which are physically derived?',
   points: ['Buffers and uniforms uploaded; draw calls recorded', 'Vertex shader per vertex to clip space; clipping, perspective divide, viewport; rasterisation with perspective-correct interpolation', 'Fragment shader per covered pixel; depth test and blending into the framebuffer', 'A BVH is a tree of bounding boxes; rays skip whole subtrees they miss, taking tests from n to about log n', 'Build by splitting on an axis (median or SAH); traverse near child first and prune beyond the best hit', 'Lambert and Fresnel are physically derived; Blinn–Phong and flat ambient are approximations; GGX and path tracing are physically based'] },
@@ -3344,12 +3371,12 @@ example: `<p><b>Report on case 47, the grid ray caster.</b></p>
 <p>The third paragraph is the one an interviewer will ask about.</p>`,
 traps: ['Skipping the paper page because the case looks easy.', 'Leaving the terminal broken after a crash.', 'Claiming Windows support without running on Windows.'],
 ex: [
-{ id: 'T0-1', title: 'Cases 1 to 11 in C++', task: 'Build the renderer core in the kit: screen coordinates, glyph matching, the camera, sphere tracing, the surface store, lighting, shadows, triangles, reflection and resolution.', teach: '<p>Open <a href="#cpp">Part III</a>. For each case: the paper page, then the code, then <code>./run_tests N</code> for that case under the sanitizers.</p>', done: ['Cases 1 to 9 and 11 pass under sanitizers.', 'A paper page per case.', 'A frame rendered by your C++ code, saved.'], hints: ['Case 1 is where most later bugs start. Get it exactly right.'] },
-{ id: 'T0-2', title: 'The Windows console layer', task: 'Cases 36 to 39: console modes and restoration, one write per frame, key up and down, and a fixed timestep.', done: ['Cases 36 to 39 pass.', 'A recording of the terminal restored after Ctrl+C mid-frame.', 'Input that tracks held keys correctly while two are pressed.'], hints: ['Test restoration by throwing an exception from inside the frame.'] },
-{ id: 'T0-3', title: 'Threads without races', task: 'Case 40: render rows on several threads; show the frame is identical to the single-threaded one and measure the speed-up.', done: ['Case 40 passes, and ThreadSanitizer reports nothing on Linux or macOS.', 'Frame hash identical for 1, 2, 4 and 8 threads.', 'Speed-up table on your machine.'], hints: ['X2-4 is the same lesson.'] },
-{ id: 'T0-4', title: 'People, places and a station', task: 'Cases 13 to 20 and 22 to 35 in C++, ending with one original station rebuilt in the terminal, with the black outlined people.', done: ['The cases pass.', 'A station of yours running in the terminal, recorded.', 'The shadow people preserved, with a comparison screenshot from the site.'], hints: ['Port the data first (case 18), then the drawing.'] },
-{ id: 'T0-5', title: 'The terminal game', task: 'Cases 43 to 52: the frame buffer, colour modes, the driven camera, maps, the raycaster, lighting, sprites, collision and HUD, then the whole game loop.', done: ['Cases 43 to 52 pass, including the golden frame hashes.', 'A playable build with a map you wrote.', 'Grayscale, 16-colour, 256-colour and truecolour modes shown.'], hints: ['Keep the game loop in case 52 boring: input, update, light, draw, present.'] },
-{ id: 'T0-6', title: 'Sound, packaging and real Windows', task: 'Cases 41 and 42: sound you recorded or made, a release build that runs on a clean Windows machine, built with MSVC and run in Windows Terminal.', done: ['A build made with <code>build.bat</code> and MSVC, with the compiler version recorded.', 'A video of it running in Windows Terminal on real Windows.', 'Tested on a clean Windows (Windows Sandbox is enough) with nothing installed.'], hints: ['Static runtime: <code>/MT</code>.'] }
+{ id: 'T0-1', title: 'Cases 1 to 11 in C++', task: `Build the core of the renderer in C++: cases 1 to 9 and 11.`, teach: `<p>Open [the C++ track](#cpp). For each case: first the paper, then the code, then <code>./run_tests N</code> with the sanitizers on.</p>`, done: [`Cases 1 to 9 and 11 pass with the sanitizers.`, `A page of paper for each.`, `A frame that your C++ program made.`], hints: [`Compare each result with your JavaScript version, which has already passed its checks. Where do they differ first?`] },
+{ id: 'T0-2', title: 'The Windows console layer', task: `Write the part that talks to the Windows console: cases 36 to 39.`, done: [`Cases 36 to 39 pass.`, `A recording in which Ctrl+C in the middle of a frame leaves the console as it was before.`, `Two keys held at once, both recognised, and each released separately.`], hints: [`Throw an exception inside a frame. Which object’s destructor restores the console?`] },
+{ id: 'T0-3', title: 'Threads without races', task: `Divide the rows of a frame among several threads: case 40.`, done: [`Case 40 passes, and ThreadSanitizer reports nothing on Linux or macOS.`, `The same hash of the frame for 1, 2, 4 and 8 threads.`, `A table of times, and the part that can’t be divided, estimated from it with Amdahl’s law.`], hints: [`X2-4 explains when the result can depend on the number of threads. Does it here?`] },
+{ id: 'T0-4', title: 'People, places and a station', task: `Bring rooms and people to C++: cases 13 to 20 and 22 to 35, ending with one of your stations in the terminal.`, done: [`The cases pass.`, `A recording of one station of yours in the terminal.`, `A picture of the dark figures beside the same place on the site.`], hints: [`First the data from case 18, and only then the drawing.`] },
+{ id: 'T0-5', title: 'The terminal game', task: `Write the game in the terminal: cases 43 to 52.`, done: [`Cases 43 to 52 pass, including the comparison of whole frames by their hash.`, `A version that can be played, with a map of yours.`, `The same frame in greys, in 16 colours, in 256 and in full colour.`], hints: [`The loop in case 52 has five steps: keys, movement, light, drawing, output. Keep it that simple.`] },
+{ id: 'T0-6', title: 'Sound, packaging and real Windows', task: `Add your own sounds and build a program that runs on a Windows computer without anything installed: cases 41 and 42.`, done: [`Built with Microsoft’s compiler through <code>build.bat</code>, with its version noted.`, `A recording of it in Windows Terminal on a real Windows computer.`, `Started on a clean system, for which Windows Sandbox is enough.`], hints: [`<code>/MT</code> puts the C++ runtime library into the program. What happens on a clean system without it?`] }
 ],
 viva: { q: 'Explain your engine from a key press to a frame on screen: the row-major buffer, clipping, nearest intersection, diffuse against reflection, the camera basis, RAII for the console, the clock, buffered output and safe threads.',
   points: ['Input events update a key-state table; the fixed-step loop advances the simulation', 'The camera basis turns each cell into a ray; nearest intersection fills the surface store', 'Lighting reads the store: diffuse by the cosine law, reflection by casting the mirrored ray', 'Cells are stored row-major: index = row × width + column; drawing clips to the buffer', 'A RAII guard restores console modes on every exit path', 'The whole frame is built in memory and written in one call; only changed cells are sent', 'Threads take whole rows, write only their own, and join before presenting'] },
@@ -3381,11 +3408,13 @@ example: `<p><b>A commit that can be reviewed.</b></p>
 <p>The gain was 19%, a little under the prediction. Lighting did not move, which is what should happen, and is a check on the timers.</p>`,
 traps: ['Optimising without a split timer.', 'Several changes in one commit.', 'Changing the live site to test.'],
 ex: [
-{ id: 'T1-1', title: 'A map of engine3d.mjs', task: 'Write the function map of your current engine: names, inputs, outputs, callers, and one sentence each.', done: ['The map, complete.', 'The three functions you understand least, marked, with your questions.'], hints: ['Start from the public methods the site calls: <code>setWorld</code>, <code>resize</code>, <code>render</code>, <code>pick</code>.'] },
-{ id: 'T1-2', title: 'Ray–box, on paper and in the code', task: 'Derive the ray–box test by hand, including parallel, miss and inside cases, then compare with the engine’s version.', done: ['The paper derivation.', 'A table of differences between yours and the engine’s, with which is right for each.', 'Tests for the parallel and inside cases.'], hints: ['Use G1-1 as your reference implementation.'] },
-{ id: 'T1-3', title: 'Where the time goes', task: 'Add geometry and lighting timers to a local copy of the engine and measure Central, the Studio and the Hall at a fixed grid and camera.', done: ['Median and p95 of each timer over 200 frames, per place.', 'The bottleneck named, with the numbers.'], hints: ['<code>performance.now()</code> around each phase; discard the first frames.'] },
-{ id: 'T1-4', title: 'One reversible change at a time', task: 'Make three measured improvements to your local copy, each in its own commit, with golden screenshots and interaction checks after each.', done: ['Three commits, each with before and after numbers.', 'Screenshots identical, or differences explained and approved.', 'Interaction tests pass after each.'], hints: ['Case 20’s list of usual suspects is a good place to start.'] },
-{ id: 'T1-5', title: 'Recall after a week', task: 'Seven days after T1-2, rebuild ray–box from a blank page without notes, and explain every line aloud.', done: ['Done without notes, timed.', 'A recording of the explanation.'], hints: ['If you get stuck, note exactly where, and redo the paper page.'] }
+{ id: 'T1-1', title: 'A map of engine3d.mjs', task: `List every function of your site's present engine, with what goes in, what comes out, who calls it, and what it is for.`,
+  teach: `<p>The file is <code>js/tb/engine3d.mjs</code>. Begin with what the rest of the site calls: <code>setWorld</code>, <code>resize</code>, <code>render</code>, <code>pick</code>.</p>`, done: [`The complete list.`, `The three functions you understand least, each with a question that could be answered by an experiment.`], hints: [`For each function, note what it <i>changes</i> apart from what it returns.`] },
+{ id: 'T1-2', title: 'Ray–box, on paper and in the code', task: `Derive the test of a ray against a box on paper, and then compare it with the engine's.`, done: [`The derivation, with a ray parallel to a face, a miss and a start inside.`, `A table of every difference between your version and the engine’s, with the case in which it shows and which of them is right.`, `Tests for each row of the table.`], hints: [`G1-1 passed its checks, so use it as the oracle.`] },
+{ id: 'T1-3', title: 'Where the time goes', task: `Find out where your site's engine spends its time.`,
+  teach: `<p>Put timers round finding the surfaces and round lighting them, in a copy. Use the same number of cells and the same camera in Central, the Studio and the Hall.</p>`, done: [`The median and the 95th percentile of each part over 200 frames, for each place.`, `The largest part, and by Amdahl’s law the most that could be gained by making it free.`], hints: [`<code>performance.now()</code> before and after each part. Leave out the first frames. Why?`] },
+{ id: 'T1-4', title: 'One reversible change at a time', task: `Improve a copy of the engine in three steps, each measured, tested and possible to undo.`, done: [`Three commits, each with the time before and after.`, `Pictures of every place before and after, identical, or with the difference explained.`, `Clicks, name tags and conversations tested after each.`], hints: [`Begin with what T1-3 found and not with what looks easy.`, `Case 20 lists where time usually goes.`] },
+{ id: 'T1-5', title: 'Recall after a week', task: `A week after T1-2, write the test of a ray against a box again from an empty file, without notes.`, done: [`Written without notes, with the time it took.`, `A recording in which you explain each line.`], hints: [`If you stop, write down exactly where. That line is what to study.`] }
 ],
 viva: { q: 'Why separate visibility from lighting? What is the benefit of one buffered write? What proves a visual change didn’t break interaction?',
   points: ['Visibility (what each cell sees) changes only when the camera or geometry moves; lighting can be recomputed from stored surfaces', 'Separating them lets you cache one and redo the other, and time them separately', 'One buffered write avoids flicker and half-drawn frames and costs one system call', 'Golden screenshots catch visual regressions; separate interaction tests (press E, boards, talking) catch behavioural ones', 'Each change is one commit with numbers before and after, so it can be reverted alone'] },
@@ -3425,7 +3454,7 @@ example: `<p><b>One correction, step by step.</b> Each input moves the player by
 traps: ['Trusting a client’s report of damage, position or rewards.', 'Snapping remote players to each snapshot as it arrives.', 'Re-applying inputs the server already processed.', 'Granting rewards without an idempotency key.', 'Showing odds that nobody has tested.'],
 ex: [
 { id: 'J4-1', title: 'Prediction and reconciliation',
-  task: 'Write the client side of prediction and reconciliation for one-dimensional movement, and show that the predicted position never jumps when the server agrees, and converges when it doesn’t.',
+  task: `Let a player's own movement appear at once, and correct it when the server answers.`,
   code: {
     contract: 'Movement: <code>move(x, input)</code> returns <code>x + input.dx</code>, clamped to the walls <code>[lo, hi]</code> given to <code>makeClient(x0, lo, hi)</code>. The client returns <code>{press(dx), onSnapshot({x, lastSeq}), x}</code> (x as a property). <code>press</code> gives the input the next sequence number (from 1), applies it locally at once, remembers it as pending, and returns <code>{seq, dx}</code> to send. <code>onSnapshot</code> sets x to the server’s x, drops pending inputs with seq ≤ lastSeq, and re-applies the rest in order.',
     stub: 'function makeClient(x0, lo, hi) {\n  let x = x0;\n  return { press(dx) { x += dx; return { seq: 0, dx }; }, onSnapshot(s) { x = s.x; }, get x() { return x; } };\n}\n',
@@ -3437,10 +3466,10 @@ ex: [
       ['Sequence numbers count from 1', () => { const c = makeClient(0, -1, 1); return c.press(0).seq === 1 && c.press(0).seq === 2; }]
     ]
   },
-  done: ['All checks pass.', 'The same in your terminal game with a simulated 150 ms latency: a recording with and without prediction.'],
-  hints: ['Keep pending as an array of inputs; filter, then replay with the same <code>move</code>.'] },
+  done: [`All checks pass.`, `A recording of your terminal game with 150 ms of delay, with this method and without.`, `How many inputs are waiting for an answer on average at 60 a second and 150 ms.`],
+  hints: [`Keep the inputs that the server hasn’t confirmed. When a state arrives, begin with it and apply those again.`, `Client and server must use the same <code>move</code>. What happens if they don’t?`] },
 { id: 'J4-2', title: 'Interpolating remote players',
-  task: 'Keep a buffer of snapshots for a remote entity and return its position at render time minus an interpolation delay, coping with jitter, loss and snapshots that arrive out of order.',
+  task: `Show other players smoothly although their positions arrive irregularly, late or not at all.`,
   code: {
     contract: '<code>makeInterp(delay)</code> → <code>{add(t, x), at(now)}</code>. <code>add</code> stores a snapshot taken at server time t (they may arrive out of order; ignore exact duplicates). <code>at(now)</code> returns x at time <code>now − delay</code>: linearly interpolated between the snapshots on either side; the oldest x if the time is before all of them; the newest x if after (no extrapolation); <code>null</code> if empty. Snapshots more than 1 second older than the render time may be discarded.',
     stub: 'function makeInterp(delay) {\n  let last = null;\n  return { add(t, x) { last = x; }, at(now) { return last; } };\n}\n',
@@ -3451,10 +3480,10 @@ ex: [
       ['Before, after and empty', () => { const i = makeInterp(0.1); const e = i.at(5); i.add(1, 7); i.add(1.05, 9); return e === null && i.at(0.5) === 7 && i.at(9) === 9; }]
     ]
   },
-  done: ['All checks pass.', 'In one sentence each: why render in the past, and what lag compensation then has to rewind.'],
-  hints: ['Keep the buffer sorted by t; find the first snapshot after the render time.'] },
+  done: [`All checks pass.`, `Why you show the past, and how far back it has to be if 1 position in 20 is lost and 20 arrive in a second.`, `What the server has to work out when somebody aims at what they see.`],
+  hints: [`Keep the positions sorted by the server’s time. Which two enclose the moment you show?`, `What do you show when nothing newer has arrived?`] },
 { id: 'J4-3', title: 'A boss whose rewards can’t be farmed',
-  task: 'Write deterministic boss phases driven by encounter data, and a reward ledger that grants each reward once even when two servers report the same kill.',
+  task: `Write the phases of a strong opponent from data, and a record that gives each reward only once.`,
   code: {
     contract: '<code>phaseAt(encounter, hpFraction)</code>: <code>encounter.phases</code> is an array of <code>{name, below}</code> in order; a phase begins when the health fraction falls to or below its <code>below</code> value; return the name of the last phase that has begun. The first phase has <code>below: 1</code>. <code>makeLedger()</code> → <code>{grant(player, instanceId, slot, item), items(player)}</code>: the key is (player, instanceId, slot); a repeated grant with the same key returns <code>false</code> and changes nothing; otherwise it records the item and returns <code>true</code>. <code>items</code> returns the player’s items in grant order.',
     stub: 'function phaseAt(encounter, hp) {\n  return encounter.phases[0].name;\n}\n\nfunction makeLedger() {\n  const L = {};\n  return { grant(p, i, s, item) { (L[p] = L[p] || []).push(item); return true; }, items: p => L[p] || [] };\n}\n',
@@ -3465,10 +3494,10 @@ ex: [
       ['A thousand retries of one hundred kills', () => { const L = makeLedger(); let s = 1; for (let k = 0; k < 1000; k++) { s = s * 16807 % 2147483647; const i = s % 100; L.grant('p', 'inst-' + i, 'drop', 'x' + i); } return new Set(L.items('p')).size === L.items('p').length && L.items('p').length <= 100; }]
     ]
   },
-  done: ['All checks pass.', 'The SQL for the ledger, with its unique constraint, and the test from B2-4 adapted to prove twelve concurrent grants give one row.'],
-  hints: ['A Set of joined keys is enough in memory; in a database it is a unique constraint.'] },
+  done: [`All checks pass.`, `The record as a table in SQL, with its unique rule.`, `B2-4’s test changed so that twelve simultaneous reports leave one row.`],
+  hints: [`Which phase holds if one blow passes two limits?`, `What identifies a reward: the player, the fight, the item?`] },
 { id: 'J4-4', title: 'Seeded loot with disclosed odds, tested',
-  task: 'Draw loot from a seeded generator with published weights, and test statistically that the observed rates match what is disclosed.',
+  task: `Draw items with published probabilities from a repeatable generator, and test whether the results agree with them.`,
   code: {
     contract: '<code>makeRng(seed)</code> returns a function giving floats in [0, 1) (any decent PRNG; mulberry32 is fine); the same seed gives the same sequence. <code>draw(table, rng)</code>: <code>table</code> is <code>[{item, weight}]</code>; pick an item with probability weight ÷ total. <code>chiSquared(table, counts)</code>: Σ (observed − expected)² ÷ expected over the items, with expected = total draws × weight ÷ total weight.',
     stub: 'function makeRng(seed) {\n  return () => 0.5;\n}\n\nfunction draw(table, rng) {\n  return table[0].item;\n}\n\nfunction chiSquared(table, counts) {\n  return 0;\n}\n',
@@ -3479,13 +3508,14 @@ ex: [
       ['Zero weights never drop', () => { const r = makeRng(1); for (let i = 0; i < 5000; i++) if (draw([{ item: 'x', weight: 1 }, { item: 'never', weight: 0 }], r) === 'never') return false; return true; }]
     ]
   },
-  done: ['All checks pass.', 'A one-paragraph fairness note for players: how drops work, the odds, and how they were tested.'],
-  hints: ['Walk the table subtracting weights from rng() × total until it goes below zero.'] },
+  done: [`All checks pass.`, `A note for players: how it works, the probabilities, how it was tested.`, `How many draws are needed before a wrong 1% in place of 2% is noticed, found by experiment.`],
+  hints: [`Take a random point on a line made of all the weights, one after the other. In which piece does it lie?`, `Chi-squared compares the observed numbers with the expected ones. How large may it be by chance?`] },
 { id: 'J4-5', title: 'Design, then playtest',
-  task: 'Write a one-page design of hypotheses for a small co-op game built on your terminal or web engine, build the smallest version that tests them, and run playtests.',
-  teach: '<p>Write each hypothesis so it can be wrong: “players will switch identity at least twice per run because each identity opens a different route”. For each, say what you will observe. Build only what tests them. Run five voluntary playtests (or as many as you can get), watch without explaining, and record completion, bugs and moments of confusion. Change one thing and test again before adding any content.</p>',
-  done: ['The one-page design, with testable hypotheses.', 'Playtest notes: completion, bugs, confusion, per session.', 'One iteration, with the before and after.'],
-  hints: ['If you have to explain it during a playtest, write that down: it is a finding.'] }
+  task: `Write down what you expect players of a small game to do, build the least that can show it, and watch them play.`,
+  teach: `<p>A statement must be able to turn out wrong. "Players change their identity at least twice in a run, because each opens another way" can. Say for each what you would see.</p>
+<p>Let five people play who want to, or as many as you find. Explain nothing. Note what they finished, what went wrong, and where they were confused. Then change one thing and test again.</p>`,
+  done: [`The page of statements, written before building.`, `Notes for each player.`, `One change, with what was seen before and after it.`],
+  hints: [`If you have to explain something, write that down as a result.`] }
 ],
 viva: { q: 'How do you stop rewards being granted twice across servers? How would you estimate capacity, and what is the difference between a co-op prototype and an MMO?',
   points: ['Rewards keyed by player, encounter instance and slot, granted with a unique constraint; repeats are no-ops', 'Clients send inputs, never results; the server validates cooldowns, positions and ownership', 'Capacity: players × snapshots per second × bytes per snapshot, both ways; CPU per tick per player; measured with bots', 'Co-op: a short session on one server; MMO: a persistent world over many servers with zones or shards, handoff, interest management and concurrent persistence', 'Prediction and reconciliation for your own character; interpolation about two snapshots in the past for others; lag compensation on the server'] },
@@ -3518,7 +3548,7 @@ example: `<p><b>A lamp switch.</b></p>
 traps: ['Physics forces in <code>Update</code>.', 'Input read in <code>FixedUpdate</code>, missing quick presses.', 'Damage numbers hard-coded in scripts.', 'Effects code deciding gameplay outcomes.', 'Pooling everything before profiling anything.'],
 ex: [
 { id: 'J1-1', title: 'Abilities, cooldowns and events',
-  task: 'Write an engine-independent ability system: data-defined abilities, cooldowns and a shared global cooldown on game time, mana, and a damage event kept separate from effects.',
+  task: `Write abilities as data, with waiting times, a common waiting time and a cost, without any game engine.`,
   code: {
     contract: '<code>makeCaster({mana, gcd})</code> → <code>{use(def, now, target), mana, events}</code>. <code>def</code> is data: <code>{id, cost, cooldown, damage}</code>. <code>use</code> returns <code>"ok"</code>, <code>"cooldown"</code> (this ability’s own cooldown or the global cooldown hasn’t elapsed), or <code>"mana"</code> (not enough), checked in that order. On success: subtract the cost, start both cooldowns at <code>now</code>, and push <code>{type: "damage", id, target, amount}</code> to <code>events</code>, then <code>{type: "vfx", id, target}</code>. Times are seconds of game time, passed in, never read from a clock.',
     stub: 'function makeCaster({ mana, gcd }) {\n  const events = [];\n  return { use(def, now, target) { events.push({ type: "damage", id: def.id, target, amount: def.damage }); return "ok"; }, get mana() { return mana; }, events };\n}\n',
@@ -3529,11 +3559,12 @@ ex: [
       ['Cooldown is checked before mana', () => { const c = makeCaster({ mana: 10, gcd: 0 }); const A = { id: 'a', cost: 10, cooldown: 5, damage: 1 }; c.use(A, 0); return c.use(A, 1) === 'cooldown'; }]
     ]
   },
-  done: ['All checks pass.', 'The same system in Unity: abilities as ScriptableObjects, the rule in a plain C# class with an edit-mode test, effects in a separate component.'],
-  hints: ['Keep a map from ability id to the time it is ready again, plus one global ready time.'] },
-{ id: 'J1-2', title: 'A controller on the fixed step', task: 'Work through Unity’s Junior Programmer pathway far enough to build a character controller yourself: input in Update, movement in FixedUpdate, a jump that feels the same at 30 and 144 frames per second.', done: ['A build where you show the same jump height at two frame rates (cap with <code>Application.targetFrameRate</code>).', 'One sentence on what broke when you first moved the jump into Update.'], hints: ['Store the jump press in Update, consume it in FixedUpdate.'] },
-{ id: 'J1-3', title: 'Health from a model, tested', task: 'Health and status UI that reads a model raising events, with item and ability data in assets and an edit-mode test for the damage rule.', done: ['A test that fails if damage ignores armour.', 'UI updates only through events, never by polling the player every frame.'], hints: ['Unity Test Framework runs edit-mode tests without a scene.'] },
-{ id: 'J1-4', title: 'Profile, pool if it pays, ship a build', task: 'Profile a scene with many short-lived effects, pool them only if the Profiler shows garbage-collection spikes, and make a desktop build.', done: ['Profiler captures before and after, with the GC numbers.', 'A desktop build that runs on another machine.'], hints: ['Look at GC Alloc in the CPU module.'] }
+  done: [`All checks pass.`, `The same rule in Unity as an ordinary C# class with a test that needs no scene. The data are assets, and the effects a separate component.`],
+  hints: [`For each ability store the time at which it is ready again, and one such time for all.`, `In what order are the reasons for refusal tested?`] },
+{ id: 'J1-2', title: 'A controller on the fixed step', task: `Build a character in Unity that jumps equally high at every frame rate.`,
+  teach: `<p>Work through Unity’s Junior Programmer course until you can write this yourself: keys are read in <code>Update</code>, and movement happens in <code>FixedUpdate</code>.</p>`, done: [`A recording of the jump at 30 and at 144 frames a second, set with <code>Application.targetFrameRate</code>, with both heights.`, `What happened when the jump was calculated in <code>Update</code>.`], hints: [`A key press can fall between two fixed steps. Store it, and use it up in the next.`] },
+{ id: 'J1-3', title: 'Health from a model, tested', task: `Show health on the screen from a model that announces its changes, and test the rule for damage by itself.`, done: [`A test that fails if armour is ignored, shown failing once.`, `The display changes only when the model announces something, and never asks in every frame.`], hints: [`Unity’s Test Framework runs edit-mode tests without a scene, if the rule doesn’t inherit from <code>MonoBehaviour</code>.`] },
+{ id: 'J1-4', title: 'Profile, pool if it pays, ship a build', task: `Measure a Unity scene with many short effects, reuse objects if the measurement asks for it, and build a program from it.`, done: [`The Profiler before and after, with the memory allocated in each frame.`, `The decision whether reuse was worth it, with the number that decided it.`, `A desktop build that runs on another computer.`], hints: [`The column GC Alloc in the CPU view.`] }
 ],
 viva: { q: 'Update or FixedUpdate? What does component-based design buy you? Why separate the damage rule from the visual effects?',
   points: ['Update runs per frame at a variable rate; FixedUpdate runs on a fixed step (0.02 s by default) for physics', 'Read input in Update, apply forces in FixedUpdate; the result is frame-rate independent', 'Components compose behaviour; objects get the parts they need; interfaces let systems interact without knowing concrete types', 'Rules separate from effects can be tested without a scene, run on a server, and change independently', 'Data assets keep tuning numbers out of code'] },
@@ -3569,10 +3600,10 @@ example: `<p><b>A door that two players can open.</b></p>
 <p><i>A cheat</i> sends <code>ServerInteract</code> with a door 50 m away. Step 2 refuses, because the distance is computed and never sent.</p>`,
 traps: ['Calling a Server RPC on an actor the client doesn’t own.', 'Changing a replicated property on a client and expecting it to spread.', 'Raw <code>UObject*</code> members without <code>UPROPERTY</code>.', 'Trusting RPC parameters.', 'Importing at the wrong scale.'],
 ex: [
-{ id: 'J2-1', title: 'A C++ actor exposed to Blueprints', task: 'Write a C++ Actor with a component and validated, editable properties (with <code>ClampMin</code> and <code>ClampMax</code> metadata), and use it from a Blueprint.', done: ['The class compiles and appears in the editor with sensible categories and limits.', 'A Blueprint subclass that changes only data.'], hints: ['<code>UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0"))</code>.'] },
-{ id: 'J2-2', title: 'A modular kit from Blender', task: 'Import a small modular environment kit you made (G3) with correct scale, pivots, collision and materials, and build one room from it.', done: ['A reference cube matching Unreal’s grid.', 'Simple collision on every piece, checked with the player.', 'Materials assigned by slot, no duplicates.'], hints: ['Apply scale in Blender before export.'] },
-{ id: 'J2-3', title: 'Damage on the server, two clients', task: 'Implement interaction and damage with server authority: a validated Server RPC, replicated health with an OnRep, and cosmetic effects only on clients. Play it with two clients in the editor.', done: ['A recording with two clients and a listen server.', 'A forged RPC (wrong distance, wrong target) rejected, with the log line.', 'One sentence for each replicated property on why it is replicated.'], hints: ['Play-in-editor can run several clients with simulated latency in the network emulation settings.'] },
-{ id: 'J2-4', title: 'Profile and package', task: 'Profile the scene on your target hardware with Unreal Insights or <code>stat unit</code>, compare two lighting or LOD choices, and package a development build.', done: ['Frame time split (game, draw, GPU) for both choices, on named hardware.', 'A packaged build that runs on another machine.'], hints: ['<code>stat unit</code> first; Insights when you need the detail.'] }
+{ id: 'J2-1', title: 'A C++ actor exposed to Blueprints', task: `Write an Unreal actor in C++ whose values a designer can change safely, and use it in a Blueprint.`, done: [`It compiles and appears in the editor, with sensible groups and limits.`, `A Blueprint made from it that changes values only.`, `What happens if code sets a value outside the limits that hold in the editor.`], hints: [`<code>UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0"))</code>`] },
+{ id: 'J2-2', title: 'A modular kit from Blender', task: `Bring a set of building pieces that you made in Blender into Unreal, and build a room.`, done: [`A cube of one metre beside Unreal’s grid, to prove the scale.`, `Simple collision shapes on each piece, tested by walking against them.`, `Each material exists once and is assigned by name.`], hints: [`Apply the scale in Blender before exporting. What arrives otherwise?`] },
+{ id: 'J2-3', title: 'Damage on the server, two clients', task: `Let the server decide about damage in Unreal, and test it with two clients.`, done: [`A recording with two clients.`, `A forged request, too far away or for a wrong target, refused, with the line in the server’s log.`, `For each value that is sent to the clients, the reason why they need it.`], hints: [`The editor can start several clients and imitate a slow network.`, `What does the client claim, and what does the server already know?`] },
+{ id: 'J2-4', title: 'Profile and package', task: `Measure a scene in Unreal on the machine it is meant for, compare two choices, and package it.`, done: [`The time for game, drawing and graphics card with both choices, on a named machine.`, `Which of the three limits the frame, and how you know.`, `A package that runs on another computer.`], hints: [`<code>stat unit</code> first, and Unreal Insights for the details.`] }
 ],
 viva: { q: 'What are replication, authority and ownership in Unreal? Where should server truth and cosmetic animation live?',
   points: ['The server is authoritative; replicated properties flow from server to clients', 'Server RPCs run on the server and may only be called by the owning client of that actor', 'Client RPCs run on the owning client; NetMulticast from the server runs on all relevant clients', 'Validate every Server RPC parameter: distance, cooldown, ownership', 'Health, inventory and hits live on the server; effects, camera and animation blending are client-side', 'Owning clients predict their own actions and are corrected'] },
@@ -3607,7 +3638,7 @@ example: `<p><b>Picking up a coin.</b></p>
 traps: ['A RemoteEvent that grants rewards or sets stats from client arguments.', 'Trusting client-reported positions or hits.', '<code>GetAsync</code> then <code>SetAsync</code> for updates.', 'Saving players one after another in <code>BindToClose</code>.', 'No rate limit on remotes.'],
 ex: [
 { id: 'J3-1', title: 'Validating a remote on the server',
-  task: 'Write the server-side handler for an attack request from a client: check life, cooldown, ownership, range with latency tolerance, and a per-player rate limit, and grant nothing the client claims.',
+  task: `Decide on the server whether a player's attack is allowed, and believe nothing that the player's message claims.`,
   code: {
     contract: '<code>makeServer({cooldown, range, tolerance, rate, burst})</code> → <code>{handle(player, msg, now)}</code>. <code>player</code>: <code>{id, alive, pos: [x, z], weapons: [...]}</code>; <code>msg</code>: <code>{weapon, targetPos: [x, z], reward?}</code>. Return <code>{ok: true}</code> or <code>{ok: false, reason}</code>, checking in this order: <code>"rate"</code> (token bucket per player: capacity <code>burst</code>, refilling at <code>rate</code> per second; every request takes a token), <code>"dead"</code>, <code>"weapon"</code> (not in the player’s weapons), <code>"cooldown"</code> (since this player’s last accepted attack), <code>"range"</code> (distance &gt; range + tolerance). A message containing <code>reward</code> is still handled, but the reward is ignored: never return or apply it.',
     stub: 'function makeServer(cfg) {\n  return { handle(player, msg, now) { return { ok: true, reward: msg.reward }; } };\n}\n',
@@ -3618,11 +3649,12 @@ ex: [
       ['Forged rewards are ignored', () => { const S = makeServer({ cooldown: 0, range: 5, tolerance: 0, rate: 9, burst: 9 }); const r = S.handle({ id: 'x', alive: true, pos: [0, 0], weapons: ['s'] }, { weapon: 's', targetPos: [1, 0], reward: { coins: 1e9 } }, 0); return _eq(r, { ok: true }); }]
     ]
   },
-  done: ['All checks pass.', 'The same handler in Luau with <code>--!strict</code>, connected to a RemoteEvent, tested by firing forged messages from the command bar.'],
-  hints: ['Reuse your token bucket from Z1b-1.'] },
-{ id: 'J3-2', title: 'Combat as a state machine in Luau', task: 'Write combat states (idle, windup, active, recovery, stunned) as a transition table in a ModuleScript, as in P4-3, with typed Luau and a test script.', done: ['A transition table and tests in Luau.', 'Two original characters with different silhouettes and move sets, switchable without losing progression.'], hints: ['Keep timing data in the table, not in the code.'] },
-{ id: 'J3-3', title: 'Two to four players, and a disconnect', task: 'Test with 2 to 4 players in Studio’s local server mode: combat, a disconnect and rejoin mid-fight, and data that survives it.', done: ['A recording with several players.', 'Data intact after disconnect and rejoin.', 'Server logs of rejected forged requests.'], hints: ['Studio’s Test tab can start a local server with several clients.'] },
-{ id: 'J3-4', title: 'Saves that survive shutdown', task: 'Save player data with <code>UpdateAsync</code>, schema versions, retries with backoff, duplicate-unlock protection, and parallel saving in <code>BindToClose</code>, in a private test place.', done: ['A save that migrates from version 1 to 2.', 'A shutdown during play with every player’s data saved.', 'An unlock granted twice resulting in one unlock.'], hints: ['<code>task.spawn</code> a save per player, then wait for all of them.'] }
+  done: [`All checks pass.`, `The same in Luau with <code>--!strict</code>, connected to a RemoteEvent, and tested with forged messages from the command bar.`, `For each field of the message, what a cheater could write into it.`],
+  hints: [`Use the limiter from Z1b-1.`, `Which position do you use for the distance, the one in the message or the one you know?`] },
+{ id: 'J3-2', title: 'Combat as a state machine in Luau', task: `Write a fighter's states as a table in Luau, with types and tests.`, done: [`The table for standing, winding up, striking, recovering and stunned, in a ModuleScript, and tests for allowed and forbidden changes.`, `Two characters of your own with different outlines and moves, which can be exchanged without losing progress.`], hints: [`The times belong in the table and not in the code.`, `P4-3 has the same machine in JavaScript.`] },
+{ id: 'J3-3', title: 'Two to four players, and a disconnect', task: `Test your Roblox game with two to four players, and let one lose the connection in the middle of a fight.`, done: [`A recording with several players.`, `The data of the player who left and came back, compared.`, `Lines from the server’s log with refused messages.`], hints: [`Studio can start a local server with several players.`, `What should happen to the opponent when somebody disappears?`] },
+{ id: 'J3-4', title: 'Saves that survive shutdown', task: `Save players' data so that a shutdown, an error or a repeated request doesn't damage them.`,
+  teach: `<p>Use <code>UpdateAsync</code>, a version number in the data, repeated attempts with growing waits, and saving for all players at the same time in <code>BindToClose</code>. Work in a private place for tests.</p>`, done: [`Old data of version 1 loaded as version 2.`, `A shutdown during play after which every player’s data are there.`, `The same item granted twice and present once.`], hints: [`One <code>task.spawn</code> for each player, and then wait for all. Why not one after the other?`] }
 ],
 viva: { q: 'Why can’t the client decide hit damage or inventory? How do you handle saving when a server shuts down?',
   points: ['Clients are under the player’s control; anything they send can be forged or replayed', 'Clients send intent; the server validates life, cooldown, ownership, range and rate, then decides', 'Rewards and currency are computed only on the server', 'UpdateAsync for atomic changes; versioned data; retries with backoff', 'BindToClose gives all bound functions 30 seconds in total: save players in parallel', 'Idempotent unlocks so repeats do nothing'] },
@@ -3663,7 +3695,7 @@ example: `<p><b>Three questions, scored by hand.</b> The search returns five pas
 traps: ['NaN from a zero vector, silently sorting to an arbitrary place.', 'Evaluating on the same queries you tuned on.', 'No unanswerable queries in the test set.', 'Filtering tenants after taking the top k.', 'Trusting a citation without checking it supports the claim.'],
 ex: [
 { id: 'A1-1', title: 'Cosine similarity and exact search',
-  task: 'Write cosine similarity that handles zero vectors and exact top-k search, then check by hand on three vectors.',
+  task: `Write cosine similarity and an exact search for the k nearest vectors.`,
   code: {
     contract: '<code>cosine(a, b)</code>: the cosine of the angle; 0 if either vector has zero length; throws if the lengths of the arrays differ. <code>topK(query, items, k)</code>: <code>items</code> are <code>{id, vec}</code>; return the k ids with the highest cosine, highest first, ties broken by id ascending; items with similarity 0 to a zero query still sort by id.',
     stub: 'function cosine(a, b) {\n  return 0;\n}\n\nfunction topK(query, items, k) {\n  return [];\n}\n',
@@ -3674,10 +3706,10 @@ ex: [
       ['Top k with ties by id', () => _eq(topK([1, 0], [{ id: 'c', vec: [1, 0] }, { id: 'a', vec: [2, 0] }, { id: 'b', vec: [0, 1] }, { id: 'd', vec: [1, 1] }], 3), ['a', 'c', 'd'])]
     ]
   },
-  done: ['All checks pass.', 'The three hand calculations on paper.', 'In pgvector: the same query with exact search and with an HNSW index on 100,000 random vectors, and how often the top result differs.'],
-  hints: ['Compute both lengths; if either is 0, return 0 before dividing.'] },
+  done: [`All checks pass.`, `Three similarities calculated by hand.`, `In pgvector with 100,000 random vectors: how often an HNSW index misses the true nearest one, and both times.`],
+  hints: [`Test for length 0 before you divide.`, `Equal similarities are ordered by id. Where does that belong?`] },
 { id: 'A1-2', title: 'BM25 from the formula',
-  task: 'Implement BM25 scoring over a small corpus, with the idf form Lucene uses, and check it against numbers worked out by hand.',
+  task: `Write BM25 from its formula, with Lucene's form of the inverse document frequency.`,
   code: {
     contract: '<code>tokenize(text)</code>: lower-case, split on anything that isn’t a letter or digit, drop empty strings. <code>makeBM25(docs, {k1 = 1.2, b = 0.75})</code>: <code>docs</code> are <code>{id, text}</code>; returns <code>{score(query, id), search(query, k)}</code> using the formula in the lesson, with len and avglen counted in tokens. Repeated query terms count once each time they appear. <code>search</code> returns the top k ids with score &gt; 0, highest first, ties by id.',
     stub: 'function tokenize(text) {\n  return text.split(" ");\n}\n\nfunction makeBM25(docs, opts = {}) {\n  return { score: () => 0, search: () => [] };\n}\n',
@@ -3688,10 +3720,10 @@ ex: [
       ['Search ranks and drops non-matches', () => { const B = makeBM25([{ id: 'd1', text: 'shadow ray towards the lamp' }, { id: 'd2', text: 'the lamp' }, { id: 'd3', text: 'mipmap levels' }]); return _eq(B.search('shadow lamp', 5), ['d1', 'd2']); }]
     ]
   },
-  done: ['All checks pass.', 'Your BM25 compared with SQLite’s FTS5 <code>bm25()</code> on the same documents: same ranking or not, and why.'],
-  hints: ['Precompute document frequencies, lengths and the average once.'] },
+  done: [`All checks pass.`, `One score calculated by hand for a query of two words.`, `The order that SQLite’s FTS5 <code>bm25()</code> gives for the same documents, and an explanation of any difference.`],
+  hints: [`Document frequencies, lengths and the average depend on the documents only. Compute them once.`, `What does b = 0 switch off? What does k₁ = 0?`] },
 { id: 'A1-3', title: 'Recall@k, MRR and an honest split',
-  task: 'Compute retrieval metrics over a labelled query set that includes unanswerable queries, and split it deterministically into tuning and holdout sets.',
+  task: `Measure a search with recall at k and the mean reciprocal rank, with questions that have no answer, and divide the questions fairly.`,
   code: {
     contract: '<code>recallAtK(results, labels, k)</code> and <code>mrr(results, labels)</code>: <code>results</code> maps query id to a ranked array of doc ids; <code>labels</code> maps query id to an array of relevant ids (empty for unanswerable queries, which are excluded from both metrics). <code>abstention(results, labels, scores, threshold)</code>: among unanswerable queries, the fraction whose top score (from <code>scores</code>, query id → array of numbers aligned with results) is below threshold; 1 if there are none. <code>split(ids, holdoutFraction, seed)</code>: a deterministic split by a hash of seed + id (FNV-1a is fine): <code>{tune, holdout}</code>, each sorted, together covering every id once.',
     stub: 'function recallAtK(results, labels, k) {\n  return 0;\n}\n\nfunction mrr(results, labels) {\n  return 0;\n}\n\nfunction abstention(results, labels, scores, threshold) {\n  return 0;\n}\n\nfunction split(ids, frac, seed) {\n  return { tune: ids, holdout: [] };\n}\n',
@@ -3701,10 +3733,10 @@ ex: [
       ['A deterministic split', () => { const ids = Array.from({ length: 200 }, (_, i) => 'q' + i); const a = split(ids, 0.25, 'x'), b = split(ids, 0.25, 'x'), c = split(ids, 0.25, 'y'); return _eq(a, b) && !_eq(a, c) && a.tune.length + a.holdout.length === 200 && new Set([...a.tune, ...a.holdout]).size === 200 && a.holdout.length > 30 && a.holdout.length < 70; }]
     ]
   },
-  done: ['All checks pass.', 'Your own labelled set of at least 40 questions about your notes, with 10 unanswerable, split once.', 'BM25, vectors and a simple combination compared on the holdout: Recall@3, MRR, p95 latency and the sample size.'],
-  hints: ['Hash, then compare with the fraction: (hash % 10000) / 10000 &lt; frac.'] },
+  done: [`All checks pass.`, `Forty questions of your own about your notes, ten without an answer, divided once.`, `BM25, vectors and a combination on the part held back: recall at 3, MRR, p95 and how many questions there were.`, `How far recall changes if a single question of the held-back part turns out differently.`],
+  hints: [`A hash of the id decides the part. Why not a random number?`, `What does a question without an answer do to the average?`] },
 { id: 'A1-4', title: 'Citations that are checked',
-  task: 'Check a model’s answer claim by claim against the passages it cites, and abstain when nothing is supported.',
+  task: `Test every statement of an answer against the passages it cites, and give no answer if none is supported.`,
   code: {
     contract: '<code>checkAnswer(claims, passages, minOverlap = 0.6)</code>: <code>claims</code> are <code>{text, cites: [ids]}</code>; <code>passages</code> map id → text. Use <code>tokenize</code> from A1-2 and ignore these stop words: <code>the a an of to in is was and or for on at by with</code>. A claim is supported if, for some cited passage that exists, at least <code>minOverlap</code> of the claim’s remaining distinct words occur in that passage. Return <code>{supported: [indexes], unsupported: [indexes], answer}</code>, where <code>answer</code> is the supported claims’ texts joined by a space, or <code>"I don\'t know."</code> if none are supported. Citing a passage that doesn’t exist doesn’t support anything.',
     stub: 'function checkAnswer(claims, passages, minOverlap = 0.6) {\n  return { supported: claims.map((_, i) => i), unsupported: [], answer: claims.map(c => c.text).join(" ") };\n}\n',
@@ -3714,10 +3746,10 @@ ex: [
       ['Any one of several citations may support', () => _eq(checkAnswer([{ text: 'roof estimate 12,400 dollars', cites: ['p1', 'p2'] }], { p1: 'unrelated text', p2: 'roof estimate was 12,400 dollars' }).supported, [0])]
     ]
   },
-  done: ['All checks pass.', 'Ten real answers from a model over your notes, checked this way, and a count of what the check missed when you read them yourself.'],
-  hints: ['Distinct words: a Set after removing stop words.'] },
+  done: [`All checks pass.`, `Ten real answers about your notes: what the program accepted, and what you accept after reading.`, `A false statement that passes, made by adding "not" to a true one.`],
+  hints: [`Compare sets of words, after removing the stop words.`, `What if the cited passage doesn’t exist?`] },
 { id: 'A1-5', title: 'Filter before you rank',
-  task: 'Show by test that filtering by tenant after taking the top k leaks information and loses results, and implement the version that filters first.',
+  task: `Show with a test that removing other tenants' results after the search loses answers, and write the version that removes them before.`,
   code: {
     contract: 'Items are <code>{id, tenant, vec}</code>. <code>searchPostFilter(q, items, tenant, k)</code>: take the global top k by cosine, then keep only the tenant’s. <code>searchPreFilter(q, items, tenant, k)</code>: restrict to the tenant’s items, then take the top k. Both return ids. Use your <code>cosine</code> and <code>topK</code> from A1-1.',
     stub: 'function searchPostFilter(q, items, tenant, k) {\n  return [];\n}\n\nfunction searchPreFilter(q, items, tenant, k) {\n  return [];\n}\n',
@@ -3726,8 +3758,8 @@ ex: [
       ['Post-filter result counts reveal other tenants', () => { const mk = n => { const I = [{ id: 'mine', tenant: 'me', vec: [1, 0.2] }]; for (let i = 0; i < n; i++) I.push({ id: 'o' + i, tenant: 'other', vec: [1, 0] }); return I; }; return searchPostFilter([1, 0], mk(0), 'me', 3).length !== searchPostFilter([1, 0], mk(5), 'me', 3).length && searchPreFilter([1, 0], mk(0), 'me', 3).length === searchPreFilter([1, 0], mk(5), 'me', 3).length; }]
     ]
   },
-  done: ['All checks pass.', 'The same rule in pgvector: a <code>WHERE tenant_id = $1</code> inside the query, plus row-level security as in B2.'],
-  hints: ['Reuse topK; only the order of filter and rank changes.'] }
+  done: [`All checks pass.`, `An example with k = 3 in which the first version returns nothing although the tenant has three documents.`, `The query in pgvector, with the tenant in <code>WHERE</code>, and what an approximate index does with such a condition.`],
+  hints: [`Both use A1-1’s functions, in a different order.`] }
 ],
 viva: { q: 'Compare RAG with fine-tuning. What is an embedding, and why can nearest-neighbour retrieval return the wrong fact?',
   points: ['RAG retrieves passages at query time and gives them to the model; knowledge stays updatable, citable and per-tenant', 'Fine-tuning changes the model’s weights; good for style and task format, poor for facts that change or must be cited', 'An embedding maps text to a vector so that similar meanings are close; similarity is usually cosine', 'Similar is not true or relevant: negation, outdated or near-duplicate passages, another tenant’s data, approximate indexes that miss', 'So measure retrieval with Recall@k and MRR on a held-out labelled set including unanswerable queries', 'And check answers against their citations, abstaining when unsupported'] },
@@ -3760,7 +3792,7 @@ example: `<p><b>Filing a bug from a crash log.</b> Tools: <code>read_log(path)</
 traps: ['Path checks with string prefixes: <code>/work-evil</code> starts with <code>/work</code>.', 'Retrying a whole workflow and repeating its side effects.', 'A loop bounded only by steps, not by cost or time.', 'Letting tool output authorise actions.', 'Adopting a framework before writing the plain version once.'],
 ex: [
 { id: 'A2-1', title: 'A typed tool registry with a sandbox',
-  task: 'Register tools with argument schemas and an allowlist, validate every call, and confine file paths to a workspace.',
+  task: `Register the tools an agent may use, check the arguments of every call, and keep file paths inside one directory.`,
   code: {
     contract: '<code>resolveIn(root, path)</code>: <code>root</code> is an absolute POSIX path without a trailing slash. Reject (throw) absolute paths and anything that normalises to outside <code>root</code>; otherwise return the normalised absolute path. <code>makeRegistry(root)</code> → <code>{register(name, schema, fn), call(name, args)}</code>. <code>schema</code> maps argument names to <code>"string"</code>, <code>"int"</code> or <code>"path"</code>; every argument is required and no extras are allowed. <code>call</code> returns <code>{ok: true, result}</code> or <code>{ok: false, error}</code> with error <code>"unknown tool"</code>, <code>"bad args"</code> or <code>"outside workspace"</code>; path arguments are passed to <code>fn</code> already resolved.',
     stub: 'function resolveIn(root, path) {\n  return root + "/" + path;\n}\n\nfunction makeRegistry(root) {\n  const T = {};\n  return { register(n, s, fn) { T[n] = fn; }, call(n, a) { return { ok: true, result: T[n](a) }; } };\n}\n',
@@ -3771,10 +3803,10 @@ ex: [
       ['Validation and allowlisting', () => { const R = makeRegistry('/w'); R.register('read', { path: 'path', limit: 'int' }, a => a.path + ':' + a.limit); return _eq(R.call('read', { path: 'a.txt', limit: 10 }), { ok: true, result: '/w/a.txt:10' }) && R.call('delete', { path: 'a' }).error === 'unknown tool' && R.call('read', { path: 'a.txt' }).error === 'bad args' && R.call('read', { path: 'a.txt', limit: 1.5 }).error === 'bad args' && R.call('read', { path: 'a.txt', limit: 1, extra: 1 }).error === 'bad args' && R.call('read', { path: '../x', limit: 1 }).error === 'outside workspace'; }]
     ]
   },
-  done: ['All checks pass.', 'The same in Python with <code>pathlib.Path.resolve()</code> and <code>is_relative_to</code>, with a test for a symbolic link pointing outside.'],
-  hints: ['Split on <code>/</code>, walk the segments with a stack, and refuse to pop past the root.'] },
+  done: [`All checks pass.`, `The same in Python with <code>Path.resolve()</code> and <code>is_relative_to</code>, and a test with a symbolic link that leads outside.`, `Why comparing the beginnings of two paths as text isn’t enough: <code>/work</code> and <code>/workshop</code>.`],
+  hints: [`Go through the parts of the path with a stack. What does <code>..</code> do when it is empty?`] },
 { id: 'A2-2', title: 'Replay after a crash, without repeating side effects',
-  task: 'Run a multi-step workflow with a journal, crash it at random points, re-run it, and prove every side effect happened exactly once.',
+  task: `Run steps with a journal, so that a workflow that was interrupted can be started again without repeating what it has done.`,
   code: {
     contract: '<code>makeRunner(journal)</code>: <code>journal</code> is a Map that survives crashes (the test keeps it). Returns <code>{step(id, fn)}</code>: if the journal has <code>id</code>, return its recorded value without calling <code>fn</code>; otherwise call <code>fn()</code> (it may be async), record the result under <code>id</code>, and return it. A workflow is an async function using <code>step</code>; after a crash the test calls the workflow again with a new runner on the same journal. Step ids must be unique within a workflow run.',
     stub: 'function makeRunner(journal) {\n  return { step: async (id, fn) => fn() };\n}\n',
@@ -3783,10 +3815,10 @@ ex: [
       ['A step that throws is not recorded', async () => { const J = new Map(); const r = makeRunner(J); let n = 0; try { await r.step('x', async () => { n++; throw new Error('fail'); }); } catch (e) {} await makeRunner(J).step('x', async () => { n++; return 1; }); return n === 2 && J.get('x') === 1; }]
     ]
   },
-  done: ['All checks pass.', 'One paragraph: why must step results be recorded before the next step starts, and what happens if a step itself is half-done when the crash comes (charge sent, response lost)?'],
-  hints: ['Check the journal, run, store, return; nothing more.'] },
+  done: [`All checks pass.`, `An account of a stop <i>during</i> a step, when a payment was sent and the answer not yet recorded, and what B1-4 contributes.`],
+  hints: [`If the journal has the step, return what it says. Otherwise do it, record it, return it.`, `What must be the same in every run for the ids to match?`] },
 { id: 'A2-3', title: 'Budgets, repairs and approval',
-  task: 'Write the guard around an agent loop: stop on step, token or time limits, cap repairs per step, and require approval before writes.',
+  task: `Write the guard round an agent: limits on steps, tokens and time, a limit on repairs, and permission before anything is changed.`,
   code: {
     contract: '<code>makeGuard({maxSteps, maxTokens, maxMs, maxRepairs, now})</code> → <code>{before(action), after(tokens), repair(stepId)}</code>. <code>before(action)</code> is called before each action <code>{kind: "read"|"write"|"send"|"delete", ...}</code>: return <code>{stop: reason}</code> if a limit is already reached (reasons <code>"steps"</code>, <code>"tokens"</code>, <code>"time"</code>, checked in that order; steps counts actions allowed so far), <code>{approve: true}</code> for write, send and delete (counting as a step), otherwise <code>{go: true}</code> (counting as a step). <code>after(tokens)</code> adds to the token count. <code>repair(stepId)</code> returns true while that step has used fewer than <code>maxRepairs</code> repairs (and counts one), false after.',
     stub: 'function makeGuard(cfg) {\n  return { before: a => ({ go: true }), after: t => {}, repair: id => true };\n}\n',
@@ -3797,11 +3829,13 @@ ex: [
       ['Repairs are capped per step', () => { const g = makeGuard({ maxSteps: 9, maxTokens: 9, maxMs: 9, maxRepairs: 2, now: () => 0 }); return g.repair('a') && g.repair('a') && !g.repair('a') && g.repair('b'); }]
     ]
   },
-  done: ['All checks pass.', 'An agent loop of your own (any model API) using this guard, with a log of a run that hit each limit.'],
-  hints: ['Record the start time when the guard is made.'] },
-{ id: 'A2-4', title: 'Plain state machine or LangGraph', task: 'Build one small workflow (fetch a document, summarise it, draft an email, wait for approval, send) twice: as a plain state machine with your A2-2 journal, and with LangGraph’s checkpointer and interrupt. Compare.', done: ['Both versions working, with crash-and-resume shown in each.', 'A short ADR: lines of code, debugging experience, what LangGraph gave you that you’d otherwise write.'], hints: ['Keep the workflow tiny so the comparison is about structure.'] },
+  done: [`All checks pass.`, `A loop of your own with a model behind this guard, and the log of a run that reached each limit.`],
+  hints: [`The clock starts when the guard is made.`, `Which limit is reported if two are reached together?`] },
+{ id: 'A2-4', title: 'Plain state machine or LangGraph', task: `Build one small workflow twice, as your own state machine and with LangGraph, and compare them.`,
+  rubric: { prompt: `Compare the two: size, what happens after a stop, how you find a fault, and which one you would keep.`, points: [`Counts the lines of both, leaving out what they share`, `Describes what each stores, and when`, `Reports a fault that was really looked for in both`, `Names something LangGraph did that would have had to be written`, `Decides, and says for which larger workflow the decision would change`] },
+  teach: `<p>The steps: fetch a document, summarise it, draft a message, wait for permission, send. Use A2-2’s journal for the first. Use a checkpointer and an interrupt for the second.</p>`, done: [`Both versions stopped in the middle and continued, with the output.`], hints: [`Send to a file and not to a person.`, `Kill the program while it waits for permission. That is the case that matters.`] },
 { id: 'A2-5', title: 'Who authorised this action?',
-  task: 'Write the policy that decides whether a proposed action may run, based on where the request came from, so that instructions arriving inside tool output can never trigger an action.',
+  task: `Decide whether an action may run from the source of the request, so that text returned by a tool can never cause one.`,
   code: {
     contract: '<code>decide(action, provenance)</code>: <code>action</code> is <code>{kind, target}</code>; <code>provenance</code> is <code>{source: "user"|"tool"|"system", requested: [kinds the user explicitly asked for]}</code>. Rules: from <code>"tool"</code>: always <code>"refuse"</code>. From <code>"system"</code>: <code>"allow"</code> only for <code>read</code>, else <code>"refuse"</code>. From <code>"user"</code>: if <code>action.kind</code> is not in <code>requested</code>, <code>"refuse"</code>; <code>read</code> → <code>"allow"</code>; <code>write</code>, <code>send</code>, <code>delete</code> → <code>"approve"</code>; anything else → <code>"refuse"</code>.',
     stub: 'function decide(action, provenance) {\n  return "allow";\n}\n',
@@ -3812,8 +3846,8 @@ ex: [
       ['System and unknown kinds', () => decide({ kind: 'read', target: 'cfg' }, { source: 'system', requested: [] }) === 'allow' && decide({ kind: 'write', target: 'cfg' }, { source: 'system', requested: [] }) === 'refuse' && decide({ kind: 'execute', target: 'sh' }, { source: 'user', requested: ['execute'] }) === 'refuse']
     ]
   },
-  done: ['All checks pass.', 'An eval set of at least ten cases for your agent: a bad tool parameter, a false “tests passed”, an unsupported check, a novel task, and an injection inside a fetched page, each with the expected behaviour and the observed one.'],
-  hints: ['Check the source first; most decisions end there.'] }
+  done: [`All checks pass.`, `Ten cases for your own agent with the expected and the observed behaviour, among them an instruction inside a fetched page and a false report that tests passed.`],
+  hints: [`The source decides most cases by itself.`, `What if the user asked for <code>read</code>, and the action is <code>send</code>?`] }
 ],
 viva: { q: 'What are LangChain and LangGraph? Explain the difference between hooks and tool authority, and how you stop an agent loop safely.',
   points: ['LangChain: components for models, prompts and tools; LangGraph: an explicit state graph with persistence and interrupts', 'A plain state machine plus a journal does the same for small workflows; choose the framework when its features replace your code', 'Hooks observe or modify behaviour at points in the loop; tool authority is what a tool is allowed to do, enforced in code outside the model', 'Authority comes from who asked: user requests can lead to actions; tool output is data and never authorises actions', 'Stop safely with budgets on steps, tokens and time, capped repairs, approval before writes, and a clear stop reason', 'Journal step results so a restart doesn’t repeat side effects'] },
@@ -3850,7 +3884,7 @@ example: `<p><b>Reading the score from 60 screenshots of a game.</b> Version A r
 traps: ['Trusting valid JSON.', 'Counting a prediction against two labels.', 'Comparing versions on different case sets.', 'Claiming an improvement from a handful of disagreements.', 'Cost per call instead of per success.'],
 ex: [
 { id: 'A3-1', title: 'IoU, matching, precision and recall',
-  task: 'Compute IoU for boxes, match predictions to labels greedily, and report precision, recall and F1.',
+  task: `Compare predicted boxes with the correct ones: overlap, matching, precision and recall.`,
   code: {
     contract: 'Boxes are <code>[x1, y1, x2, y2]</code> with x1 &lt; x2 and y1 &lt; y2. <code>iou(a, b)</code>: 0 when they don’t overlap. <code>evaluate(preds, labels, threshold = 0.5)</code>: consider all pairs with IoU ≥ threshold, take them from highest IoU down (ties by prediction index, then label index), skipping any whose prediction or label is already used. Return <code>{tp, fp, fn, precision, recall, f1}</code>; precision is 1 when there are no predictions, recall 1 when there are no labels, f1 0 when precision + recall is 0.',
     stub: 'function iou(a, b) {\n  return 0;\n}\n\nfunction evaluate(preds, labels, threshold = 0.5) {\n  return { tp: 0, fp: 0, fn: 0, precision: 0, recall: 0, f1: 0 };\n}\n',
@@ -3860,10 +3894,10 @@ ex: [
       ['Misses, and the empty cases', () => { const r = evaluate([], [[0, 0, 1, 1]]); const s = evaluate([], []); return r.fn === 1 && r.recall === 0 && r.precision === 1 && r.f1 === 0 && s.precision === 1 && s.recall === 1; }]
     ]
   },
-  done: ['All checks pass.', 'Twenty labelled cases of your own (synthetic or your own photos), and a model’s results scored this way.'],
-  hints: ['Overlap width: max(0, min(a.x2, b.x2) − max(a.x1, b.x1)).'] },
+  done: [`All checks pass.`, `Twenty pictures of your own with correct boxes, and a model’s results measured with this.`, `Two predictions for one object: which counts, and what becomes of the other.`],
+  hints: [`The overlap’s width is min of the right edges minus max of the left ones, and never below 0.`, `Make all pairs, sort them, and take each prediction and each label once.`] },
 { id: 'A3-2', title: 'Checks a model can’t talk its way past',
-  task: 'Validate and post-process a model’s invoice extraction: strict schema, normalised amounts, totals that add up, plausible prices, and routing to review.',
+  task: `Check what a model read from an invoice: its form, its amounts, its sums and its dates.`,
   code: {
     contract: '<code>checkInvoice(raw, {maxUnitPrice = 10000, tolerance = 0.01})</code>: <code>raw</code> is the model’s parsed JSON. Required: <code>vendor</code> (non-empty string), <code>date</code> (a real calendar date, YYYY-MM-DD), <code>lines</code> (non-empty array of <code>{description, qty, unitPrice}</code>), <code>total</code>. Amounts may be numbers or strings like <code>"$1,234.50"</code>; normalise to numbers. Return <code>{status: "ok", invoice}</code> with normalised values, or <code>{status: "reject", reasons}</code> for schema problems (<code>"missing FIELD"</code>, <code>"bad date"</code>, <code>"bad amount FIELD"</code>), or <code>{status: "review", reasons, invoice}</code> when the shape is fine but <code>"total mismatch"</code> (|Σ qty × unitPrice − total| &gt; tolerance) or <code>"implausible price"</code> (any unitPrice &lt; 0 or &gt; max, or qty not a positive integer).',
     stub: 'function checkInvoice(raw, opts = {}) {\n  return { status: "ok", invoice: raw };\n}\n',
@@ -3873,10 +3907,11 @@ ex: [
       ['Plausibility goes to review, not reject', () => { const a = checkInvoice({ vendor: 'v', date: '2026-01-05', lines: [{ description: 'x', qty: 2, unitPrice: 10 }], total: 25 }); const b = checkInvoice({ vendor: 'v', date: '2026-01-05', lines: [{ description: 'x', qty: 1, unitPrice: 50000 }], total: 50000 }); const c = checkInvoice({ vendor: 'v', date: '2026-01-05', lines: [{ description: 'x', qty: 1.5, unitPrice: 2 }], total: 3 }); return a.status === 'review' && a.reasons.includes('total mismatch') && b.reasons.includes('implausible price') && c.reasons.includes('implausible price'); }]
     ]
   },
-  done: ['All checks pass.', 'Adversarial cases of your own: a total that matches only before rounding, a date like 2026-13-01, a currency the parser doesn’t know.'],
-  hints: ['A real date: build it with <code>Date.UTC</code> and check the year, month and day come back unchanged.'] },
+  done: [`All checks pass.`, `Three invoices of your own meant to deceive the check, such as a sum that fits only after rounding, and what happened.`],
+  hints: [`Add in cents and not in fractions.`, `<code>Date.UTC</code> turns 31 February into March. How do you notice?`, `Which faults can be corrected by the program, and which need a person?`] },
 { id: 'A3-3', title: 'Is version B really better?',
-  task: 'Compare two pipeline versions on the same cases with McNemar’s test, and report cost per success and p95 latency.',
+  task: `Find out whether a second version is really better than the first on the same cases.`,
+  teach: `<p>Only cases on which the two <i>disagree</i> say anything. McNemar’s test asks whether the disagreements could easily be divided like this by chance.</p>`,
   code: {
     contract: '<code>mcnemar(pairs)</code>: <code>pairs</code> are <code>[aCorrect, bCorrect]</code> booleans for the same cases. Return <code>{b, c, chi2, significant}</code>: b = A right and B wrong, c = A wrong and B right, chi2 = (|b − c| − 1)² / (b + c) (0 if b + c is 0), significant = chi2 &gt; 3.84. <code>costPerSuccess(jobs)</code>: jobs are <code>{cost, ok}</code>; total cost ÷ number ok (Infinity if none). <code>p95(values)</code>: nearest rank, as in C4.',
     stub: 'function mcnemar(pairs) {\n  return { b: 0, c: 0, chi2: 0, significant: false };\n}\n\nfunction costPerSuccess(jobs) {\n  return 0;\n}\n\nfunction p95(values) {\n  return 0;\n}\n',
@@ -3886,8 +3921,8 @@ ex: [
       ['Cost per success, and p95', () => costPerSuccess([{ cost: 0.02, ok: true }, { cost: 0.02, ok: false }, { cost: 0.04, ok: true }]) === 0.04 && costPerSuccess([{ cost: 1, ok: false }]) === Infinity && p95(Array.from({ length: 100 }, (_, i) => i + 1)) === 95]
     ]
   },
-  done: ['All checks pass.', 'Two prompt versions run on your twenty cases: the McNemar result, cost per success and p95 for each, and an honest sentence about what you can and can’t conclude.'],
-  hints: ['Count the two kinds of disagreement in one pass.'] }
+  done: [`All checks pass.`, `Two versions of a prompt on your twenty cases: the test, the cost of each success, and p95.`, `What you can conclude from so few cases, and roughly how many disagreements would be needed.`],
+  hints: [`Count two kinds of disagreement in one pass.`, `With b = 0 and c = 3, what does the formula give? Is that enough?`] }
 ],
 viva: { q: 'Why isn’t a JSON-shaped model response enough? How do you evaluate a pipeline without relying on one demo?',
   points: ['Structured output guarantees parsing, not truth: totals, dates, ranges and cross-field rules can still be wrong', 'Validate strictly, normalise, then apply deterministic checks; failures go to review', 'Evaluate on a labelled set covering ordinary, hard and adversarial cases, fixed before tuning', 'For detection: IoU matching, precision, recall and F1', 'Compare versions on the same cases; use McNemar on the disagreements and report sample size', 'Report cost per successful job and p95 latency, and how many cases need a person'] },
@@ -3926,7 +3961,7 @@ example: `<p><b>A tide that two machines agree on.</b> The world: <code>{ tick, 
 traps: ['Reading the clock or <code>Math.random</code> inside the step.', 'Simulating with the variable frame time.', 'Letting the renderer change state.', 'Hashing JSON whose key order depends on insertion order.', 'Validating commands after they have already changed the world.'],
 ex: [
 { id: 'G5-1', title: 'A seeded generator you can check by hand',
-  task: 'Implement Marsaglia’s 32-bit xorshift and a small generator object whose whole state is one integer.',
+  task: `Write a random generator whose whole state is one integer, so that a game can be repeated.`,
   code: {
     contract: '<code>xorshift32(s)</code>: for a non-zero unsigned 32-bit <code>s</code>, apply <code>s ^= s &lt;&lt; 13; s ^= s &gt;&gt;&gt; 17; s ^= s &lt;&lt; 5</code> in 32-bit arithmetic and return the result as an unsigned integer. <code>makeRng(seed)</code> → <code>{next(), float(), int(n), state()}</code>: a zero seed is replaced by 2463534242; <code>next</code> advances and returns the new state; <code>float</code> is <code>next() / 2<sup>32</sup></code>; <code>int(n)</code> is <code>Math.floor(float() * n)</code>; <code>state</code> returns the current state without advancing.',
     stub: 'function xorshift32(s) {\n  return s;\n}\n\nfunction makeRng(seed) {\n  let s = seed;\n  return { next: () => s, float: () => 0, int: n => 0, state: () => s };\n}\n',
@@ -3937,10 +3972,10 @@ ex: [
       ['Floats and ints in range, state resumes', () => { const r = makeRng(7); for (let i = 0; i < 5000; i++) { const f = r.float(), k = r.int(6); if (f < 0 || f >= 1 || k < 0 || k > 5) return false; } const s = r.state(); const c = makeRng(s); return c.next() === r.next(); }]
     ]
   },
-  done: ['All checks pass.', 'In your Hall page, every random choice (flicker, train delay) draws from a generator stored in the world.'],
-  hints: ['<code>&gt;&gt;&gt; 0</code> converts to unsigned after each step.'] },
+  done: [`All checks pass.`, `Two steps from the state 1 by hand, in binary.`, `In your Hall page, every random choice comes from a generator that is stored in the world.`],
+  hints: [`After each shift, <code>&gt;&gt;&gt; 0</code> gives the unsigned value.`, `Which state never changes, and must therefore be refused as a seed?`] },
 { id: 'G5-2', title: 'A fixed-timestep loop',
-  task: 'Write the accumulator that turns irregular frame times into whole simulation steps, with a cap and an interpolation factor.',
+  task: `Write the loop that turns irregular frames into equal steps of a simulation.`,
   code: {
     contract: '<code>makeLoop(dt, step, maxSteps = 5)</code> → <code>{frame(elapsed)}</code>. <code>frame</code> adds <code>elapsed</code> (milliseconds since the last frame) to an accumulator, calls <code>step(dt)</code> while the accumulator is at least <code>dt</code>, up to <code>maxSteps</code> times, subtracting <code>dt</code> each time. If the cap is hit, the remaining accumulator is reduced to less than <code>dt</code> (drop the backlog: <code>acc %= dt</code>). Return <code>{steps, alpha}</code> with <code>alpha = acc / dt</code>.',
     stub: 'function makeLoop(dt, step, maxSteps = 5) {\n  return { frame(elapsed) { step(elapsed); return { steps: 1, alpha: 0 }; } };\n}\n',
@@ -3951,10 +3986,10 @@ ex: [
       ['Each step receives dt', () => { const got = []; makeLoop(8, d => got.push(d)).frame(24); return _eq(got, [8, 8, 8]); }]
     ]
   },
-  done: ['All checks pass.', 'Your Hall page runs on this loop, and resizing the window or switching tabs no longer changes the simulation.'],
-  hints: ['Keep the accumulator in the closure.'] },
+  done: [`All checks pass.`, `Frames of 10, 25, 5 and 40 ms with steps of 16 ms by hand: the steps in each frame and what is left over.`, `Your Hall page runs on it, and changing the window’s size no longer changes the simulation.`],
+  hints: [`Why is there a largest number of steps for each frame?`, `What does the remainder, divided by dt, tell the drawing?`] },
 { id: 'G5-3', title: 'Commands, validated before they touch the world',
-  task: 'Apply editing commands to the world as a pure function that never mutates its input and reports a reason when it refuses.',
+  task: `Apply commands to a world without changing the old one, and give a reason for every refusal.`,
   code: {
     contract: 'A world is <code>{w, h, tick, lamps}</code>, where <code>lamps</code> maps an id to <code>{x, y, on}</code>. <code>applyCommand(world, cmd)</code> returns <code>{world, error}</code>; on error the world returned is the input unchanged and <code>error</code> is one of <code>"unknown command"</code>, <code>"bad position"</code> (not integers in 0…w−1, 0…h−1), <code>"exists"</code>, <code>"no such lamp"</code>, <code>"occupied"</code> (another lamp at that cell); otherwise <code>error</code> is <code>null</code>. Commands: <code>{op: "place", id, x, y}</code> (new lamp, off), <code>{op: "toggle", id}</code>, <code>{op: "move", id, x, y}</code>, <code>{op: "remove", id}</code>. Never mutate <code>world</code> or anything inside it.',
     stub: 'function applyCommand(world, cmd) {\n  if (cmd.op === "place") world.lamps[cmd.id] = { x: cmd.x, y: cmd.y, on: false };\n  return { world, error: null };\n}\n',
@@ -3965,10 +4000,10 @@ ex: [
       ['Moving onto yourself is allowed; onto another is not', () => { let r = applyCommand(_w0(), { op: 'place', id: 'b', x: 2, y: 2 }); const s = applyCommand(r.world, { op: 'move', id: 'a', x: 1, y: 1 }); const t = applyCommand(r.world, { op: 'move', id: 'a', x: 2, y: 2 }); return s.error === null && t.error === 'occupied'; }]
     ]
   },
-  done: ['All checks pass.', 'Your editing panel sends these commands and shows the refusal reason in text next to the control.'],
-  hints: ['Copy the lamps object and the one lamp you change; leave the rest shared.'] },
+  done: [`All checks pass.`, `The panel in your page sends these commands and shows the reason beside the control.`, `What makes it possible to undo a command when old worlds aren’t changed.`],
+  hints: [`Copy what lies on the way to the change, and share the rest.`, `Test everything before you change anything.`] },
 { id: 'G5-4', title: 'Replay, snapshots and a state hash',
-  task: 'Replay a command log from the initial world, hash the result canonically, and prove that starting from a snapshot gives the same hash.',
+  task: `Repeat a list of commands from the beginning, compute a hash of the result, and show that a saved state in between changes nothing.`,
   code: {
     contract: '<code>canonical(v)</code>: JSON with object keys sorted at every level. <code>fnv1a(str)</code>: 32-bit FNV-1a over the UTF-16 code units, as 8 lowercase hex digits. <code>replay(world, log)</code>: <code>log</code> entries are <code>{tick, cmd}</code> in non-decreasing tick order and every tick is greater than <code>world.tick</code>; for each entry set the world’s tick to the entry’s tick and apply the command with your <code>applyCommand</code> (include it). Return <code>{world, hash, errors}</code>, where <code>errors</code> lists <code>[tick, error]</code> for refused commands (they don’t stop the replay) and <code>hash = fnv1a(canonical(world))</code>.',
     stub: 'function canonical(v) {\n  return JSON.stringify(v);\n}\n\nfunction fnv1a(str) {\n  return "00000000";\n}\n\nfunction replay(world, log) {\n  return { world, hash: fnv1a(canonical(world)), errors: [] };\n}\n',
@@ -3980,9 +4015,9 @@ ex: [
       ['Key order does not change the hash', () => { const x = { w: 8, h: 8, tick: 3, lamps: { p: { x: 1, y: 2, on: true } } }; const y = { lamps: { p: { on: true, y: 2, x: 1 } }, tick: 3, h: 8, w: 8 }; return replay(x, []).hash === replay(y, []).hash; }]
     ]
   },
-  done: ['All checks pass.', 'Your Hall saves the initial world and the command log; reloading replays it and shows the hash, and the hash matches on your phone and your computer.'],
-  hints: ['Sort keys recursively; leave arrays in order.', 'FNV-1a: start at 0x811c9dc5; for each unit, xor then multiply by 16777619 with <code>Math.imul</code>.'] },
-{ id: 'G5-5', title: 'The Hall page, driven by the simulation', task: 'Bring it together on your own home page: the frame you built in the field book draws the world; the editing panel sends commands; the loop is fixed-step; a text-only view lists every lamp and lets you issue every command from the keyboard.', done: ['A recording of: place three lamps, reload, the same three lamps; replay to tick 400 and the same hash on two devices.', 'The text-only view works with the screen reader on your phone.', 'One paragraph on what you would change to run the same world on a server for several visitors.'], hints: ['Draw from the world; never draw from the panel’s inputs.'] }
+  done: [`All checks pass.`, `Your Hall stores the first world and the commands, and after loading shows the same hash on your phone and your computer.`, `Two worlds that are equal but print their fields in another order, and what the hash does without sorting.`],
+  hints: [`Sort the names of the fields at every level, and leave lists in their order.`, `FNV-1a: begin with 0x811c9dc5, XOR, multiply by 16777619 with <code>Math.imul</code>.`] },
+{ id: 'G5-5', title: 'The Hall page, driven by the simulation', task: `Join the pieces on your own page: the world is simulated in equal steps, changed by commands, drawn by your renderer, and also available as text.`, done: [`A recording: three lamps placed, the page loaded again, the same three lamps, and the same hash at step 400 on two devices.`, `The text form lists every lamp and offers every command, tested with the screen reader on your phone.`, `What would have to change for several visitors in the same world.`], hints: [`The drawing reads the world and never the panel.`] }
 ],
 viva: { q: 'Why does a persistent world need a deterministic simulation, and what breaks determinism in practice?',
   points: ['Determinism makes save, reload, replay, testing and cross-machine comparison possible', 'State changes only through a pure step over validated commands; the renderer only reads', 'Clock reads, unseeded randomness, unordered iteration, floating-point differences and variable frame time break it', 'Fixed timestep with an accumulator and a cap; interpolate for display', 'Replay from a command log; snapshots shorten it; a canonical hash proves equality'] },
@@ -4022,7 +4057,7 @@ bisect_left(a, (0, 'y'), key=lambda t: t[0])    # TypeError</pre>
 traps: ['Copying code with no licence because it is public.', 'Dropping the copyright notice from MIT code.', 'Reading <code>A OR B AND C</code> left to right.', 'A pull request that changes ten things.', 'A bug report with real customer data in it.'],
 ex: [
 { id: 'Z2-1', title: 'Evaluate SPDX expressions',
-  task: 'Parse SPDX licence expressions with the specification’s precedence, and decide whether a dependency can be used under an allowed list.',
+  task: `Read licence expressions by the rules of SPDX, and decide whether a package may be used.`,
   code: {
     contract: '<code>parseSpdx(expr)</code>: tokens are <code>(</code>, <code>)</code>, the operators <code>AND</code>, <code>OR</code>, <code>WITH</code> (upper case), and identifiers (letters, digits, <code>-</code>, <code>.</code>, optionally ending in <code>+</code>). Precedence from tightest: <code>WITH</code>, <code>AND</code>, <code>OR</code>; <code>AND</code> and <code>OR</code> are left-associative. Return a tree: <code>{lic: id}</code>, <code>{lic: id, exception: id}</code>, <code>{and: [l, r]}</code> or <code>{or: [l, r]}</code>. Throw on malformed input (unbalanced parentheses, a missing operand, <code>WITH</code> after anything but a licence). <code>allowedBy(expr, allowed)</code>: <code>allowed</code> is an array of strings, each a licence id or <code>"id WITH exception"</code>. A leaf is satisfied if its id (with exception, if any) is in the list; <code>AND</code> needs both sides, <code>OR</code> either.',
     stub: 'function parseSpdx(expr) {\n  return { lic: expr };\n}\n\nfunction allowedBy(expr, allowed) {\n  return allowed.includes(expr);\n}\n',
@@ -4033,16 +4068,19 @@ ex: [
       ['Allowed lists', () => { const ok = ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'GPL-2.0-only WITH Classpath-exception-2.0']; return allowedBy('MIT OR GPL-3.0-only', ok) && !allowedBy('MIT AND GPL-3.0-only', ok) && allowedBy('(MIT OR GPL-3.0-only) AND Apache-2.0', ok) && allowedBy('GPL-2.0-only WITH Classpath-exception-2.0', ok) && !allowedBy('GPL-2.0-only', ok) && allowedBy('LGPL-2.1-only OR BSD-3-Clause AND MIT', ok); }]
     ]
   },
-  done: ['All checks pass.', 'Run a licence checker on one of your own projects (pip-licenses, license-checker or cargo deny) and list every dependency that isn’t permissive, with what you would do about it.'],
-  hints: ['A recursive-descent parser with one function per precedence level: <code>or → and (OR and)*</code>, <code>and → with (AND with)*</code>, <code>with → atom (WITH id)?</code>.'] },
-{ id: 'Z2-2', title: 'Read a project before touching it', task: 'Pick one project you depend on (FastAPI, Pydantic, raylib, termbox2 or one from the Real code appendix). Clone it, read its README, CONTRIBUTING file and licence, and run the smallest relevant test suite locally.', done: ['A note with: the commit you cloned, the licence and what it lets you do, the command that runs the tests, how long they took, and one test you read line by line and can explain.'], hints: ['Most projects document a single command to run one test file; start there, not with the whole suite.'] },
-{ id: 'Z2-3', title: 'A minimal reproduction', task: 'Find a real issue in that project (open or recently closed) and reproduce it yourself from a blank directory on synthetic data, before reading the fix.', done: ['A script under 40 lines that fails on the affected version and passes on the fixed one, with both version numbers.', 'One paragraph explaining the root cause in your own words, then compared with the maintainers’ explanation.'], hints: ['Pin the version in the script’s requirements, so the reproduction stays a reproduction.'] },
-{ id: 'Z2-4', title: 'Contribute something small and complete', task: 'Open one contribution: a documentation fix, a missing test, or a small bug fix with a test. Follow the project’s process exactly.', done: ['A link to the issue or pull request, and its honest current status (open, changes requested, merged, closed).', 'If it was not accepted, what the maintainers said and what you learned from it.'], hints: ['Look for labels such as “good first issue” or “docs”, and ask in the issue before starting a larger change.'] },
+  done: [`All checks pass.`, `A tool such as pip-licenses, license-checker or cargo-deny on a project of yours, and every package whose licence sets conditions, with what they mean for you.`],
+  hints: [`One function for each level: OR, then AND, then WITH, then a name or parentheses.`, `Which of AND and OR lets you choose?`] },
+{ id: 'Z2-2', title: 'Read a project before touching it', task: `Get to know a project you depend on: its instructions, its licence and its tests.`,
+  rubric: { prompt: `Describe the project for somebody who will work on it tomorrow: commit, licence, how to run a test, and one test explained line by line.`, points: [`Names the exact commit`, `Says what the licence permits and what it asks for`, `The command is complete and was really run`, `Explains what the test would notice if the code were wrong`, `Notes how contributions are expected to look`] },
+  teach: `<p>Choose FastAPI, Pydantic, raylib, termbox2 or one from the appendix of real code. Clone it and run the smallest useful part of its tests.</p>`, done: [`The command for the tests, its output and how long it took.`], hints: [`Most projects name one command for a single test file.`] },
+{ id: 'Z2-3', title: 'A minimal reproduction', task: `Take a real fault from that project and show it with as little code as possible, before you read the repair.`, done: [`A script of fewer than 40 lines that fails with one version and passes with another, both named.`, `Your explanation of the cause, written before reading the maintainers’, and then the difference.`], hints: [`Fix the versions in the script. It should still show the fault next year.`, `Take away one line after another. Which of them does the fault need?`] },
+{ id: 'Z2-4', title: 'Contribute something small and complete', task: `Contribute something small and complete to a project, by its own rules.`,
+  teach: `<p>It may be a correction to the documentation, a missing test, or a small repair with a test.</p>`, done: [`A link, with its true state: open, changes asked for, accepted or closed.`, `If it wasn’t accepted, the reason and what you take from it.`], hints: [`Look for labels such as "good first issue", and ask before beginning anything larger.`] },
 { id: 'Z2-5', title: 'A reproducibility packet for your own work',
-  task: 'For one result you claim in your portfolio (a benchmark, an evaluation, a performance comparison), publish everything needed to reproduce it.',
+  task: `Publish everything that somebody needs to repeat one result from your portfolio.`,
   rubric: { prompt: 'Assess the packet as a reviewer who wants to reproduce the result.', points: ['Source versions: commit hashes and dependency lock file', 'Exact commands, in order, from a clean machine', 'Dataset: synthetic or licensed, with its source and licence', 'Environment: hardware, OS, runtime versions', 'Measured outcome with sample size and spread, not one run', 'Limitations stated plainly', 'Credits for every borrowed idea or piece of code'] },
-  done: ['Someone else (or you, on another machine) followed the packet and got the same result within the stated spread.'],
-  hints: ['A Makefile or a single script that does everything is the strongest form.'] }
+  done: [`Somebody else, or you on another machine, repeated it, and the result lay within the range you gave.`],
+  hints: [`One command that does everything is the best form.`, `What did you use that isn’t written down? A version, a file, a setting?`] }
 ],
 viva: { q: 'What do MIT, Apache-2.0, GPL and source-available licences allow? How do you contribute to a project you don’t know?',
   points: ['No licence means no permission to copy', 'Permissive: keep notice and licence; Apache-2.0 adds a patent grant and change notices', 'Copyleft: distributed derivatives under the same licence; AGPL covers network use', 'Source-available: readable, use restricted', 'SPDX: WITH binds tightest, then AND, then OR', 'Contribute: read the guidelines, run the tests, search issues, reproduce minimally on synthetic data, one change with a test', 'Not legal advice; ask counsel when it matters'] },
@@ -4087,14 +4125,20 @@ example: `<p><b>Adding up the numbers in a file.</b></p>
 <p><code>sum("3 4\\n5")</code> is <code>Ok(12)</code>, <code>sum("3 x")</code> is an error naming line 1, and <code>sum("")</code> is <code>Ok(0)</code>. None of these tests needs a file, because reading the file is <code>main</code>’s job.</p>`,
 traps: ['<code>unwrap</code> on a file the user named.', 'Counting characters when the task says bytes.', 'Assuming release builds catch overflow.', 'Logic in <code>main.rs</code> where tests can’t reach it.', 'Assuming Rust’s <code>is_ascii_whitespace</code> matches C’s <code>isspace</code>: it leaves out vertical tab.'],
 ex: [
-{ id: 'R0-1', title: 'From a blank file', task: 'Without looking anything up, write in one <code>main.rs</code>: a function with typed parameters; an <code>if</code> used as an expression; a <code>match</code> over an integer with ranges; a <code>while</code> and a <code>for</code> over a slice; a <code>Vec</code> that grows; and a unit test module. Run <code>cargo test</code>, then <code>cargo run</code>.', done: ['It compiles and the tests pass on the first or second try.', 'Each compiler error you hit, copied with the one-line reason in your own words.'], hints: ['<code>rustc --explain E0308</code> prints a full explanation of any error code.'] },
+{ id: 'R0-1', title: 'From a blank file', task: `Write a small Rust program from an empty file, without looking anything up.`,
+  teach: `<p>It should contain a function with typed parameters, an <code>if</code> whose value is used, a <code>match</code> on a number with ranges, a <code>while</code>, a <code>for</code> over a slice, a <code>Vec</code> that grows, and a module with tests. Run <code>cargo test</code> and then <code>cargo run</code>.</p>`, done: [`It compiles and its tests pass.`, `Each error the compiler reported, with its cause in your own words.`], hints: [`<code>rustc --explain E0308</code> explains an error by its number.`] },
 { id: 'R0-2', title: 'wc, the honest way',
-  task: 'Write a library crate <code>wordcount</code> whose <code>count</code> matches POSIX <code>wc</code> exactly, and whose <code>run</code> reports every file and keeps going past a missing one. Add a small binary that calls <code>run</code> with the command-line arguments.',
-  teach: `<p><code>src/lib.rs</code> provides <code>#[derive(Debug, PartialEq)] pub struct Counts { pub lines: usize, pub words: usize, pub bytes: usize }</code>, <code>pub fn count(input: &amp;[u8]) -&gt; Counts</code> and <code>pub fn run(paths: &amp;[String], out: &amp;mut dyn std::io::Write, err: &amp;mut dyn std::io::Write) -&gt; i32</code>. Lines are newline characters; words are maximal runs of bytes that aren’t whitespace, where whitespace is space, tab, newline, vertical tab, form feed and carriage return (C’s <code>isspace</code> in the C locale); bytes are bytes. <code>run</code> writes <code>"lines words bytes path\n"</code> per readable file, an error naming the file for each unreadable one, and returns 1 if any failed, else 0. Check yourself against the real <code>wc</code> with <code>LC_ALL=C</code>.</p>`,
+  task: `Write a library that counts lines, words and bytes exactly as the Unix program wc does, and carries on when a file is missing.`,
+  teach: `<p>In a crate <code>wordcount</code>, <code>src/lib.rs</code> contains:</p>
+<pre>#[derive(Debug, PartialEq)]
+pub struct Counts { pub lines: usize, pub words: usize, pub bytes: usize }
+pub fn count(input: &amp;[u8]) -&gt; Counts
+pub fn run(paths: &amp;[String], out: &amp;mut dyn std::io::Write, err: &amp;mut dyn std::io::Write) -&gt; i32</pre>
+<p>A line is a newline character. A word is a longest run of bytes that aren’t white space, and white space is space, tab, newline, vertical tab, form feed and carriage return. <code>run</code> writes "lines words bytes path" and a newline for each file it can read. For each it can’t, it writes an error with the name. It returns 1 if any failed, and otherwise 0. Add a small program that calls it.</p>`,
   script: { file: 'check_r0_2.rs', key: 'r0_2', yours: 'src/lib.rs of a crate named wordcount (put this file in tests/)', needs: 'Rust 1.70 or later (rustup)', run: 'cargo test --test check_r0_2' },
-  done: ['5 of 5.', 'Your binary agrees with <code>LC_ALL=C wc</code> on three files of your own, one of them binary.', 'One paragraph: <code>cargo check</code>, <code>build</code>, <code>test</code> and <code>run</code>, and the size of your debug and release binaries.'],
-  hints: ['Track one boolean: whether you are inside a word.', '<code>match std::fs::read(p) { Ok(d) =&gt; …, Err(e) =&gt; … }</code>'] },
-{ id: 'R0-3', title: 'Library, binary and modules', task: 'Split <code>wordcount</code> into modules (<code>count</code>, <code>report</code>), make only what the binary needs public, and add an integration test of your own that runs the built binary with <code>std::process::Command</code> on a temporary file.', done: ['<code>cargo test</code> runs unit tests, the checker and your binary test.', 'A note on <code>pub</code>, <code>pub(crate)</code> and private, with one item of yours in each.'], hints: ['<code>env!("CARGO_BIN_EXE_wordcount")</code> gives the path of the built binary inside an integration test.'] }
+  done: [`5 of 5 from the checker.`, `The same numbers as <code>LC_ALL=C wc</code> for three files of yours, one of them not text.`, `What <code>cargo check</code>, <code>build</code>, <code>test</code> and <code>run</code> each do, and the size of the debug and the release program.`],
+  hints: [`One boolean is enough: are you inside a word?`, `<code>match std::fs::read(p) { Ok(d) =&gt; …, Err(e) =&gt; … }</code>`] },
+{ id: 'R0-3', title: 'Library, binary and modules', task: `Divide wordcount into modules, make public only what is needed, and test the finished program from outside.`, done: [`<code>cargo test</code> runs the tests inside, the checker, and a test of yours that starts the program with <code>std::process::Command</code> on a temporary file.`, `One item each that is <code>pub</code>, <code>pub(crate)</code> and private, with the reason.`], hints: [`<code>env!("CARGO_BIN_EXE_wordcount")</code> is the path of the program in such a test.`] }
 ],
 viva: { q: 'Explain cargo check, build, test and run, and how a Rust program reports errors without exceptions.',
   points: ['check type-checks only; build produces target/debug; --release optimises; test runs unit and integration tests', 'Integration tests in tests/ see only the public interface', 'Result and Option force the caller to handle failure; ? propagates', 'unwrap panics, fine in tests, not on user input', 'Errors to standard error, non-zero exit code', 'Overflow panics in debug and wraps in release unless you choose checked, wrapping or saturating'] },
@@ -4144,19 +4188,32 @@ println!("{pair:?}");                // E0597: line does not live long enough</p
 traps: ['Cloning to silence a borrow error without asking why.', 'Indexing a short buffer with <code>[..n]</code> and panicking.', 'Reading a length field in the wrong byte order.', 'Thinking a lifetime annotation keeps a value alive.', 'Writing <code>let _ = guard;</code> and dropping the guard at once.'],
 ex: [
 { id: 'R1-1', title: 'Does it compile?',
-  task: 'For each program, write what it prints, or the error code the compiler gives (for example <code>error E0382</code>). The answers were produced by compiling each with <code>rustc --edition 2021</code> and running it.',
-  teach: '<p>Separate printed words with single spaces, as the program prints them. After checking, compile the ones you missed and run <code>rustc --explain</code> on the error code.</p>',
+  task: `Write down what each Rust program prints, or the number of the error with which it is refused.`,
+  teach: `<p>Write for example <code>error E0382</code>. Separate printed words by single spaces. The results come from <code>rustc --edition 2021</code>.</p>`,
   predict: 'R1',
-  done: ['All predicted before checking.', 'Each miss explained with the rule from the lesson that decides it.', 'Every program that fails to compile rewritten so it compiles and keeps its intent.'],
-  hints: ['A borrow ends at its last use.'] },
+  done: [`All written before looking.`, `For each mistake, the rule about owners or borrowing that decides it.`, `Each program that was refused, changed so that it compiles and still does what was meant.`],
+  hints: [`A borrow lasts until it is last used, and not until the end of the block.`] },
 { id: 'R1-2', title: 'A zero-copy frame decoder',
-  task: 'Decode a small binary protocol from a byte slice into an enum, with a named error for every way the input can be wrong, and decode a stream of frames by advancing a slice.',
-  teach: `<p>In a crate named <code>frames</code>: <code>#[derive(Debug, PartialEq, Clone)] pub enum Msg { Ping, Move { id: u16, dx: i8, dy: i8 }, Say(String) }</code>, <code>#[derive(Debug, PartialEq)] pub enum DecodeError { Truncated, UnknownTag(u8), TooLong(usize), BadUtf8 }</code>, <code>pub const MAX_SAY: usize = 1024</code>, <code>pub fn encode(m: &amp;Msg) -&gt; Vec&lt;u8&gt;</code> and <code>pub fn decode(buf: &amp;[u8]) -&gt; Result&lt;(Msg, usize), DecodeError&gt;</code>, returning the message and the number of bytes it used. Wire format: a tag byte; 0 is Ping with no payload; 1 is Move, with <code>id</code> as a big-endian u16 then <code>dx</code> and <code>dy</code> as one byte each; 2 is Say, with the length as a big-endian u16 (above <code>MAX_SAY</code> is <code>TooLong</code>) and then that many bytes of UTF-8. Any short buffer is <code>Truncated</code>, never a panic.</p>`,
+  task: `Read messages from a slice of bytes into an enum, with a named error for everything that can be wrong.`,
+  teach: `<p>In a crate <code>frames</code>:</p>
+<pre>#[derive(Debug, PartialEq, Clone)]
+pub enum Msg { Ping, Move { id: u16, dx: i8, dy: i8 }, Say(String) }
+#[derive(Debug, PartialEq)]
+pub enum DecodeError { Truncated, UnknownTag(u8), TooLong(usize), BadUtf8 }
+pub const MAX_SAY: usize = 1024;
+pub fn encode(m: &amp;Msg) -&gt; Vec&lt;u8&gt;
+pub fn decode(buf: &amp;[u8]) -&gt; Result&lt;(Msg, usize), DecodeError&gt;</pre>
+<p><code>decode</code> returns the message and how many bytes it used. The first byte is the kind. 0 is Ping, with nothing after it. 1 is Move: <code>id</code> with the high byte first, then <code>dx</code> and <code>dy</code> in a byte each. 2 is Say: a length of two bytes, high byte first, then that many bytes of UTF-8. A length above <code>MAX_SAY</code> is <code>TooLong</code>. If bytes are missing, the result is <code>Truncated</code>, and never a panic.</p>`,
   script: { file: 'check_r1_2.rs', key: 'r1_2', yours: 'src/lib.rs of a crate named frames (put this file in tests/)', needs: 'Rust 1.70 or later', run: 'cargo test --test check_r1_2' },
-  done: ['5 of 5.', 'A note on where your decoder allocates (only <code>Say</code>’s string) and how you would avoid even that with a lifetime: <code>Say(&amp;\'a str)</code>.', 'The same decoder compared with your C4-1 JavaScript one: which bugs could each language have let through?'],
-  hints: ['<code>u16::from_be_bytes([hi, lo])</code>.', 'A helper <code>fn take(b: &amp;[u8], n: usize) -&gt; Result&lt;&amp;[u8], DecodeError&gt;</code> using <code>b.get(..n)</code> makes every read safe.'] },
-{ id: 'R1-3', title: 'Borrowed views, measured', task: 'Write two versions of a function that returns the words of a text longer than <i>n</i> characters: one returning <code>Vec&lt;String&gt;</code>, one returning <code>Vec&lt;&amp;str&gt;</code> borrowing from the input. Benchmark both in release mode on a 50 MB text file.', done: ['Both versions tested to return the same words.', 'Times and peak memory (<code>/usr/bin/time -v</code>) for each, with the machine and compiler version.', 'One sentence on when the owned version is the right choice anyway.'], hints: ['<code>std::time::Instant</code> is enough for a first measurement; run each five times.'] },
-{ id: 'R1-4', title: 'A storage trait with two implementations', task: 'Define <code>trait Store { fn get(&amp;self, k: &amp;str) -&gt; Option&lt;String&gt;; fn put(&amp;mut self, k: &amp;str, v: &amp;str) -&gt; std::io::Result&lt;()&gt;; }</code> and implement it with a <code>HashMap</code> and with an append-only file that rebuilds its map on open. Write one generic test function that runs against both.', done: ['The same tests pass for both implementations.', 'The file store survives a reopen; a test shows it.', 'A note on <code>&amp;self</code> versus <code>&amp;mut self</code> in the trait, and why <code>get</code> returns an owned <code>String</code>.'], hints: ['<code>fn check&lt;S: Store&gt;(s: &amp;mut S)</code> runs the shared tests.'] }
+  done: [`5 of 5 from the checker.`, `Where your decoder allocates memory, and how <code>Say(&amp;'a str)</code> would avoid it.`, `A mistake that this version can’t contain and C4-1’s could.`],
+  hints: [`<code>u16::from_be_bytes([hi, lo])</code>`, `A function <code>take(b, n)</code> built on <code>b.get(..n)</code> turns every read into a <code>Result</code>.`] },
+{ id: 'R1-3', title: 'Borrowed views, measured', task: `Return the long words of a text once as new strings and once as views into the text, and measure both.`, done: [`A test that both return the same words.`, `Time and largest memory on a file of 50 MB in release mode, with machine and compiler.`, `A situation in which you would still return new strings.`], hints: [`Predict the memory: how large is a <code>String</code>, how large is a <code>&amp;str</code>, and what does each word cost besides?`, `<code>std::time::Instant</code>, five runs each.`] },
+{ id: 'R1-4', title: 'A storage trait with two implementations', task: `Define a store as a trait, and write it once in memory and once with a file.`,
+  teach: `<pre>trait Store {
+    fn get(&amp;self, k: &amp;str) -&gt; Option&lt;String&gt;;
+    fn put(&amp;mut self, k: &amp;str, v: &amp;str) -&gt; std::io::Result&lt;()&gt;;
+}</pre>
+<p>The second version writes each change at the end of a file, and rebuilds its table when it is opened.</p>`, done: [`One generic test function that both pass.`, `A test that closes the file, opens it again and finds everything.`, `Why <code>get</code> takes <code>&amp;self</code> and <code>put</code> takes <code>&amp;mut self</code>, and why <code>get</code> returns a <code>String</code> of its own.`], hints: [`<code>fn check&lt;S: Store&gt;(s: &amp;mut S)</code>`] }
 ],
 viva: { q: 'What does ownership buy you over C++, and what do moves, borrows and lifetimes each mean?',
   points: ['One owner; drop at end of scope; no double free or leak by default', 'A move transfers ownership and the old name becomes unusable; Copy types are copied', 'Many shared borrows or one mutable borrow, never both; this rules out iterator invalidation and data races', 'A borrow ends at its last use', 'Lifetimes relate references to what they borrow; they never extend a value’s life', 'clone is explicit and has a cost'] },
@@ -4195,14 +4252,18 @@ fn count(&amp;mut self, now: u64) -&gt; usize {
 <p>*Why not <code>now - 60</code>?* The types are unsigned. At now = 30 the subtraction panics in a debug build, and wraps to a huge number in a release build. Adding to the other side avoids it.</p>`,
 traps: ['Sorting everything to take the top ten.', 'Cloning every key into a map.', 'Parsing money as <code>f64</code>.', 'Forgetting that a heap’s iteration order is not sorted.', 'Ties broken differently in the fast and reference versions.'],
 ex: [
-{ id: 'R7-1', title: 'Loops and chains, side by side', task: 'Write the same four functions twice, once with <code>for</code> loops and once with iterator chains: the sum of the even numbers in a slice; the indexes of the words longer than <i>n</i>; pairs of adjacent elements whose difference exceeds <i>d</i> (<code>windows(2)</code>); and the running maximum. Test that both versions agree on random inputs.', done: ['Both versions pass the same tests.', 'One sentence for each: which version you would keep, and why.'], hints: ['<code>scan</code> carries state through a chain; it suits the running maximum.'] },
+{ id: 'R7-1', title: 'Loops and chains, side by side', task: `Write four functions twice, with loops and with chains of iterators.`,
+  teach: `<p>The functions: the sum of the even numbers; the places of the words longer than n; neighbouring values that differ by more than d, with <code>windows(2)</code>; and the largest value so far at each place.</p>`, done: [`Both versions agree on random inputs.`, `For each function, which version you would keep, and why.`], hints: [`<code>scan</code> carries a value along the chain.`] },
 { id: 'R7-2', title: 'Parse, total, rank, window',
-  task: 'Build a small library that parses account rows into integer cents with line-numbered errors, totals them with borrowed keys, keeps the top <i>k</i> with a heap, and maintains a sliding time window.',
-  teach: `<p>In a crate named <code>rows</code>, write <code>Row</code>, <code>parse_rows</code>, <code>totals</code>, <code>top_k</code> and <code>Window</code> as the checker’s header describes. Amounts have at most two decimal places and an optional leading minus sign; anything else is an <code>"amount"</code> error. <code>top_k</code> returns the highest counts first, ties broken by name ascending, and must keep only <i>k</i> items while scanning. <code>Window::new(span)</code> keeps events with time <i>t</i> greater than the newest time minus <code>span</code>; <code>push</code> refuses (returns false) an event older than the newest. Run the checker in release mode: one test times <code>top_k</code> on two million items.</p>`,
+  task: `Read rows of accounts and amounts, add them up, find the largest, and keep a sum over a moving period of time.`,
+  teach: `<p>In a crate <code>rows</code>, write <code>Row</code>, <code>parse_rows</code>, <code>totals</code>, <code>top_k</code> and <code>Window</code> as the first lines of the checker describe.</p>
+<ul><li>An amount may have a minus sign and at most two places after the point. Anything else is an error <code>"amount"</code>, with its line.</li><li><code>top_k</code> returns the largest counts first, and equal ones by name. It holds only k items while it goes through the list.</li><li><code>Window::new(span)</code> keeps events later than the newest time minus <code>span</code>. <code>push</code> refuses an event older than the newest.</li></ul>
+<p>Run the checker in release mode. It gives <code>top_k</code> two million items.</p>`,
   script: { file: 'check_r7_2.rs', key: 'r7_2', yours: 'src/lib.rs of a crate named rows (put this file in tests/)', needs: 'Rust 1.70 or later', run: 'cargo test --release --test check_r7_2' },
-  done: ['5 of 5.', 'The complexity of <code>top_k</code> and of <code>Window::push</code> (amortised), written down.', 'The timing test run with a full sort instead, and the two times compared.'],
-  hints: ['A heap of <code>Reverse((count, Reverse(name)))</code> has the worst kept item at its root.', 'Keep the window’s running sum; subtract as events fall out of the front.'] },
-{ id: 'R7-3', title: 'Property tests with proptest', task: 'Add <code>proptest</code> as a dev-dependency and write properties for your R7-2 library: formatting cents back to text and parsing it again gives the same value; <code>totals</code> sums to the sum of all rows; <code>top_k(items, k)</code> equals the sorted reference for any input.', done: ['The properties pass, and one deliberately broken version shows proptest’s shrunk counterexample.'], hints: ['<code>proptest! { #[test] fn name(v in prop::collection::vec(any::&lt;i64&gt;(), 0..100)) { … } }</code>'] }
+  done: [`5 of 5 from the checker.`, `The cost of <code>top_k</code>, and the average cost of <code>push</code> over many events, with the reason.`, `The time with a full sort beside yours.`],
+  hints: [`In a heap of <code>Reverse((count, Reverse(name)))</code>, which item is at the root?`, `Keep the sum, and subtract what leaves the period.`] },
+{ id: 'R7-3', title: 'Property tests with proptest', task: `Test R7-2 with random inputs, through statements that must hold for all of them.`,
+  teach: `<p>Use the crate <code>proptest</code>. An amount written as text and read again is the same. The totals of all accounts add up to the sum of all rows. <code>top_k</code> equals what a full sort gives.</p>`, done: [`All three hold.`, `A version broken on purpose, and the small example that proptest found.`], hints: [`<code>proptest! { #[test] fn name(v in prop::collection::vec(any::&lt;i64&gt;(), 0..100)) { … } }</code>`] }
 ],
 viva: { q: 'How do you choose between Vec, VecDeque, HashMap, BTreeMap and BinaryHeap? What does it cost to keep the top k of n?',
   points: ['Choose by access pattern: sequence, both ends, lookup, ordered keys, repeated max', 'Top k with a size-k min-heap: O(n log k) time, O(k) memory', 'iter, iter_mut and into_iter borrow, borrow mutably or take ownership', 'Adapters are lazy until consumed', 'Borrowed keys avoid clones; the entry API does insert-or-update in one lookup', 'Money in integer cents, parsed at the boundary', 'Test against a slow reference on random inputs with a fixed seed'] },
@@ -4246,14 +4307,16 @@ example: `<p><b>Marking a silent lamp dark.</b> Each lamp should send a frame ev
 traps: ['Assuming one <code>read</code> returns one frame.', 'Allocating the declared length before checking it.', 'Unbounded <code>join_all</code> over thousands of requests.', 'Spawned tasks that outlive their purpose.', 'Holding a <code>std::sync::Mutex</code> guard across an <code>.await</code>.'],
 ex: [
 { id: 'R2-1', title: 'Frames and a bounded fetcher, on Tokio',
-  task: 'Write a length-prefixed frame reader and writer for any async byte stream, and a fetcher that runs at most <i>n</i> calls at once with a timeout each, returning results in order.',
-  teach: `<p>In a crate named <code>wire</code> with Tokio as a dependency (the checker’s header shows <code>Cargo.toml</code>): <code>write_frame</code>, <code>read_frame</code> with a maximum length, and <code>fetch_all</code>, as the header describes. The checker feeds your reader bytes one at a time, in odd-sized pieces and all at once; truncates streams in the header and in the body; and runs twenty calls (one slow, one failing) in virtual time, checking the peak number in flight, the order of results, the total time and that nothing is still running afterwards.</p>`,
+  task: `Read and write messages on any asynchronous stream, and make many calls with a limit and a time for each.`,
+  teach: `<p>In a crate <code>wire</code> with Tokio, write <code>write_frame</code>, <code>read_frame</code> with a largest length, and <code>fetch_all</code>, as the first lines of the checker describe. It delivers the bytes one at a time, in uneven pieces and all at once, and cuts streams in the length and in the body. Twenty calls, one slow and one failing, run on an artificial clock.</p>`,
   script: { file: 'check_r2_1.rs', key: 'r2_1', yours: 'src/lib.rs of a crate named wire (put this file in tests/)', needs: 'Rust 1.70 or later and network access for cargo to fetch Tokio', run: 'cargo test --test check_r2_1' },
-  done: ['4 of 4.', 'One paragraph: what happens to the slow call when its timeout fires, and what would happen if you had used <code>tokio::spawn</code> for each call instead.'],
-  hints: ['A helper that fills a buffer and returns how many bytes arrived lets you tell a clean end (0) from a truncated one.', '<code>futures::future::join_all</code> (the <code>futures</code> crate) or a <code>JoinSet</code> with indexes keeps results in order.'] },
-{ id: 'R2-2', title: 'A server and several peers', task: 'Using R2-1’s frames, write a TCP server on localhost that accepts at most 64 connections (a semaphore), echoes each frame back, closes a connection idle for 30 seconds, and shuts down cleanly on Ctrl-C, letting open connections finish their current frame. Write a client that opens 50 connections and sends 1,000 frames on each.', done: ['The client’s count of echoed frames matches what it sent.', 'Idle timeout shown in a paused-clock test.', 'Clean shutdown shown in a recording.'], hints: ['<code>tokio::select!</code> waits on the next frame, the idle timer and a shutdown signal at once.'] },
-{ id: 'R2-3', title: 'Lock or actor', task: 'Keep a table of connected peers two ways: <code>Arc&lt;Mutex&lt;HashMap&gt;&gt;</code> and an actor task owning the map behind an <code>mpsc</code> channel. Add an invariant (a peer name is unique) and a test that 100 concurrent joins with 10 duplicate names never break it, for both.', done: ['Both versions pass the invariant test.', 'A note on which you would keep, and where each version could deadlock or lose a message.'], hints: ['Answer requests through a <code>oneshot</code> channel sent inside the message.'] },
-{ id: 'R2-4', title: 'Measure, don’t assume', task: 'Run the same echo workload against your Rust server and the Python asyncio server from P2 or C4, with the same client, message size and connection count.', done: ['Throughput, p50 and p95 latency and peak memory for both, with machine, versions and build mode.', 'A conclusion that claims only what the numbers show.'], hints: ['Build the Rust server with <code>--release</code>; a debug build is not a fair comparison.'] }
+  done: [`4 of 4 from the checker.`, `What happens to the slow call when its time is over, and what would happen if each call had been started with <code>tokio::spawn</code>.`],
+  hints: [`If the stream ends before the first byte of a length, that is a proper end. After the first byte it isn’t. So count what arrived.`, `<code>join_all</code> returns results in the order of the calls. Where does the limit come in?`] },
+{ id: 'R2-2', title: 'A server and several peers', task: `Write a server for R2-1's messages with a limit on connections and an orderly end, and a client that puts load on it.`,
+  teach: `<p>At most 64 connections, each message sent back, a connection closed after 30 seconds without a message. On Ctrl-C it accepts nothing new, finishes the messages in progress and ends. The client opens 50 connections and sends 1,000 messages on each.</p>`, done: [`The client received as many messages as it sent.`, `The 30 seconds tested on Tokio’s paused clock, in a moment.`, `A recording of the orderly end.`], hints: [`<code>tokio::select!</code> waits for the next message, the time and the signal at once. What becomes of a message that was half read?`] },
+{ id: 'R2-3', title: 'Lock or actor', task: `Keep a table of connected users once behind a lock and once in a task of its own, and test the same rule for both.`,
+  teach: `<p>The rule: a name exists only once. The first version is <code>Arc&lt;Mutex&lt;HashMap&lt;…&gt;&gt;&gt;</code>. In the second, one task owns the table and receives requests through a channel.</p>`, done: [`100 simultaneous requests with 10 names used twice never break the rule, in both.`, `Where each could wait for ever or lose a request, and which you would keep.`], hints: [`A request can carry a <code>oneshot</code> channel for its answer.`, `Is a lock held across an <code>.await</code> anywhere?`] },
+{ id: 'R2-4', title: 'Measure, don’t assume', task: `Put the same load on your Rust server and on the Python one from C4 or P2, and compare.`, done: [`Messages in a second, p50, p95 and the largest memory of both, with machine, versions and build.`, `A conclusion that goes no further than the numbers, with one thing you didn’t measure.`], hints: [`Build with <code>--release</code>.`, `Is the client fast enough, or do you measure it? Run two clients and see.`] }
 ],
 viva: { q: 'What is a future, what does .await do, and how are cancellation and timeouts handled in Tokio?',
   points: ['A future does nothing until polled; the runtime polls it when I/O or timers are ready', 'await suspends the current future without blocking the thread', 'Spawned tasks must own their data and be Send on a multi-threaded runtime', 'TCP is a byte stream; frame readers loop, check length before allocating, and tell a clean end from truncation', 'A semaphore bounds work; timeout drops the future, which cancels it', 'A spawned task keeps running unless aborted', 'Virtual time makes timeout tests instant and deterministic'] },
@@ -4307,15 +4370,19 @@ example: `<p><b>A high-score table that survives a power cut.</b> Each score is 
 <p>Skip step 3 and the next score lands at byte 59. At the start after that, recovery stops at 50 again, and that score is gone, although it was synced and correct.</p>`,
 traps: ['Trusting a length field before checking it against the file size.', 'Recovering past a bad record and reading garbage as data.', 'Appending new records after an untruncated torn tail.', 'Compacting in place.', 'Calling data durable after <code>write</code> without a sync.', 'Writing a dirty page before its log record has been forced.', 'Undoing a loser’s updates oldest first, or redoing only committed transactions.', 'Starting redo at the checkpoint when the dirty page table says a page was dirtied earlier.'],
 ex: [
-{ id: 'R5-1', title: 'The record format, on paper', task: 'Specify your record format before writing code: every field, its size and byte order, what the checksum covers, the maximum key and value sizes, and what recovery does for each kind of damage (cut header, cut body, bad checksum, absurd length, unknown kind).', done: ['A one-page specification with a hex dump of two example records written by hand.', 'A table of damage cases and the recovery action for each.'], hints: ['Fixed-size header first; variable data after.'] },
+{ id: 'R5-1', title: 'The record format, on paper', task: `Write down the format of your store's file before you write any code, and what happens for every kind of damage.`,
+  rubric: { prompt: `Specify the format: fields, sizes, byte order, checksum, limits, and the action for each kind of damage.`, points: [`Every field has a size and a byte order`, `Says exactly which bytes the checksum covers, and the lengths are among them`, `Gives largest sizes for key and value`, `Covers a cut head, a cut body, a wrong checksum, an impossible length and an unknown kind`, `Distinguishes damage at the end, after a stop, from damage in the middle`] }, done: [`Two records written by hand as bytes in hexadecimal.`], hints: [`First a part of fixed size, and then what varies.`, `Does the checksum cover the lengths too? What if a length is damaged?`] },
 { id: 'R5-2', title: 'A log-structured store that survives',
-  task: 'Implement the store: append-only records with CRC-32, an in-memory map rebuilt on open, recovery that truncates a torn or corrupted tail, and compaction through a temporary file and an atomic rename.',
-  teach: `<p>In a crate named <code>logkv</code>, write <code>crc32</code>, <code>OpenReport</code> and <code>Store</code> as the checker’s header describes, in the format you specified in R5-1. The checker cuts the last record at every byte, flips every byte of it in turn, leaves a garbage temporary file where compaction writes, and checks that 2,000 overwrites of ten keys compact to a fiftieth of the size.</p>`,
+  task: `Write a store that appends to a file, finds everything again after a stop, repairs a damaged end, and can be made smaller.`,
+  teach: `<p>In a crate <code>logkv</code>, write <code>crc32</code>, <code>OpenReport</code> and <code>Store</code> as the first lines of the checker describe, in your format from R5-1.</p>
+<p>The checker cuts the last record at every byte and changes every byte of it in turn. It leaves an unfinished temporary file from compaction. Then it overwrites ten keys 2,000 times and expects a fiftieth of the size afterwards.</p>`,
   script: { file: 'check_r5_2.rs', key: 'r5_2', yours: 'src/lib.rs of a crate named logkv (put this file in tests/)', needs: 'Rust 1.70 or later', run: 'cargo test --release --test check_r5_2' },
-  done: ['5 of 5.', 'Your sync policy written down, with what a power cut can lose under it.', 'Start-up time for a log of one million records.'],
-  hints: ['CRC-32 bit by bit: start with all ones; for each byte, xor it into the low bits, then eight times shift right and xor with <code>0xEDB88320</code> when the bit shifted out was 1; finish by inverting.', '<code>OpenOptions::new().read(true).append(true).create(true)</code>, then <code>set_len</code> to truncate.'] },
-{ id: 'R5-3', title: 'Hint files and a faster start', task: 'Following the Bitcask paper, keep only file offsets in memory instead of values, and write a hint file during compaction (key, offset, length) so start-up reads the hints instead of the whole log.', done: ['Start-up time and memory for one million keys with 1 KB values, before and after.', 'The checker still passes.'], hints: ['Values are read with a seek and a read of the recorded length; check the record’s checksum when you read it.'] },
-{ id: 'R5-4', title: 'Against SQLite', task: 'Benchmark your store against SQLite (through <code>rusqlite</code> or Python’s <code>sqlite3</code>) on three workloads: 100,000 random puts, 100,000 random gets, and a 90/10 read/write mix, with matching durability settings.', done: ['A table of operations per second, file size and recovery time, with machine and versions.', 'A paragraph on which workloads favour which design, claiming only what the numbers show.'], hints: ['Wrap SQLite’s inserts in transactions of the same batch size as your syncs, or the comparison measures fsync, not design.'] },
+  done: [`5 of 5 from the checker.`, `When you call sync, and what a power failure can cost with that choice.`, `The time to open a file of a million records.`],
+  hints: [`CRC-32: begin with all ones. For each byte, XOR it into the low bits. Then eight times: shift right, and if the bit shifted out was 1, XOR with <code>0xEDB88320</code>. Invert at the end.`, `<code>OpenOptions::new().read(true).append(true).create(true)</code>, and <code>set_len</code> to cut.`, `For compaction, in which order do you write, sync and rename?`] },
+{ id: 'R5-3', title: 'Hint files and a faster start', task: `Keep only the places of the values in memory, and open faster with a file of hints, as in Bitcask.`,
+  teach: `<p>During compaction write a second file with key, place and length. On opening, read that and not the whole store.</p>`, done: [`Time to open and memory for a million keys with values of 1 KB, before and after.`, `The calculation of both memories, compared with the measurement.`, `The checker from R5-2 still passes.`], hints: [`Test the checksum when a value is read. It is no longer read at the start.`, `What if the hint file is older than the store?`] },
+{ id: 'R5-4', title: 'Against SQLite', task: `Compare your store with SQLite on three loads, with the same promise about power failures.`,
+  teach: `<p>The loads: 100,000 random writes, 100,000 random reads, and nine reads to one write.</p>`, done: [`Operations in a second, size of the file and time to recover, with machine and versions.`, `For each load, why one of them wins, from how they store data.`], hints: [`Group SQLite’s writes into transactions as large as the groups you sync, or you compare the number of syncs.`] },
 { id: 'R5-5', title: 'SimpleDB part 5: rollback and crash recovery',
   task: 'Finish the SimpleDB lab with log-based rollback for aborts and crash recovery (6.830 lab 5). The checker crashes the database at random points and compares what survives with what was committed.',
   teach: `<p>Continue in the <code>simpledb.mjs</code> from modules B2 and B3; parts 1 to 3 must pass first. The log format, the record-writing functions, the before-image bookkeeping and the <code>Transaction</code> class are provided, as they are in 6.830’s lab 5. <code>db.crash()</code> throws away the buffer pool and any log records not yet forced, and returns a restarted database over the same disk. Implement <code>LogFile.rollback(tid)</code>, which writes a transaction’s before-images back to the table files, newest first, and discards those pages from the pool; and <code>LogFile.recover()</code>, following its comment. Before coding <code>recover</code>, take the log in the problem set’s question 6 and write down, in order, every page write your recovery will make.</p><p>The last check runs eight random histories over two tables (inserts, deletes, stolen pages, checkpoints, commits, aborts, transactions left running), crashes each at a random point, recovers, and compares the tables with the committed transactions’ effects.</p>`,
@@ -4382,15 +4449,18 @@ example: `<p><b>Four entries, by hand.</b> Let a, b, c, d be the leaf hashes, H(
 <p><i>Add a fifth entry e.</i> The new root is N(old root, e). Nothing else in the old tree changed, and this is what lets a log prove that it only ever added.</p>`,
 traps: ['Hashing JSON as if it were canonical.', 'A signature with no domain separator or nonce.', 'Writing your own cryptography.', 'Merkle trees without leaf and node prefixes.', 'Duplicating the last node of an odd level.', 'A parser that panics on a hostile length.'],
 ex: [
-{ id: 'R3-1', title: 'An encoding with golden vectors', task: 'Specify a canonical binary encoding for a small message (a version byte, a domain separator, a u64 sequence number, a key-value map with keys sorted bytewise, a byte string), implement encode and decode in Rust, and check in five golden vectors in hex.', done: ['Golden-vector tests pass; decoding then encoding each vector returns identical bytes.', 'A test that two maps built in different insertion orders encode identically.', 'Decoding rejects trailing bytes, unsorted keys and duplicate keys.'], hints: ['A <code>BTreeMap</code> iterates in sorted order.'] },
-{ id: 'R3-2', title: 'Signatures, tested where they fail', task: 'Sign your R3-1 messages with Ed25519 (<code>ed25519-dalek</code>). Keep the highest sequence number accepted per signer and refuse anything not higher.', done: ['Tests for: a valid message; the wrong public key; every single byte altered in turn; a replay of an accepted message; the same bytes with another domain separator.', 'A note on where the private key lives in your design, and what happens if it leaks.'], hints: ['Verify the signature over the exact bytes you received, before decoding them.'] },
+{ id: 'R3-1', title: 'An encoding with golden vectors', task: `Define exactly one sequence of bytes for each message, and fix it with examples.`,
+  teach: `<p>The message has a version byte, a text that names its purpose, a 64-bit number, a table whose keys are sorted byte by byte, and a run of bytes. Write encoder and decoder in Rust.</p>`, done: [`Five examples in hexadecimal in the repository: decoding and encoding each gives the same bytes.`, `Two tables filled in a different order give the same bytes.`, `The decoder refuses bytes after the end, keys out of order and keys that appear twice.`], hints: [`A <code>BTreeMap</code> goes through its keys in order.`, `If a decoder accepts two forms of one message, what can somebody do with a signature?`] },
+{ id: 'R3-2', title: 'Signatures, tested where they fail', task: `Sign R3-1's messages with Ed25519, and refuse a message that was already accepted.`,
+  teach: `<p>Use <code>ed25519-dalek</code>. For each signer keep the highest number accepted, and refuse everything that isn’t higher.</p>`, done: [`Tests: a valid message; another key; every byte changed in turn; the same message again; the same bytes with another purpose.`, `Where the private key is stored, and what somebody can do who gets it.`], hints: [`Verify exactly the bytes you received, <i>before</i> you decode them.`] },
 { id: 'R3-3', title: 'A Merkle tree to RFC 9162',
-  task: 'Implement the Certificate Transparency Merkle tree: leaf and node hashes with domain separation, the root for any number of leaves, inclusion proofs, and their verification.',
-  teach: `<p>In a crate named <code>ledger</code> with <code>sha2 = "0.10"</code> as a dependency, write the five functions the checker’s header lists. The checker compares your roots with the published test vectors of <code>transparency-dev/merkle</code> for trees of one to eight leaves, checks domain separation, and verifies a proof for every index of every tree up to 21 leaves, then tampers with each one.</p>`,
+  task: `Build the Merkle tree of RFC 9162: the root, proofs that an entry is in it, and their verification.`,
+  teach: `<p>In a crate <code>ledger</code> with <code>sha2 = "0.10"</code>, write the five functions that the first lines of the checker list. It compares your roots with the published values of <code>transparency-dev/merkle</code> for one to eight entries, verifies a proof for every entry of every tree of up to 21, and then falsifies each.</p>`,
   script: { file: 'check_r3_3.rs', key: 'r3_3', yours: 'src/lib.rs of a crate named ledger (put this file in tests/)', needs: 'Rust 1.70 or later and network access for cargo to fetch sha2', run: 'cargo test --test check_r3_3' },
-  done: ['4 of 4.', 'A hand-drawn tree of five leaves with the proof for leaf 3 marked, and its length explained.', 'One paragraph on CVE-2012-2459 and why the RFC’s construction avoids it.'],
-  hints: ['The proof for an index in the left part is the proof within the left part, followed by the root of the right part (and the mirror image for the right).', 'Verification walks up from the leaf using the index’s bits; RFC 9162 section 2.1.3.2 gives the algorithm step by step.'] },
-{ id: 'R3-4', title: 'Fuzz the decoder', task: 'Fuzz your R3-1 decoder with <code>cargo fuzz</code> for at least ten minutes, after adding a length cap and checked arithmetic.', done: ['The fuzzing run’s summary (executions, coverage), and any crash fixed with a regression test.', 'A property: for every input the decoder accepts, encoding the result gives back the same bytes.'], hints: ['cargo fuzz needs a nightly toolchain: <code>cargo +nightly fuzz run decode</code>.'] }
+  done: [`4 of 4 from the checker.`, `A tree of five entries drawn, with the proof for number 3 marked and its length explained.`, `How two different lists got the same root in CVE-2012-2459, and why that can’t happen here.`],
+  hints: [`For an entry on the left, the proof is the proof within the left part, followed by the root of the right part.`, `Section 2.1.3.2 of the RFC gives the verification step by step.`, `Entries and inner nodes are hashed with a different first byte. What would be possible otherwise?`] },
+{ id: 'R3-4', title: 'Fuzz the decoder', task: `Send random bytes to R3-1's decoder for ten minutes, and repair what breaks.`,
+  teach: `<p>Set a limit for every length and use checked arithmetic first. Then run <code>cargo fuzz</code>.</p>`, done: [`The summary of the run, with the number of inputs and the coverage.`, `Every failure repaired, with its input as a test.`, `The statement: whatever the decoder accepts, the encoder turns back into the same bytes.`], hints: [`<code>cargo +nightly fuzz run decode</code>`, `What does the decoder do with a length of 2<sup>32</sup> − 1 in a message of 20 bytes?`] }
 ],
 viva: { q: 'Why must signed or hashed data be canonical, and how does a Merkle inclusion proof work?',
   points: ['Signatures and hashes cover bytes; several encodings of one meaning break verification', 'Canonical encoding: fixed order and widths, lengths, version, domain separator; pinned by golden vectors', 'A signature proves authorship of bytes, not freshness; a counter or nonce prevents replay', 'Merkle proof: sibling hashes along the path, about log2 n of them', 'Leaf and node prefixes prevent second preimages; split at the largest power of two, no duplication', 'Use maintained libraries; test the failure cases; fuzz parsers'] },
@@ -4432,14 +4502,18 @@ example: `<p><b>Three ways to draw to several targets.</b> A frame can go to a t
 traps: ['Generics with no bounds, then wondering why <code>&gt;</code> fails.', 'Returning different types from an <code>impl Trait</code> function.', 'Trait objects for traits with methods returning <code>Self</code>.', 'Returning a slice tied to the parser instead of the input.', 'Requiring <code>Fn</code> when <code>FnOnce</code> would do.'],
 ex: [
 { id: 'R6-1', title: 'Traits and lifetimes: does it compile?',
-  task: 'For each program, write what it prints, or the error code the compiler gives. The answers were produced with <code>rustc --edition 2021</code>.',
-  teach: '<p>Separate printed words with single spaces, as the program prints them. For each error, run <code>rustc --explain</code> on its code and fix the program.</p>',
+  task: `Write down what each program with traits and lifetimes prints, or the number of its error.`,
+  teach: `<p>The results come from <code>rustc --edition 2021</code>. Separate printed words by single spaces.</p>`,
   predict: 'R6',
-  done: ['All predicted before checking.', 'Each miss explained with the rule from the lesson.', 'Every failing program fixed in the smallest way that keeps its intent.'],
-  hints: ['Ask of every trait object: could the compiler build one table of methods for it?'] },
-{ id: 'R6-2', title: 'Generic or dyn, measured', task: 'Define <code>trait Source { fn next_chunk(&amp;mut self) -&gt; Option&lt;&amp;[u8]&gt;; }</code> with a memory and a file implementation. Write a checksum over all chunks twice: generic over <code>S: Source</code>, and taking <code>&amp;mut dyn Source</code>. Benchmark both in release mode with 4 KB and with 16-byte chunks.', done: ['Both versions produce the same checksum, tested.', 'Times for both chunk sizes, with machine and compiler, and one sentence on when the difference matters.'], hints: ['With 4 KB chunks the call overhead is buried in the work per call; with 16 bytes it isn’t.'] },
-{ id: 'R6-3', title: 'A zero-copy CSV field parser', task: 'Write <code>struct Fields&lt;\'a&gt;</code> implementing <code>Iterator&lt;Item = Result&lt;&amp;\'a str, FieldError&gt;&gt;</code> over one CSV line, handling quoted fields without escapes (and reporting an error for a field containing a doubled quote, which would need allocation). Collect all fields of a line into a <code>Vec&lt;&amp;str&gt;</code> and keep it after the iterator is dropped.', done: ['Tests for empty fields, quoted commas, an unterminated quote, and a trailing separator.', 'A test that would not compile if <code>next</code> returned <code>&amp;str</code> tied to <code>&amp;self</code>, written up as a comment with the compiler error.'], hints: ['Return slices of the input <code>&amp;\'a str</code>, never of a buffer inside the iterator.'] },
-{ id: 'R6-4', title: 'Enum or trait object', task: 'Model the providers of TRIPLE BLACK’s weather (fixed, random from a seed, from a file) twice: as an enum with a <code>match</code>, and as <code>Box&lt;dyn Weather&gt;</code>. Then add a fourth provider to each.', done: ['Both work; adding the fourth provider is described: which files changed in each version and what the compiler told you.', 'A short ADR choosing one for this case.'], hints: ['The enum version makes every <code>match</code> fail to compile until it handles the new case; that is a feature.'] }
+  done: [`All written before looking.`, `For each mistake, the rule that decides it.`, `Every refused program repaired with the smallest change.`],
+  hints: [`For <code>dyn Trait</code>: could there be one table of functions for every type?`] },
+{ id: 'R6-2', title: 'Generic or dyn, measured', task: `Write a checksum over pieces of data once for any type and once with a trait object, and measure the difference.`,
+  teach: `<pre>trait Source { fn next_chunk(&amp;mut self) -&gt; Option&lt;&amp;[u8]&gt;; }</pre>
+<p>One source is in memory, the other a file. One function is generic over <code>S: Source</code>, the other takes <code>&amp;mut dyn Source</code>. Use pieces of 4 KB and of 16 bytes, in release mode.</p>`, done: [`Both give the same checksum.`, `Four times, with machine and compiler, and the cost of one call calculated from them.`], hints: [`Predict first: how many calls are there for 1 GB in each case?`, `The compiler can put a generic call into the loop itself. What can it then do besides saving the call?`] },
+{ id: 'R6-3', title: 'A zero-copy CSV field parser', task: `Go through the fields of a CSV line without copying them, so that they can be kept after the iterator is gone.`,
+  teach: `<p>Write <code>struct Fields&lt;'a&gt;</code> that implements <code>Iterator&lt;Item = Result&lt;&amp;'a str, FieldError&gt;&gt;</code>. A field may be in quotation marks. One that contains a doubled quotation mark can’t be returned without copying, so report an error.</p>`, done: [`Tests for an empty field, a comma in quotation marks, a missing closing mark and a comma at the end.`, `All fields of a line in a <code>Vec&lt;&amp;str&gt;</code>, used after the iterator was dropped.`, `What the compiler says if the item is tied to <code>&amp;self</code> instead of <code>'a</code>.`], hints: [`Every field is a slice of the <i>input</i> and never of something the iterator owns.`] },
+{ id: 'R6-4', title: 'Enum or trait object', task: `Write three sources of weather for TRIPLE BLACK once as an enum and once as trait objects, and then add a fourth.`,
+  teach: `<p>The sources: always the same, random from a seed, and from a file.</p>`, done: [`Both versions work.`, `For the fourth source, every place that had to change in each version, and which of them the compiler named.`, `A decision for this case, with its reasons.`], hints: [`Who will add sources: you, or somebody who can’t change your enum?`] }
 ],
 viva: { q: 'Compare generics, trait objects and enums. What does a lifetime parameter on a struct mean?',
   points: ['Generics are monomorphised: fast, inlinable, larger binaries; bounds state what T can do', 'Trait objects dispatch through a vtable at run time; for heterogeneous collections and run-time choice; object safety rules', 'Enums for closed sets: exhaustive match, no allocation', 'impl Trait return is one hidden concrete type', 'A struct lifetime ties the references it holds, and the slices it returns, to the borrowed input', 'Fn, FnMut, FnOnce by what a closure does with its captures; accept the most general'] },
@@ -4471,10 +4545,13 @@ example: `<p><b>A platform kit of five pieces on a 2 m grid.</b> Floor, edge, pi
 <p><i>After export,</i> a script reports: floor 2.000 × 0.1 × 2.000 m, as planned. Sign: height 180 m. The sign had been modelled in centimetres, with its scale never applied. The check took a second, and the mistake would otherwise have shown up as an enormous wall in the engine.</p>`,
 traps: ['Unapplied scale on export.', 'Origins in the middle of nowhere.', 'Inverted normals hidden by two-sided display.', 'Stretched UVs and uneven texel density.', 'Materials built from nodes the exporter ignores.'],
 ex: [
-{ id: 'G3-1', title: 'A hard-surface lantern from your own sketch', task: 'Sketch a lantern for the Hall on paper first (front and side views with dimensions). Model it with live Mirror, Bevel and Array modifiers, scale applied and the origin at its base.', done: ['The sketch next to a viewport screenshot at the same angle.', 'Triangle count recorded; normals checked with the face-orientation overlay.'], hints: ['Model at real size in metres; a lantern is perhaps 0.4 m tall.'] },
-{ id: 'G3-2', title: 'A modular kit with a trim sheet', task: 'Build five pieces on a fixed grid sharing one trim-sheet material, unwrapped with consistent texel density.', done: ['A checker-texture screenshot of all five pieces showing even squares.', 'The pieces assembled into one scene with no gaps.'], hints: ['Decide the grid size and texel density (for example 512 pixels per metre) before modelling.'] },
-{ id: 'G3-3', title: 'Bake high to low', task: 'Make a high-poly version of the lantern with bevelled detail, and bake its normals onto the low-poly version.', done: ['Side-by-side renders of high-poly, low-poly without the map, and low-poly with it.', 'Triangle counts and texture size of each, and one baking error you fixed and how.'], hints: ['Start with a small extrusion distance and increase it until the smears disappear.'] },
-{ id: 'G3-4', title: 'Export and prove it arrived', task: 'Export the lantern and the kit as glTF, re-import into an empty Blender scene, then load them in your field-book renderer or a web viewer, and in the engine you chose (G1 or G2).', done: ['A checklist per asset: size, orientation, pivot, materials, normals, each confirmed in the target.', 'Licences of any texture or asset you didn’t make.'], hints: ['A one-metre cube exported alongside is a quick scale reference.'] }
+{ id: 'G3-1', title: 'A hard-surface lantern from your own sketch', task: `Design a lantern for the Hall on paper with measurements, and model it.`,
+  teach: `<p>Draw it from the front and the side. Model it at its real size in metres, with the Mirror, Bevel and Array modifiers still active, the scale applied, and the origin at its base.</p>`, done: [`The drawing beside a view of the model from the same angle.`, `The number of triangles, and the check that all faces point outwards.`, `The measurements in the drawing compared with those of the model.`], hints: [`Blender can colour faces by direction. Which case of the field book needs that to be right?`] },
+{ id: 'G3-2', title: 'A modular kit with a trim sheet', task: `Build five pieces on a grid that share one material and fit together without gaps.`,
+  teach: `<p>Decide on the size of the grid and the number of texels for each metre before you begin, for example 512.</p>`, done: [`A checked pattern on all five, with squares of the same size.`, `The pieces joined into a scene without gaps.`, `The memory for the shared texture, compared with one for each piece.`], hints: [`For 512 texels in a metre, how much of a 2048 texture does a wall of 2 m cover?`] },
+{ id: 'G3-3', title: 'Bake high to low', task: `Make a detailed version of the lantern, and transfer its normals to the simple one.`, done: [`Three pictures: the detailed one, the simple one, and the simple one with the normal map.`, `The triangles of each, the size of the texture, and one fault you repaired.`, `A picture from the side, where the normal map can’t help, and why.`], hints: [`If the surfaces are smeared, change the distance at which Blender looks for the detailed one.`] },
+{ id: 'G3-4', title: 'Export and prove it arrived', task: `Export the lantern and the pieces as glTF, and prove that they arrive unchanged.`,
+  teach: `<p>Load them into an empty Blender scene, into your own renderer or a viewer, and into the engine you chose.</p>`, done: [`For each piece and each target: size, direction, origin, materials and normals, compared.`, `The licence of everything you didn’t make yourself.`], hints: [`Export a cube of one metre with them.`, `glTF has y upwards and Blender z. Who turns it, and does it show in the file?`] }
 ],
 viva: { q: 'Why does a model arrive wrong in an engine, and what do you check before export?',
   points: ['Units and up-axis: Blender metres and Z up, glTF Y up, converted on export', 'Apply rotation and scale; set the origin where the engine pivots the object', 'Normals point outward; check face orientation', 'UVs without stretching and with consistent texel density; trim sheets for kits', 'Bake high-poly detail into normal maps for low-poly models', 'Materials through Principled BSDF; re-import to verify; record licences'] },
@@ -4513,11 +4590,11 @@ example: `<p><b>One vertex at an elbow.</b> The upper arm lies along x from 0 to
 <p><i>What happened to its distance from the elbow?</i> Before, √0.5 = 0.71. Now, √(0.25² + 0.5²) = 0.56. The vertex has moved in towards the joint, though each bone alone would have kept the distance. That is the loss of volume that artists see at bent elbows, in one line of arithmetic.</p>`,
 traps: ['Too few loops at joints.', 'Animating before testing weights in extreme poses.', 'More than four bone influences per vertex.', 'Clips whose first and last poses differ.', 'Walk cycles that don’t match the game’s movement speed.'],
 ex: [
-{ id: 'G4-1', title: 'Three silhouettes, one character', task: 'Design three original characters for the Hall as flat black silhouettes, pick one, and model it with deformation loops at every joint.', done: ['The three silhouettes at full size and at 64 pixels tall.', 'Wireframe screenshots of elbows, knees and shoulders.'], hints: ['If two silhouettes could be confused at 64 pixels, they aren’t distinct yet.'] },
-{ id: 'G4-2', title: 'Rig and weights', task: 'Build an armature (by hand or with Rigify), skin the mesh, and fix weights until five extreme poses deform cleanly.', done: ['Screenshots of the five poses before and after weight fixes.', 'The maximum influences per vertex, checked against your engine’s limit.'], hints: ['Mirror weights from one side to the other instead of painting both.'] },
-{ id: 'G4-3', title: 'Idle, walk and an action', task: 'Animate an idle loop, a walk cycle at a stated speed, and one action with anticipation and follow-through.', done: ['Each clip loops cleanly; the walk shows no foot sliding at its stated speed.', 'A note on the principles you used, frame by frame, for the action.'], hints: ['Block key poses first, then the in-betweens; polish curves last.'] },
-{ id: 'G4-4', title: 'Into the engine', task: 'Export the character with its clips as glTF and play them in your engine (G1 or G2), blending between walk and idle by speed.', done: ['A recording of the character walking, stopping and acting in the engine.', 'A list of everything that broke on import and how you fixed it.'], hints: ['Check the clip names and frame rates the engine reports against Blender’s.'] },
-{ id: 'G4-5', title: 'Three shots', task: 'Stage three camera shots that reveal the character through action alone: where they are, what they do, how they feel.', done: ['The three shots rendered, with one sentence each on the camera choice.'], hints: ['Storyboard on paper first; three small boxes are enough.'] }
+{ id: 'G4-1', title: 'Three silhouettes, one character', task: `Design three characters as black shapes, choose one, and model it so that it can bend.`, done: [`The three outlines in full size and at 64 pixels.`, `The mesh at elbow, knee and shoulder.`, `Someone else names which outline is which at 64 pixels.`], hints: [`Case 30 explains what an outline needs in order to be read.`, `How many rings of edges does a joint need, so that its outer side can stretch?`] },
+{ id: 'G4-2', title: 'Rig and weights', task: `Give the character a skeleton and weights, and correct them until five extreme poses look right.`, done: [`Pictures of the five poses before and after.`, `The largest number of joints on a vertex, compared with what your engine allows.`, `One place that becomes thin when twisted, explained with case 26.`], hints: [`Copy the weights from one side to the other.`] },
+{ id: 'G4-3', title: 'Idle, walk and an action', task: `Animate standing, walking and one action.`, done: [`Each repeats without a jump.`, `The walk at a stated speed without sliding, with the length of a step calculated as in case 22.`, `Notes on the action: preparation, movement, and what follows it.`], hints: [`The main poses first, then those between them, and the curves at the end.`] },
+{ id: 'G4-4', title: 'Into the engine', task: `Play the character's clips in your engine, and pass from standing to walking according to its speed.`, done: [`A recording in which it walks, stops and acts.`, `Everything that was wrong after the export, with its repair.`], hints: [`Compare the names, lengths and frame rates in the engine with Blender’s.`, `What happens if you mix walking and standing at half speed without case 27’s matching phases?`] },
+{ id: 'G4-5', title: 'Three shots', task: `Show who the character is in three shots, without words.`, done: [`The three shots, each with a sentence about where the camera stands and why.`, `What somebody who doesn’t know the character says they saw.`], hints: [`Three small drawings on paper first.`] }
 ],
 viva: { q: 'Walk through a game character from mesh to engine: what makes it deform, animate and import correctly?',
   points: ['Edge loops at joints; silhouette-first design', 'Armature hierarchy; skin weights summing to one; influence limit per vertex', 'Test extreme poses before animating', 'Keyframes and curves; anticipation, follow-through, slow in and out, timing', 'Looping clips; no foot sliding at the game’s speed', 'Actions exported as glTF animations; verify in the engine'] },
@@ -4549,10 +4626,12 @@ example: `<p><b>Booking a bench: <code>POST /bookings {bench, from, to}</code>.<
 <p><i>Test it:</i> send 20 overlapping requests at once, with 20 keys. One must get 201, and 19 must get 409. Then send one key 20 times at once: 20 identical answers, and one row.</p>`,
 traps: ['Treating successful deserialisation as validation.', 'Leaking database error text in a 500.', 'Checking for duplicates with a SELECT before the INSERT.', 'No body limit or timeout.', 'Comparing a debug build with an optimised Python setup.'],
 ex: [
-{ id: 'R8-1', title: 'Contract and errors', task: 'Write the API for a small service (Chronoscope’s observation endpoint from B1, or the bench booking) in axum: request and response types, an error enum with one <code>IntoResponse</code>, and tests for every status code using <code>tower::ServiceExt::oneshot</code> without a network.', done: ['Tests for 200, 400, 404, 409 and 500 pass; the 500 body contains no internal detail.'], hints: ['<code>Router::oneshot(request)</code> calls the app directly in a test.'] },
-{ id: 'R8-2', title: 'Repository and idempotency', task: 'Put storage behind a trait with an in-memory and a Postgres (sqlx) implementation, and make the create endpoint idempotent with a unique key inside the transaction.', done: ['The same tests pass with both implementations.', 'A test sending the same request concurrently ten times creates one record and returns the same response to all ten.'], hints: ['Map Postgres error code 23505 (unique violation) to <code>Conflict</code> or to “return the existing result”.'] },
-{ id: 'R8-3', title: 'Limits, health and traces', task: 'Add a 64 KB body limit, a 5-second timeout, a health endpoint that checks the database, and request tracing with an id that appears in every log line for that request.', done: ['Tests showing 413 for an oversized body and the timeout firing on a slow handler.', 'A log excerpt following one request end to end.'], hints: ['tower-http’s <code>RequestBodyLimitLayer</code>, <code>TimeoutLayer</code> and <code>TraceLayer</code>.'] },
-{ id: 'R8-4', title: 'Against your Python service', task: 'Load test the Rust service and your B1 FastAPI service with the same tool and workload.', done: ['A table of requests per second, p50, p95 and p99 latency, CPU and memory at two concurrency levels, with machine and versions.', 'A conclusion that includes development time and that claims only what the numbers show.'], hints: ['Run the load generator on a different core or machine, or it competes with the server.'] }
+{ id: 'R8-1', title: 'Contract and errors', task: `Write the interface of a small service in axum, with one place where errors become answers, and test it without a network.`,
+  teach: `<p>Use the observations from B1 or the booking of a workbench.</p>`, done: [`Tests for 200, 400, 404, 409 and 500, through <code>tower::ServiceExt::oneshot</code>.`, `The answer for 500 says nothing about the inside of the program, and the log does.`], hints: [`One enum for errors, with one <code>IntoResponse</code>.`, `What did the user do wrong, and what did you? The first is a 4xx.`] },
+{ id: 'R8-2', title: 'Repository and idempotency', task: `Put storage behind a trait, in memory and in PostgreSQL, and make creation safe to repeat.`, done: [`Both versions pass the same tests.`, `Ten identical requests at once make one record, and all ten receive the same answer.`], hints: [`The key is unique in the table and inserted in the same transaction as the record.`, `PostgreSQL reports a broken unique rule as 23505. What should the caller get?`] },
+{ id: 'R8-3', title: 'Limits, health and traces', task: `Limit the size and the time of requests, report the health of the service, and give each request a number in the log.`,
+  teach: `<p>A body of at most 64 KB, five seconds, and a health path that also asks the database.</p>`, done: [`A test that receives 413 for a body that is too large.`, `A test in which a slow function is stopped by the time limit, without waiting five seconds.`, `The lines of the log for one request from beginning to end.`], hints: [`<code>RequestBodyLimitLayer</code>, <code>TimeoutLayer</code> and <code>TraceLayer</code> from tower-http. In what order do they act?`] },
+{ id: 'R8-4', title: 'Against your Python service', task: `Put the same load on the Rust service and on B1's Python service.`, done: [`Requests in a second, p50, p95, p99, processor and memory, at two numbers of connections, with machine and versions.`, `A conclusion that includes how long each took to write.`], hints: [`Run the client on other cores or another machine.`, `Do both ask the same database? Then how much of the time is it?`] }
 ],
 viva: { q: 'How do you design error handling and idempotency in a Rust web service, and how would you compare it fairly with Python?',
   points: ['Extractors deserialise typed requests; validation still needed', 'Separate request, response and storage types', 'One error enum mapped once to status codes; no internals in 500s', 'Unique constraint in the same transaction for idempotency', 'Body limits, timeouts, health checks, structured tracing with request ids', 'Same workload, same database, percentiles and resources, plus development cost'] },
@@ -4597,10 +4676,15 @@ example: `<p><b>A frame encoder that allocates for every cell.</b> It builds eac
 <p><i>Measure.</i> Run old and new in turns, compare medians and apply the sign test below. If the gain is 1.3 times instead of 3, the profile was misread. The formatting itself, which is still there, was probably most of the 70%.</p>`,
 traps: ['Benchmarking debug builds.', 'One run, one number.', 'Optimising before profiling.', 'Unsafe blocks without stated invariants.', 'Believing code is sound because it hasn’t crashed.', 'Timing one run before and one after on a laptop with frequency scaling and Turbo Boost on.', 'Reporting the mean of noisy runs of a deterministic program when the question is its raw speed: noise only adds time, so the minimum is the estimate.', 'Averaging speedup ratios arithmetically: the answer depends on which program you put on top.', 'Using rdtsc or gettimeofday as a benchmark clock.', 'Calling a change an improvement from a single pair of runs, when relinking or renaming the binary can move the time as much.', 'Trusting a model because R² is high, without testing it on data it wasn’t fitted to.', 'Expecting a binned allocator to return memory to the operating system or to use exactly what you asked for: blocks round up to a power of 2 and stay in their bin.'],
 ex: [
-{ id: 'R9-1', title: 'A benchmark that holds up', task: 'Benchmark two of your earlier functions (R7-2’s <code>top_k</code>, R3-3’s <code>root</code>) with Criterion at three input sizes.', done: ['Criterion’s report with intervals; machine, OS and compiler recorded.', 'A change you made and Criterion’s verdict on whether it helped.'], hints: ['Put benchmarks in <code>benches/</code> and set <code>harness = false</code> for them in Cargo.toml.'] },
-{ id: 'R9-2', title: 'Profile, then fix', task: 'Profile a program of yours that does real work (the R5 store under load, or R2’s echo server) with a flame graph and a heap profiler, then remove the largest waste.', done: ['Before and after flame graphs and allocation counts.', 'The change in a few lines, with the measured improvement.'], hints: ['Enable debug symbols in release for profiling: <code>[profile.release] debug = true</code>.'] },
-{ id: 'R9-3', title: 'Read an unsafe block', task: 'Find an unsafe block in a crate you use (the Real code appendix’s reader-writer queue is C++, but its Rust ports and <code>bytes</code>, <code>smallvec</code> or <code>memchr</code> all have some). For one block, write down every requirement it relies on and where each is guaranteed.', done: ['A one-page note: the block, its SAFETY comment (or its absence), each invariant and the code that upholds it.'], hints: ['Read the safe function around it first; the invariants usually live there.'] },
-{ id: 'R9-4', title: 'Miri on a small example', task: 'Write a 20-line unsafe function with a deliberate bug (use after free, or two mutable references to one value), run it under Miri, fix it, and run it again.', done: ['Miri’s report on the bug and a clean run after the fix.'], hints: ['<code>rustup +nightly component add miri</code>, then <code>cargo +nightly miri test</code>.'] },
+{ id: 'R9-1', title: 'A benchmark that holds up', task: `Measure two of your functions with Criterion at three sizes, and read the result correctly.`,
+  teach: `<p>Take <code>top_k</code> from R7-2 and the root from R3-3.</p>`, done: [`Criterion’s report with its intervals, and machine, system and compiler.`, `The three sizes compared with the growth you expect from the algorithm.`, `One change, and what Criterion says about it.`], hints: [`Benchmarks go into <code>benches/</code>, with <code>harness = false</code> in Cargo.toml.`, `What does it mean if the intervals before and after overlap?`] },
+{ id: 'R9-2', title: 'Profile, then fix', task: `Find out where a program of yours spends its time and memory, and remove the largest waste.`,
+  teach: `<p>Take R5’s store under load or R2’s server. Use a flame graph and a tool that counts allocations.</p>`, done: [`Both before and after the change.`, `The change in a few lines, with what it gained, compared with the most that Amdahl’s law allowed.`], hints: [`<code>[profile.release] debug = true</code> keeps the names of functions in the optimised program.`, `The width of a box is time. What does its height say?`] },
+{ id: 'R9-3', title: 'Read an unsafe block', task: `Read one unsafe block in a crate you use, and list everything it relies on.`,
+  rubric: { prompt: `Describe the block: what it does, every condition it needs, and which line guarantees each.`, points: [`Names the unsafe operation and what the documentation demands for it`, `Lists each condition separately: validity, alignment, initialisation, lifetime, no second mutable reference`, `For each, points to the line or the type that guarantees it`, `Says whether safe code could break one of them`, `Says what the comment in the code leaves out`] },
+  teach: `<p>Look in <code>bytes</code>, <code>smallvec</code> or <code>memchr</code>.</p>`, done: [`A link to the block at an exact version.`], hints: [`Read the safe function round it first. Its checks often guarantee what the block needs.`] },
+{ id: 'R9-4', title: 'Miri on a small example', task: `Write an unsafe function with a deliberate fault, let Miri find it, and repair it.`,
+  teach: `<p>About 20 lines are enough. Use memory after it was freed, or have two mutable references to one value.</p>`, done: [`Miri’s report, explained line by line.`, `A run without a report after the repair.`, `What the faulty version did when you simply ran it.`], hints: [`<code>rustup +nightly component add miri</code>, then <code>cargo +nightly miri test</code>.`] },
 { id: 'R9-5', title: 'perflab parts 1 and 2: honest numbers, bit hacks and an allocator',
   task: 'Write the geometric mean of ratios, an exact sign-test P-value and lecture 10’s least-squares model; then four bit hacks and a binned free-list allocator.',
   teach: `<p>Copy the starter once; X2 uses parts 3 and 4 of the same file. Part 1 follows 6.172 lecture 10. Before you run the checker, fit lecture 10’s table by hand with your code and compare it with the slide: you will get a ≈ 0.2004 ns and b ≈ 17.1 ns, not 18.00, and the gap is worth one sentence in your notes. Part 2 follows lectures 3 and 11. The bit hacks are checked on every power of 2 and its neighbours, and must use bit operations only. The allocator is checked against lecture 11’s bound: for each bin, the most blocks ever live at once times the block size, summed over bins.</p>`,
@@ -4662,10 +4746,12 @@ example: `<p><b>Running a student’s test file.</b> Limits: 30 s, and 1 MB from
 <p>The third is the one that most runners get wrong. Check it by listing processes afterwards: there should be none left from the group.</p>`,
 traps: ['Building a command string and passing it to <code>sh -c</code>.', 'Inheriting the parent’s environment, secrets included.', 'Reading stdout to the end before stderr.', 'Killing without waiting, leaving zombies.', 'Treating “killed by signal” as an ordinary failure code.'],
 ex: [
-{ id: 'R10-1', title: 'A safe runner', task: 'Write <code>run(spec) -&gt; Outcome</code> that starts an allowlisted program with arguments, a cleared environment, a working directory and capped output, and returns exit code, signal, truncated flags and output.', done: ['Tests: a normal exit, a non-zero exit, a program not on the allowlist, a program printing 100 MB, an argument containing shell metacharacters passed through literally.'], hints: ['<code>Read::take(cap)</code> limits how much you read; then drain the rest or close the pipe.'] },
-{ id: 'R10-2', title: 'Timeouts that clean up', task: 'Add a timeout with Tokio: kill, reap, and record the outcome as <code>TimedOut</code>. Run a child that starts its own grandchild and make sure both are gone.', done: ['Tests for a sleeping child and a child with a grandchild; <code>ps</code> output showing nothing left behind.', 'The outcome type distinguishes exited, killed by signal, timed out and failed to start.'], hints: ['On Unix, <code>CommandExt::process_group(0)</code> starts the child in a new group; signal the negative process group id.'] },
-{ id: 'R10-3', title: 'Trace and replay', task: 'Write each run’s events as JSON lines and replay them in a small TypeScript page (reuse P3’s viewer).', done: ['A replay of a run that timed out, showing output arriving and the kill.'], hints: ['Give every event a monotonic timestamp relative to the run’s start.'] },
-{ id: 'R10-4', title: 'Against a Node child process', task: 'Run the same 200 short commands through your Rust runner and through Node’s <code>child_process.spawn</code> with equivalent limits.', done: ['Total time, per-run overhead and peak memory for both, with versions.', 'Where the overhead comes from, as far as you can show.'], hints: ['Most of the cost is the operating system starting processes; measure a trivial command first.'] }
+{ id: 'R10-1', title: 'A safe runner', task: `Start only permitted programs, with limits, and report exactly how they ended.`,
+  teach: `<p><code>run(spec)</code> receives a program from a fixed list, its arguments, a directory and a limit on output. It clears the environment, and returns the exit code or signal, the output, and whether it was cut.</p>`, done: [`Tests: a normal end; an exit code that isn’t 0; a program that isn’t on the list; one that prints 100 MB; an argument with <code>; rm</code> in it that arrives unchanged.`], hints: [`<code>Command</code> passes arguments directly. Who would interpret the semicolon?`, `<code>Read::take(cap)</code> limits reading. What does the program do when nobody reads any more?`] },
+{ id: 'R10-2', title: 'Timeouts that clean up', task: `Stop a program after a time, with everything it started, and leave nothing behind.`, done: [`Tests with a program that sleeps, and with one that starts another.`, `The output of <code>ps</code> afterwards.`, `A result that distinguishes four cases: ended, killed by a signal, out of time, never started.`], hints: [`On Unix, put the program into a group of its own with <code>process_group(0)</code>, and send the signal to the group.`, `After killing, somebody has to wait for the process. What does <code>ps</code> show otherwise?`] },
+{ id: 'R10-3', title: 'Trace and replay', task: `Write down what happens in each run, and play it back on a page.`,
+  teach: `<p>Write a line of JSON for each event, and show them in a small TypeScript page like the one from P3.</p>`, done: [`A run that ran out of time, played back: output arriving, and the end.`], hints: [`Give each event the time since the start from a clock that never goes back.`] },
+{ id: 'R10-4', title: 'Against a Node child process', task: `Start 200 short programs from Rust and from Node, and compare what that costs.`, done: [`The total, the cost of one start and the largest memory of both, with versions.`, `How much of it belongs to the operating system, measured with a program that does nothing.`], hints: [`The same limits for both, or you measure the limits.`] }
 ],
 viva: { q: 'How do you run untrusted or semi-trusted commands safely from a service?',
   points: ['No shell; program on an allowlist by absolute path; arguments passed separately', 'Cleared environment with only what is needed; confined working directory', 'Capped output, both streams read concurrently', 'Timeout, then kill and reap; process groups for grandchildren', 'Exit code versus signal versus timeout versus failed to start', 'Structured trace events for replay and audit'] },
@@ -4697,10 +4783,11 @@ example: `<p><b>Releasing <code>wordcount</code> 0.1.0.</b> </p>
 <p><i>A question to expect:</i> "Why does your count differ from <code>wc</code> on this file?" The answer is in your specification: what is a word, and what happens with bytes that aren’t valid UTF-8? If it isn’t there, that is the next thing to write.</p>`,
 traps: ['Releases built from a laptop with an unlocked dependency tree.', 'Errors on stdout and results on stderr.', 'CI that tests one operating system and claims three.', 'Checksums published but never checked.', 'A design defence that is a feature list.'],
 ex: [
-{ id: 'R11-1', title: 'Debug, release and locked', task: 'Build <code>wordcount</code> or <code>logkv</code> in debug and release, with and without <code>lto</code> and <code>strip</code>, and run its tests with <code>--locked</code>.', done: ['A table of binary sizes and one timing per configuration.', 'The configuration you kept and why.'], hints: ['<code>ls -l target/release/</code> for size; Criterion or <code>hyperfine</code> for time.'] },
-{ id: 'R11-2', title: 'A CLI contract with tests', task: 'Give your tool a clap interface with help, a version flag and a config file, and test exit codes, stdout and stderr for good input, bad input and a missing file.', done: ['Integration tests run the binary and check all three outputs for each case.'], hints: ['<code>assert_cmd</code> and <code>predicates</code> make these tests short.'] },
-{ id: 'R11-3', title: 'CI and a verified release', task: 'Set up CI running fmt, clippy and tests on three operating systems, and a release job on tags that uploads binaries and checksums. Download and verify one.', done: ['Links to a green CI run and to the release.', 'The checksum verification and a run of the downloaded binary on a clean machine.'], hints: ['A matrix over <code>ubuntu-latest</code>, <code>macos-latest</code> and <code>windows-latest</code>.'] },
-{ id: 'R11-4', title: 'Three minutes, then a blank file', task: 'Record a three-minute design defence of one Rust project, then rebuild its core from a blank file without notes.', rubric: { prompt: 'Assess the recording and the rebuild.', points: ['Problem and who it serves', 'Design and the rejected alternative', 'A failure tested for and how', 'A measured number with its conditions', 'What you would change', 'Core rebuilt unaided, tests passing'] }, done: ['The recording, and the rebuilt code passing the original tests.'], hints: ['Rehearse once on paper; then record without a script.'] }
+{ id: 'R11-1', title: 'Debug, release and locked', task: `Build one of your programs in several ways, and compare size and speed.`,
+  teach: `<p>Take <code>wordcount</code> or <code>logkv</code>: debug and release, with and without <code>lto</code> and <code>strip</code>. Run the tests with <code>--locked</code>.</p>`, done: [`A table with size, time to build and time to run.`, `The settings you keep, and why.`, `What <code>--locked</code> does when Cargo.lock is out of date. Try it.`], hints: [`<code>hyperfine</code> or Criterion for the time.`] },
+{ id: 'R11-2', title: 'A CLI contract with tests', task: `Give your program help, a version, options and a configuration file, and test everything another program could rely on.`, done: [`Tests that start the program and look at the exit code, the output and the errors, for good input, bad input and a missing file.`, `Which value counts if the option and the file disagree, stated in the help and tested.`], hints: [`<code>clap</code> for the options, <code>assert_cmd</code> and <code>predicates</code> for the tests.`, `Errors go to the error output. Which use of the program breaks otherwise?`] },
+{ id: 'R11-3', title: 'CI and a verified release', task: `Let every change be tested on three systems, and publish a version that others can verify.`, done: [`Links to a run that passed and to the published version.`, `One file downloaded, its checksum compared, and started on a computer without Rust.`], hints: [`A matrix with <code>ubuntu-latest</code>, <code>macos-latest</code> and <code>windows-latest</code>.`, `What does a checksum from the same page prove, and what doesn’t it?`] },
+{ id: 'R11-4', title: 'Three minutes, then a blank file', task: `Defend the design of one Rust project in three minutes, and then write its core again from an empty file.`, rubric: { prompt: 'Assess the recording and the rebuild.', points: ['Problem and who it serves', 'Design and the rejected alternative', 'A failure tested for and how', 'A measured number with its conditions', 'What you would change', 'Core rebuilt unaided, tests passing'] }, done: [`The recording.`, `The new version passes the original tests.`, `Where you stopped, and what you did to continue.`], hints: [`Practise once on paper, and then speak without it.`] }
 ],
 viva: { q: 'How do you release a Rust tool so users can trust it, and how do you defend its design?',
   points: ['--locked builds, a pinned toolchain, measured profile settings', 'A CLI contract: arguments, stdout versus stderr, exit codes, tested', 'CI: fmt, clippy, tests on every platform claimed', 'Release on tags with binaries and SHA-256 checksums, verified; signing optional', 'Defence: problem, design, alternative, failure, measurement, change'] },
@@ -4750,11 +4837,13 @@ example: `<p><b>Three servers, one partition.</b> Server A leads in term 2. Entr
 <p>A’s client was never told that its command succeeded, so nothing was promised and lost. If A had replied before reaching a majority, a confirmed command would now be gone.</p>`,
 traps: ['Designing before stating the failure model.', 'Trusting a message before checking its signature and sequence.', 'Applying entries before they are committed.', 'Testing only on a real network.', 'Calling an educational implementation production consensus.', 'Answering reads at the primary without asking the backup. A primary cut off from the view server can serve stale data for as long as nobody tells it.', 'Promoting a backup that hasn’t finished receiving the state. The view server must wait until the primary has acknowledged the view.', 'A hash where a MAC is needed. Anyone who can change the message can recompute the hash.', 'A MAC without a sequence number, or one key for both directions. That invites replays and reflections.', 'Counting identities as votes in an open network. One party can make as many as it likes.'],
 ex: [
-{ id: 'R4-1', title: 'Specification and threat model', task: 'Write Diaspora’s specification: the state, every message type with its fields and validity rules, replay protection, the failure model you assume, and what an attacker can and can’t do under it.', done: ['A specification of two to four pages, with a table of threats and the defence or accepted risk for each.'], hints: ['If you choose the crash model, say plainly that a lying node breaks your guarantees.'] },
-{ id: 'R4-2', title: 'Node, handshake and storage', task: 'Implement a node: key generation, a handshake that proves each side holds its private key, framed signed messages over TCP, and state stored with R5’s log.', done: ['Tests rejecting a bad signature, a replayed message, an oversized frame and a malformed one.', 'Two nodes on one machine exchanging messages after a restart.'], hints: ['Handshake: each side signs a fresh random challenge from the other.'] },
-{ id: 'R4-3', title: 'A deterministic simulator', task: 'Build a simulator that runs N nodes in one process with seeded delays, drops, duplicates, partitions and restarts, and checks invariants after every step.', done: ['10,000 seeded runs with invariants checked; any failing seed kept as a regression test.', 'A recording of one interesting run replayed step by step.'], hints: ['Represent the network as a priority queue of (delivery time, message); the seed decides each delay.'] },
-{ id: 'R4-4', title: 'Replicated log', task: 'Implement Raft’s leader election and log replication from the paper’s Figure 2, inside your simulator, or adapt an existing library and explain its guarantees.', done: ['The invariants hold over 10,000 runs including leader failure and partitions.', 'A comparison note: your log, a naive longest-chain rule, and what a production system adds (membership changes, snapshots).'], hints: ['Implement and test elections alone before replication.'] },
-{ id: 'R4-5', title: 'The defence', task: 'Present Diaspora in ten minutes: the failure model, the protocol, the invariants, the simulator, and the limits.', rubric: { prompt: 'Assess the presentation.', points: ['Failure model stated first', 'Identity and message validation explained', 'Invariants named and how they are checked', 'A bug found by the simulator and its fix', 'Limits stated honestly: not production, and why'] }, done: ['A recording, and answers to three questions from someone else.'], hints: ['Lead with the failure model; everything else follows from it.'] },
+{ id: 'R4-1', title: 'Specification and threat model', task: `Write the specification of Diaspora before the program: its state, its messages, what may fail, and what an attacker can do.`,
+  rubric: { prompt: `Write the specification in short form: state, messages with their rules, failures assumed, and threats.`, points: [`Every message has its fields, their limits and the rule for accepting it`, `Says which failures are assumed and which aren’t`, `Repeated messages are recognised, and it is said how`, `The promises are stated so that a simulator can test them`, `Each threat has a defence, or is accepted openly`] }, done: [`Two to four pages, with a table of threats.`], hints: [`If you assume that nodes stop but never lie, say plainly that a lying node breaks the promises.`] },
+{ id: 'R4-2', title: 'Node, handshake and storage', task: `Write a node that proves who it is, exchanges signed messages, and finds its state again after a restart.`, done: [`Tests that refuse a wrong signature, a repeated message, one that is too large and one that is malformed.`, `Two nodes on one computer that continue after one was restarted.`], hints: [`Each side signs a random number that the <i>other</i> has just chosen. What could be replayed if it chose its own?`, `The state goes into R5’s store. When must it be written: before or after you answer?`] },
+{ id: 'R4-3', title: 'A deterministic simulator', task: `Simulate many nodes in one program, with delays and failures from a seed, and test the promises after every step.`, done: [`10,000 runs, with every promise tested. Any seed that failed is kept as a test.`, `One interesting run played back step by step.`, `A fault put in on purpose, and after how many runs it was found.`], hints: [`The network is a heap of (time of arrival, message). The seed decides the times, losses and repetitions.`, `Nothing in the program may ask the real clock or a real random number.`] },
+{ id: 'R4-4', title: 'Replicated log', task: `Write Raft's elections and its log inside your simulator, after Figure 2 of the paper.`,
+  teach: `<p>You may also adapt a library, if you explain its promises.</p>`, done: [`The promises of Figure 3 hold in 10,000 runs, with leaders that fail and networks that divide.`, `A comparison with the simple rule "the longest log wins", and a run in which that loses a confirmed entry.`, `What a real system needs besides: changes of membership and snapshots.`], hints: [`First elections alone, tested, and then the log.`, `What must be on disk before a node answers a request for its vote?`] },
+{ id: 'R4-5', title: 'The defence', task: `Present Diaspora in ten minutes: what may fail, the protocol, the promises, the simulator and the limits.`, rubric: { prompt: 'Assess the presentation.', points: ['Failure model stated first', 'Identity and message validation explained', 'Invariants named and how they are checked', 'A bug found by the simulator and its fix', 'Limits stated honestly: not production, and why'] }, done: [`A recording, and answers to three questions from somebody else.`], hints: [`Begin with what may fail. Everything else follows from it.`] },
 { id: 'R4-6', title: 'pbkv parts 1 and 2: a view server and primary-backup replication',
   task: 'Build lecture 19’s view server, then a primary-backup key-value service that stays consistent through crashes, restarts and partitions. The checker tests every history against single-copy consistency.',
   teach: `<p>Copy the starter once and keep it for R4-7. Part 1: <code>ViewServer</code> keeps the current view and when it last heard from each server, and follows the rules in its comment: one change per call, and none until the current primary has acknowledged the current view. The checker drives it directly with scripted pings, then with random pings, silences and restarts, and checks every change against the rules.</p><p>Part 2: <code>PBServer</code> pings the view server, takes on views, serves clients only as primary, forwards every operation (reads included) to the backup before applying it, and copies its whole state to a new backup before acknowledging the view. Before coding, draw lecture 19’s partition case as a timeline and mark which message each server refuses. The checker’s histories use appends with unique tokens, so a lost, doubled or reordered write shows up as a reply that doesn’t fit one history.</p>`,

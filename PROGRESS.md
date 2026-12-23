@@ -4,6 +4,23 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0009 (2026-12-23, branch `cp-0009`, from main at 3d4f998)
+- curriculum phase: the exercise instructions are rewritten, so no original lesson, case or exercise text is known to be left in the Residency and the cases, apart from exercise titles and a few unchanged short lines.
+- changed in this block:
+  - All 220 exercises of the original 52 modules: task, instructions, "done" list and clues. Checkers, starters, contracts and exercise numbers are unchanged, so saved solutions still work.
+  - 13 exercises that were only self-reported now have a written answer and a rubric: D0-1, D0-3, D0-4, P2-2, C3-5, C5-3, A2-4, Z1-1, Z1-3, Z2-2, R5-1, R9-3, R4-1. Self-reported: 91 to 78. Rubrics: 29 to 42.
+  - Tasks used to show HTML tags as text. Fixed in `resview.js`.
+- **ticks:** the "done" boxes are stored by position. A box ticked before this version may now stand beside a different sentence.
+- not reviewed: exercise titles, exercise contracts, clues and `ask` questions of the cases, the C++ track, defence, drills, and the prose in index.html (including case 1).
+- not confirmed: the Unity, Unreal, Roblox and Blender exercises were rewritten without opening those tools or their documentation again.
+- artifact: version 1798023547-9003, private. residency.js and resview.js changed.
+- tests run this checkpoint: every module and case page at 390 and 1280 px (234 pages, no page errors, no overflow); 66 of 66 stored browser solutions; the answers of all problem sets; wasmlab 13 of 13; a comparison showing that no name a lab checker needs was lost from the instructions.
+- tests deferred: as in CP-0008.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N2, the Lox interpreter. Then the parts listed as not reviewed.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0008 (2026-12-23, branch `cp-0008`, built on `cp-0007`)
 - curriculum phase: the original generated text of all lessons, worked examples and cases has been replaced. The text of the old exercises has not.
 - original text left:
