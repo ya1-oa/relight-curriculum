@@ -4,6 +4,26 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0010 (2026-12-23, branch `cp-0010`, from main at ecef4be)
+- curriculum phase: the Build your own track. N2 is written. 17 of its 19 projects are still only staged.
+- changed in this block:
+  - **N2, a language with classes and closures** (`relight/build.js`): Lox, after *Crafting Interpreters* chapters 4 to 13. Ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/loxlab/` (JavaScript, 21 checks in 4 parts: tokens; expressions, statements and functions; the resolver; classes). Key `lx` in sdbkit.js. Random programs are written in Lox and JavaScript at once and compared.
+  - Stage map: 25 planned modules in 6 stages.
+- sources read: *Crafting Interpreters*, appendix I in full, and the first half of "Resolving and Binding"; extracts from "Evaluating Expressions", "Classes" and "Inheritance"; the repository's test files. Other chapters named in the lesson by their headings only.
+- tests run this checkpoint:
+  - A private solution against the book's own test files (benchmarks, limits and the chapter-only tests left out): 239 of 240. The other prints a text of three lines, which the comparison script splits.
+  - loxlab: the starter fails 21 of 21. The private solution passes with 40 seeds. 39 of 40 broken variants are caught, and the other behaves the same.
+  - The lab through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. Seven of the numbers in the lesson, example and problem set run through the solution.
+  - Every module and case page at 390 and 1280 px, 66 of 66 stored solutions, all problem-set answers.
+- not run: CodeCrafters' own tests, which need an account there.
+- artifact: version 1798024268-d3a0, private. build.js, hardware.js and sdbkit.js changed.
+- not reviewed: as in CP-0009.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N3, a shell. Or first the text listed as not reviewed in CP-0009.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0009 (2026-12-23, branch `cp-0009`, from main at 3d4f998)
 - curriculum phase: the exercise instructions are rewritten, so no original lesson, case or exercise text is known to be left in the Residency and the cases, apart from exercise titles and a few unchanged short lines.
 - changed in this block:
