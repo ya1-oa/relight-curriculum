@@ -4,6 +4,22 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0011 (2026-12-23, branch `cp-0011`, from main at 44a0ffb)
+- curriculum phase: the parts listed as not reviewed in CP-0009 are rewritten.
+- changed in this block:
+  - Questions and clues of cases 2 to 35 (case 4 was done before).
+  - `index.html`: case 1, the ten study notes, and the introductions and build sheets of every section.
+  - The notes of all 52 C++ cases (`cpp.js`, `cppgame.js`), the 71 interview questions (`defence.js`; ids and number of points unchanged, so saved marks still fit), and the figure's labels.
+- correction: a note on case 1 gave right = forward × up and said that case 3 needs it. Case 3 is left-handed and has right = up × forward. The note now says both.
+- kept on purpose: contracts, traces, stubs, tests, code samples, exercise and case titles, interface labels, and the notes on the source readings.
+- artifact: version 1798025927-f7c4, private.
+- tests run this checkpoint: 66 of 66 stored browser solutions; every module and case page at 390 and 1280 px; all sections and the 52 C++ pages at both widths; case 1 solved through its page; the page buttons compared before and after (identical).
+- not run: the C++ code of the C++ track was not compiled again, since only its notes changed.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N3, a shell.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0010 (2026-12-23, branch `cp-0010`, from main at ecef4be)
 - curriculum phase: the Build your own track. N2 is written. 17 of its 19 projects are still only staged.
 - changed in this block:
