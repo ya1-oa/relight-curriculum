@@ -1400,47 +1400,39 @@ gate: "All three checks pass, and two designs are done under a timer, recorded, 
 };
 
 RES.B1 = {
-why: `Every web backend you will be asked about in an interview is a program that reads bytes from a socket, decides whether to trust them, and writes bytes back. This module goes from the bytes up: the HTTP message, validation of what's inside it, and the framework layer that ties the two to your code.`,
+why: `A web service reads bytes from a socket, decides whether to trust them, and writes bytes back. This module starts at the bytes, with HTTP’s own specification, RFC 9112. It then treats validation as MIT 6.005 treats specifications (Spring 2016, readings 6 and 7), and ends at the framework, from FastAPI’s and Pydantic’s documentation.`,
 lesson: `
-<h3>The HTTP message</h3>
-<p>An HTTP/1.1 request is text: a request line, header fields, an empty line, then an optional body (RFC 9112).</p>
+<h3>A request, as bytes</h3>
 <pre>POST /observations HTTP/1.1
 Host: api.example.com
 Content-Type: application/json
-Content-Length: 27
-Idempotency-Key: 6f1c…
+Content-Length: 28
 
 {"value": 21.5, "unit": "C"}</pre>
-<p>The request line is <code>method SP request-target SP HTTP-version</code>. Field names are case-insensitive. The body's length comes from <code>Content-Length</code> or from <code>Transfer-Encoding: chunked</code>; with neither, a request has no body. Those framing rules matter for security: if a proxy and a server disagree about where one request ends, an attacker can hide a second request inside the first. That attack is called <b>request smuggling</b>, and RFC 9112 closes it with strict rules:</p>
-<ul><li>Whitespace between a field name and the colon: reject with 400 (§5.1).</li><li>Both <code>Transfer-Encoding</code> and <code>Content-Length</code>: treat as an error (§6.3).</li><li>An invalid <code>Content-Length</code>: an unrecoverable error, 400 and close the connection. A list of identical values such as <code>42, 42</code> is the one exception (§6.3).</li><li>No <code>Host</code>, or more than one: 400 (§3.2).</li></ul>
-
-<h3>Methods and status codes</h3>
-<p>A method is <b>safe</b> if it doesn't change state (GET, HEAD) and <b>idempotent</b> if repeating it has the same effect as doing it once (GET, PUT, DELETE). POST is neither, which is why retrying a POST after a timeout can charge a card twice. The status codes worth knowing exactly:</p>
-<div class="scroll"><table class="tb"><tbody>
-<tr><td>400</td><td>The request is malformed: framing, syntax, a bad header.</td></tr>
-<tr><td>401</td><td>Not authenticated: we don't know who you are.</td></tr>
-<tr><td>403</td><td>Authenticated, but not allowed to do this.</td></tr>
-<tr><td>404</td><td>Not found. Also the right answer when revealing that a record exists would leak information, for example another tenant's record.</td></tr>
-<tr><td>409</td><td>Conflicts with the current state: a duplicate, or a key reused for a different request.</td></tr>
-<tr><td>422</td><td>Well-formed, but the content fails validation. FastAPI uses it for validation errors.</td></tr>
-<tr><td>429</td><td>Too many requests; usually with <code>Retry-After</code>.</td></tr>
-<tr><td>5xx</td><td>The server failed. The client may retry, carefully.</td></tr></tbody></table></div>
-
-<h3>Validation: parse, don't just check</h3>
-<p>Data from a request is untrusted. Validation turns it into a value of a known type or rejects it with a precise reason. Pydantic does this from type annotations. It has two modes:</p>
-<ul><li><b>Lax</b> (the default) converts where the meaning is clear: <code>"123"</code> becomes 123 for an int field, and <code>1.0</code> becomes 1. It refuses <code>1.5</code> for an int, because that would lose information. By default it accepts NaN for a float and silently drops unknown fields.</li><li><b>Strict</b> accepts only the exact type. With <code>extra="forbid"</code> unknown fields are errors, and with <code>allow_inf_nan=False</code> NaN and infinity are refused.</li></ul>
-<p>Every rule that involves more than one field, such as “end is not before start”, belongs in a model-level validator. Errors come back as a list, each with a <code>loc</code> (the path to the bad value) and a <code>type</code>, so the client can show each error next to the right input.</p>
-
-<h3>Request and response models</h3>
-<p>The model you accept and the model you return should be different classes. The stored record has fields the client must never see (tenant id, internal notes, cost) and fields the client must never set (id, revision, created time). Declaring a separate response model makes leaking a field a type error rather than an accident.</p>
-
-<h3>What FastAPI adds</h3>
-<p>FastAPI reads the annotations on your function. A parameter annotated with a Pydantic model is read from the JSON body and validated; a path parameter is converted by type; <code>Depends(f)</code> calls <code>f</code> first and passes its result in. That last part is dependency injection: your handler asks for a repository, and a test can substitute a fake one. From the same annotations FastAPI generates an OpenAPI description of the whole API.</p>
-<p>Validation is not authentication, and neither is authorisation. A perfectly valid request from the wrong tenant must still be refused. Keep the three checks separate and in that order: who are you, is this well-formed, are you allowed.</p>
-
-<h3>Idempotency keys</h3>
-<p>To make a POST safe to retry, the client sends a unique <code>Idempotency-Key</code>. Stripe's documented behaviour is a good model: the server stores the status and body of the first request with that key once execution begins, including 500 errors, and returns them for any retry. A retry whose parameters differ from the original is an error. Requests that fail validation, or that collide with a request still running, aren't stored, so the client can retry them. Keys are removed after at least 24 hours.</p>`,
-example: `<p><b>A different problem: uploading a game save.</b> <code>PUT /saves/{slot}</code> with a JSON body. PUT is idempotent by definition: sending the same save twice leaves the same state, so it needs no key. The body is validated strictly (version must be an int, unknown fields rejected so an old client can't send a field the server would ignore). The slot comes from the path; the player comes from the session, never from the body, so one player can't write another's save. A save from a newer client version than the server knows is 422 with a clear message, not a 500.</p>`,
+<p>A request line, header fields, an empty line, then perhaps a body. Field names ignore case. HTTP/1.1 has to solve C4’s problem: where does this message end? The headers end at the empty line, which is a delimiter. The body’s end comes from <code>Content-Length</code>, a length prefix, or from <code>Transfer-Encoding: chunked</code>, a series of length-prefixed pieces. With neither, a request has no body.</p>
+<h3>When two programs disagree about the end</h3>
+<p>A proxy often sends requests from many clients over one connection to your server. If the two programs find different ends for the same request, the rest of an attacker’s body becomes the start of the next person’s request. This is <b>request smuggling</b>. RFC 9112 prevents it by leaving nothing to choose:</p>
+<ul><li>Both <code>Transfer-Encoding</code> and <code>Content-Length</code>: treat as an error (§6.3).</li><li>A <code>Content-Length</code> that isn’t a number, or several that differ: 400, and close the connection (§6.3).</li><li>Space between a field name and its colon: 400 (§5.1).</li><li>No <code>Host</code>, or more than one: 400 (§3.2).</li></ul>
+<p>In 6.005’s terms, a lenient parser has an underdetermined specification. Two correct implementations may differ, and here the difference is the hole. B1-1 is this parser.</p>
+<h3>Safe, idempotent, and the codes</h3>
+<p>A method is <b>safe</b> if it asks for no change (GET, HEAD), and <b>idempotent</b> if doing it twice leaves the same state as once (GET, PUT, DELETE). POST is neither. After a timeout the client can’t tell whether the request was carried out, so it may repeat an idempotent one, and not a plain POST.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td>the message itself is malformed</td></tr><tr><td>401</td><td>we don’t know who you are</td></tr><tr><td>403</td><td>we know, and you may not</td></tr><tr><td>404</td><td>no such thing, or none that we admit to</td></tr><tr><td>409</td><td>it conflicts with the present state</td></tr><tr><td>422</td><td>well formed, but the content is invalid</td></tr><tr><td>429</td><td>too many requests</td></tr><tr><td>5xx</td><td>our fault; trying again may work</td></tr></tbody></table></div>
+<h3>Parse, don’t only check</h3>
+<p>6.005 asks whether a condition should be a precondition or a check. For data from outside, there is no choice: nobody is on the other side to keep the promise. So turn the input into a value whose type <i>guarantees</i> the condition, or refuse it. After that, no later function needs to check again.</p>
+<p>Pydantic does this from annotations. By default it is <b>lax</b>: <code>"123"</code> becomes 123 for an <code>int</code>, and 1.5 is refused, because converting would lose something. In <b>strict</b> mode <code>"123"</code> is refused too. Two other defaults surprise people. Unknown fields are ignored unless you set <code>extra="forbid"</code>, so a misspelled optional field disappears in silence. And a float may be NaN, which compares false with everything, including any limits you check. Set <code>allow_inf_nan=False</code>.</p>
+<p>A rule about two fields, such as "end is not before start", belongs to the whole object. Report every error at once, each with the path to the bad value.</p>
+<h3>What comes in is not what goes out</h3>
+<p>The object you accept, the one you store and the one you return are three types. A stored record has fields a client may never set, such as id and tenant, and some it may never see. If one class serves for all three, each new private field is published until somebody notices. FastAPI checks the <i>response</i> against its declared type as well, and answers with a server error rather than send data of the wrong shape.</p>
+<h3>What the framework does</h3>
+<p>FastAPI reads the handler’s signature. A parameter in the path is converted to its type. A Pydantic model is read from the body and validated. <code>Depends(f)</code> calls <code>f</code> first and passes in its result, so a handler <i>asks</i> for a repository, and a test can supply a fake (P4). It also publishes the description of the API that these annotations imply.</p>
+<p>One detail about threads, from its documentation: a handler written with <code>def</code> runs in a pool of threads, and one written with <code>async def</code> runs on the event loop. A blocking database call inside <code>async def</code> therefore stops every other request, as in P2.</p>
+<p>Three questions stay separate, as in B6. Who is calling? Is this well formed? May they do it?</p>
+<h3>Making a POST safe to repeat</h3>
+<p>The client makes a unique <b>idempotency key</b> and sends it with the request, and again with every retry. The server stores the key with its result. Stripe’s rules are a good specification:</p>
+<ul><li>The first request with a key is carried out, and its status and body are stored, even a 500.</li><li>A repeat returns the stored result, and does nothing.</li><li>A repeat with <i>different</i> parameters is an error.</li><li>If the first is still running, or failed validation, nothing is stored, and the client may try again.</li></ul>
+<p>Storing the key and doing the work must be one transaction, or a crash between them loses the point. C3 has the reason.</p>`,
+example: `<p>**Saving a game: <code>PUT /saves/3</code>.**</p>
+<ul><li><i>Why PUT?</i> The client names the place, slot 3, and sends the whole new value. Sending it twice leaves the same state, so a retry is safe and needs no key.</li><li><i>Who?</i> The player comes from the session. A <code>player_id</code> in the body would let anyone write anyone’s save. With <code>extra="forbid"</code>, sending one is refused.</li><li><i>Two devices.</i> The phone and the laptop both load version 7, both play, both save. The second write erases the first. Idempotence doesn’t help here. Let the client send the version it started from, and update only if that is still current. Otherwise answer 409 and let the player choose. This is B3’s optimistic concurrency control, over HTTP.</li><li><i>A newer client</i> sends a save format the server doesn’t know: 422, with the versions it accepts. Not 500, because nothing broke.</li></ul>`,
 traps: ['Returning the stored record directly: one new column and it leaks.', 'Trusting a tenant or user id sent in the body.', '403 for another tenant’s record: it confirms the record exists. Use 404.', 'Retrying a POST without an idempotency key.', 'Treating NaN as a number. It compares unequal to itself and poisons every sum.'],
 ex: [
 { id: 'B1-1', title: 'Parse an HTTP/1.1 request',
@@ -1506,7 +1498,7 @@ ex: [
 ],
 viva: { q: 'Explain how FastAPI uses type annotations, what Pydantic does, what an ORM does, and where each boundary belongs in a request’s path.',
   points: ['A request arrives as bytes; the server parses framing and headers before any of your code runs', 'FastAPI reads annotations on the handler: body models, path and query parameters, and dependencies', 'Pydantic validates and converts untrusted input into typed values, reporting every error with its location', 'Dependencies run first: authentication, the tenant, the database session; tests replace them', 'The handler applies authorisation and business rules', 'The ORM or repository maps typed values to rows and back, inside a transaction', 'A response model filters what leaves; internal fields never cross it', 'Validation is not authentication or authorisation'] },
-reads: ['fastapi', 'pydantic', 'pydanticv', 'stripe'],
+reads: ['mit6005', 'fastapi', 'pydantic', 'pydanticv', 'stripe'],
 gate: 'All four in-browser checks pass, the checker gives 8 of 8, and you can draw a request’s path through your service from socket to row and back.'
 };
 
@@ -1843,29 +1835,40 @@ gate: "The schema checker gives 12 of 12; all in-browser checks pass; a correcti
 };
 
 RES.B4 = {
-why: `Front-end interviews test whether you understand rendering as a function of state, where side effects belong, and what happens when the network answers out of order. Accessibility is tested more and more often, and it is a legal requirement for many employers. The ideas here hold for any UI framework, including the vanilla JavaScript of your own site.`,
+why: `A user interface shows some state, changes it when something happens, and shows it again. Bugs come from state kept in two places, from effects that run at the wrong time, and from answers that arrive out of order. This module follows React’s documentation, and uses MIT 6.005’s reading on immutability (Spring 2016, reading 9) for the reasons. The accessibility requirements are from WCAG 2.2.`,
 lesson: `
-<h3>Rendering is a function of state</h3>
-<p>A React component is a function from props and state to a description of the UI. React calls it, compares the result with the previous one, and changes only what differs in the page. That has three consequences:</p>
-<ul><li>A component must be <b>pure</b> while rendering: same inputs, same output, no changes to anything outside it. React may call it more than once; in development, Strict Mode deliberately calls it twice to expose impurities.</li><li>Keep the smallest state you can, and <b>derive</b> the rest during rendering. If you store <code>items</code> and also <code>count</code>, sooner or later they will disagree. Compute <code>items.length</code> instead.</li><li>In a list, each item needs a stable <code>key</code>, such as its id. With array indices as keys, deleting the first item makes React reuse the first item's DOM and state for the second.</li></ul>
-
-<h3>Effects synchronise with the outside world</h3>
-<p>An effect runs after rendering to connect the component to something outside React: a subscription, a timer, a network request, a non-React widget. It may return a <b>cleanup</b> function, which React runs before the effect runs again and when the component goes away. Effects re-run when a value in their dependency list changes. A dependency that is a new object or function on every render makes the effect re-run on every render.</p>
-<p>Many effects aren't needed. Data you can compute from props or state should be computed, not copied into state by an effect. Something that happens because the user clicked belongs in the click handler.</p>
-
-<h3>Responses that arrive out of order</h3>
-<p>Type “ra”, then “ray”. Two requests go out. If the one for “ra” is slower, it arrives last and overwrites the results for “ray”. The fix has two parts: ignore any response that isn't for the latest request (React's documentation does this with a flag set in the cleanup), and cancel requests you no longer need with an <code>AbortController</code>, which saves the server and the network. Debouncing (waiting until typing pauses for, say, 250 ms) reduces the number of requests but doesn't fix the ordering problem on its own.</p>
-
-<h3>The server owns durable data</h3>
-<p>Data that lives on the server is a cache on the client. It can be stale, it can fail to load, and two components can ask for it at once. Libraries such as TanStack Query handle this: they deduplicate requests, cache by key, refetch when the data might be stale, and give each query an explicit status. Model the status as one of a few named states, not as several booleans that can contradict each other: <code>idle | loading | success | error</code>, each carrying only the data that makes sense for it.</p>
-
-<h3>Getting updates from the server</h3>
-<p><b>Polling</b> asks every few seconds: simple, works everywhere, wasteful when nothing changes. <b>Server-sent events</b> (SSE) keep one HTTP response open and the server writes events into it as text. The browser's <code>EventSource</code> reconnects automatically, sending the last event id it saw in a <code>Last-Event-ID</code> header so the server can resume. <b>WebSockets</b> are two-way and need their own protocol on top. For a job dashboard, which only needs server-to-client updates, SSE is usually the right first choice.</p>
-
-<h3>Accessibility is part of the interface</h3>
-<p>WCAG 2.2 at level AA is the usual target. In practice:</p>
-<ul><li>Use the element that means what you want: <code>&lt;button&gt;</code> for actions, <code>&lt;a href&gt;</code> for navigation, real headings, real lists, <code>&lt;label&gt;</code> for inputs. They come with keyboard behaviour and meaning for screen readers.</li><li>Everything works with the keyboard alone, the focus is always visible (2.4.7), and it isn't hidden behind a sticky header (2.4.11).</li><li>When a dialog closes, focus returns to the control that opened it.</li><li>Text contrast at least 4.5:1, or 3:1 for large text (1.4.3). Pointer targets at least 24 × 24 CSS pixels (2.5.8).</li><li>Changes that happen without a page load, such as “3 jobs finished”, are announced through an <code>aria-live</code> region.</li><li>Respect <code>prefers-reduced-motion</code>.</li></ul>`,
-example: `<p><b>A different problem: a player search box in a game launcher.</b> Typing fires a debounced search. Each request gets an <code>AbortController</code>; starting a new search aborts the previous one, and a response is applied only if its query still matches the input. Status is one of <code>idle</code>, <code>searching</code>, <code>results</code>, <code>empty</code> or <code>error</code>, and an <code>aria-live="polite"</code> region says “12 players found”. Each result is a button with the player’s name as its text, so it works with a keyboard and reads correctly.</p>`,
+<h3>A component is a function</h3>
+<p>A React component takes props and state, and returns a description of the page. React calls it, compares the new description with the last, and changes only what differs. For that to work the function must be <b>pure</b> while rendering: the same inputs give the same result, and nothing outside changes. In development, Strict Mode calls each component twice. A component that adds to a counter outside itself then shows 2, 4, 6.</p>
+<p>React finds out whether state changed by comparing references. So never change state in place. <code>items.push(x)</code> leaves the same array, and React may see no change. It is also 6.005’s aliasing problem: another component may hold that array. Make a new one: <code>[...items, x]</code>.</p>
+<h3>Choosing the state</h3>
+<p>React’s documentation gives rules that amount to one: keep the smallest set of values from which the rest can be computed.</p>
+<ul><li>Don’t store what you can compute. If <code>items</code> and <code>count</code> are both stored, some path will update one and not the other.</li><li>Don’t allow contradictions. <code>isLoading</code> and <code>isError</code> make four combinations, of which one is nonsense. One field with the values <code>idle</code>, <code>loading</code>, <code>success</code> and <code>error</code> makes four, all of them possible.</li><li>Don’t store one thing twice. Keep the selected id, not a copy of the selected item.</li></ul>
+<p>These are rep invariants from P4. Each value you remove is an invariant that nobody has to maintain.</p>
+<h3>Where state lives</h3>
+<p>React keeps a component’s state by its <i>position</i> in the tree. In a list, position is given by the <code>key</code>. If the key is the index and the first of three rows is deleted, the row that moved up takes over the first one’s state, including the text typed into it. Use an id that belongs to the item.</p>
+<h3>Effects</h3>
+<p>An effect connects a component to something outside React: a socket, a timer, a map. It runs after rendering, may return a cleanup, and runs again when one of its dependencies changes. A new object or function is made on every render and never equals the old one, so as a dependency it makes the effect run every time.</p>
+<p>Two uses are usually wrong. A value computed from state needs no effect: compute it while rendering. And something that happens <i>because the user clicked</i> belongs in the click handler. If an effect must read the latest value of something without running again when it changes, React has <code>useEffectEvent</code> for that part.</p>
+<h3>Answers out of order</h3>
+<p>P3 showed how the answer for "ra" can arrive after the one for "ray". Give each search a number, and drop any answer that isn’t from the latest. In an effect, the cleanup can set a flag that does the same. Waiting for a pause in typing before sending makes fewer requests. It doesn’t fix the order.</p>
+<h3>The server’s data is a cache</h3>
+<p>A list of jobs in the browser is a copy, and everything about caches applies: it can be out of date, two components can fetch it twice, and the fetch can fail. Decide how old it may be, and what to show meanwhile. Libraries for this give each piece a key and an age. The state machine above is what they return.</p>
+<h3>Hearing about changes</h3>
+<p><b>Polling</b> asks every few seconds. With an interval T, a change is seen T/2 late on average, and 1,000 clients at 5 s make 200 requests a second even if nothing happens. <b>Server-sent events</b> keep one response open, and the server writes a line of text for each change. The browser reconnects by itself, and sends the last event id it saw, so that the server can continue from there. <b>WebSockets</b> carry messages both ways, and leave reconnection and resuming to you. A dashboard only listens, so start with events. B4-3 parses that format, and C4’s problem returns: a chunk may end in the middle of a line.</p>
+<h3>Usable by everyone</h3>
+<p>WCAG 2.2 numbers its requirements, and level AA is the usual target.</p>
+<ul><li>Use the element that means it: <code>&lt;button&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;label&gt;</code>. They come with keyboard behaviour, and a name for screen readers. A <code>div</code> with a click handler has neither.</li><li>Everything works from the keyboard (2.1.1). The focus can be seen (2.4.7) and isn’t covered by a fixed header (2.4.11).</li><li>Text has a contrast of at least 4.5 to 1, or 3 to 1 if large (1.4.3). Targets are at least 24 by 24 CSS pixels (2.5.8).</li><li>A change the user didn’t cause is announced, through an <code>aria-live</code> region (4.1.3).</li><li>When a dialog closes, focus goes back to what opened it.</li></ul>
+<p>A tool finds missing labels and low contrast. It can’t tell whether the order of focus makes sense. Put the mouse away and do the main task.</p>`,
+example: `<p><b>A search box in a game launcher.</b> Its state is two values: <code>query</code>, and</p>
+<pre>type Result =
+  | { status: "idle" }
+  | { status: "loading"; id: number }
+  | { status: "done";    players: Player[] }
+  | { status: "error";   message: string };</pre>
+<p><i>Typing</i> sets <code>query</code>. After 250 ms without a key, the search takes the next number, aborts the old request, sets <code>loading</code> with its number, and sends.</p>
+<p><i>An answer</i> carries its number. If the state isn’t <code>loading</code> with that number, it is dropped. That one comparison covers a late answer, an answer after an error, and an answer after the box was cleared.</p>
+<p><i>What isn’t stored:</i> "12 players found" is computed from <code>players.length</code>. "Nothing found" is <code>done</code> with an empty list, not a fifth state.</p>
+<p><i>For a screen reader,</i> that sentence is in an <code>aria-live="polite"</code> region, so it is read when it changes. Each result is a <code>&lt;button&gt;</code> whose text is the player’s name.</p>`,
 traps: ['Storing a value in state that can be computed from other state.', 'Fetching in an effect without ignoring stale responses.', 'Array index as a key in a list that can change order.', 'A <code>div</code> with a click handler instead of a <code>button</code>.', 'Several booleans (isLoading, isError, hasData) that can all be true.'],
 ex: [
 { id: 'B4-1', title: 'Latest response wins',
@@ -1921,7 +1924,7 @@ ex: [
 ],
 viva: { q: 'Why are unstable effect dependencies a problem? When should a value be state, and when should it be derived?',
   points: ['An effect re-runs when any dependency changes by identity; a new object or function on each render re-runs it every time', 'That can mean repeated requests, subscriptions torn down and recreated, or loops that set state forever', 'Fixes: move the object inside the effect, depend on primitives, or memoise deliberately', 'State is the minimum that can’t be computed: user input, server data, choices', 'Anything computable from props or state is derived during render, so it can never disagree', 'Effects are for synchronising with outside systems, not for computing values or reacting to clicks'] },
-reads: ['react', 'ts', 'wcag'],
+reads: ['mit6005', 'react', 'ts', 'wcag'],
 gate: 'All in-browser checks pass, and the dashboard passes a keyboard walkthrough at two widths with live updates announced.'
 };
 
@@ -2368,30 +2371,36 @@ gate: "One command runs Chronoscope and its database locally with health checks;
 };
 
 RES.C2 = {
-why: `AWS is a large catalogue, but a typical web service uses a small, fixed set of parts: a network, a load balancer, containers, a database, object storage, and permissions tying them together. If you can draw those, explain each permission and each network rule, and deploy and tear them down from code, you can work on most AWS backends.`,
+why: `AWS has hundreds of services, and most web applications use a few: a network, a load balancer, containers, a database, a file store, and permissions between them. What must be understood is which connections are allowed and who may call what. The reasoning is from MIT 6.033 (modularity and failure) and 6.858 (least privilege), and the details from AWS’s documentation. AWS changes, so check any number here against its current page before you rely on it.`,
 lesson: `
-<h3>The network: VPC, subnets, security groups</h3>
-<p>A VPC is your private network in a region. It is divided into subnets, each in one availability zone. A <b>public subnet</b> has a route to an internet gateway; a <b>private subnet</b> doesn't. Put the load balancer in public subnets and the containers and database in private ones. Private resources that need to call out (to pull images, to reach a vendor) go through a NAT gateway, which costs an hourly fee plus a charge per gigabyte, or through VPC endpoints for AWS services such as S3 and ECR, which avoid that traffic charge.</p>
-<p>A <b>security group</b> is a stateful firewall attached to a network interface. Its rules only allow; anything not allowed is dropped. “Stateful” means replies to an allowed connection are let back in automatically. Rules can name another security group as the source: “allow 5432 from members of the app security group” is better than any IP range, because it follows the tasks wherever they run. Network ACLs are a second, stateless layer on subnets; because they are stateless, they must allow the return traffic on ephemeral ports too, which is one documented cause of load balancer timeouts.</p>
-
-<h3>Containers: ECR, ECS and Fargate</h3>
-<ul><li><b>ECR</b> stores your images. Tag each image with the Git commit it was built from, so you always know what is running.</li><li>An ECS <b>task definition</b> is a versioned recipe: image, CPU and memory, ports, environment, secrets, log configuration and roles.</li><li>A <b>task</b> is one running copy of a task definition.</li><li>A <b>service</b> keeps a desired number of tasks running, replaces unhealthy ones, registers them with the load balancer, and performs deployments.</li><li><b>Fargate</b> runs tasks without servers you manage: you pay for the CPU and memory the tasks reserve.</li></ul>
-<p>A rolling deployment is controlled by two numbers: <code>minimumHealthyPercent</code> (how far below the desired count the service may go) and <code>maximumPercent</code> (how far above). With 4 tasks, 100% and 200%, ECS starts 4 new tasks, waits for them to be healthy, then stops the 4 old ones: safe, but briefly double the cost. With 50% and 100% it stops 2, starts 2, and so on: no extra capacity, but half the capacity for a while. The deployment circuit breaker can roll back automatically when new tasks keep failing.</p>
-
-<h3>The load balancer</h3>
-<p>An Application Load Balancer accepts HTTPS, terminates TLS with a certificate from ACM, and forwards to a <b>target group</b> of tasks, sending only to targets that pass the health check. Its errors tell you where to look. From AWS's troubleshooting guide: <b>502</b> means the load balancer reached the target but the target reset or closed the connection, sent a malformed response, or failed the TLS handshake; one common cause is the app's keep-alive timeout being shorter than the load balancer's idle timeout. <b>503</b> means the target group has no registered targets. <b>504</b> means the target didn't accept the connection within 10 seconds or didn't answer within the idle timeout.</p>
-
-<h3>Data: RDS and S3</h3>
-<p>RDS runs PostgreSQL for you: backups, patching, and with Multi-AZ a standby in another zone that takes over on failure, usually within a minute or two, after which clients must reconnect. It belongs in private subnets with a security group that admits only the app. S3 stores objects by key; keep buckets private, block public access at the account level, and give the app only the actions it needs on the prefixes it needs.</p>
-
-<h3>Permissions: IAM</h3>
-<p>Every AWS API call is checked against policies. A policy statement has an <code>Effect</code> (Allow or Deny), <code>Action</code>s (such as <code>s3:GetObject</code>; wildcards <code>*</code> and <code>?</code> allowed; the prefix and name are case-insensitive), <code>Resource</code>s (ARNs, with wildcards) and optional <code>Condition</code>s. The evaluation rules, from AWS's documentation: a request is denied unless something allows it; an explicit Deny anywhere overrides any Allow; within one account, an identity-based policy and a resource-based policy (such as a bucket policy) combine as a union; a permissions boundary, and an organisation's service control policies, intersect with what the identity policies allow.</p>
-<p>ECS uses two roles, and confusing them is common. The <b>task execution role</b> is used by ECS itself to start your task: pull the image from ECR, write logs to CloudWatch, fetch secrets to inject. The <b>task role</b> is used by your code once it runs: reading from S3, sending to SQS. Your code should never have the execution role's permissions, and ECS should never need your application's.</p>
-
-<h3>Infrastructure as code: CDK</h3>
-<p>The AWS CDK lets you describe infrastructure in Python or TypeScript; <code>cdk synth</code> turns it into a CloudFormation template, <code>cdk diff</code> shows what a change will do, <code>cdk deploy</code> applies it, and <code>cdk destroy</code> removes it. Read every diff before deploying, especially lines that replace a database or open a security group.</p>
-<p>Before you create anything in a real account: set a budget alert, use a sandbox account, write down what you will create, and tear it all down when you have your evidence. A forgotten NAT gateway or database costs money every hour.</p>`,
-example: `<p><b>A different problem: a leaderboard service for a mobile game.</b> The ALB in public subnets forwards <code>/scores</code> to two Fargate tasks in private subnets; their security group admits port 8000 only from the ALB’s security group. The tasks reach a Redis cluster (the sorted sets from the Real code appendix) whose security group admits only the tasks’ group. The task role may write one S3 prefix for nightly exports; the execution role may pull from one ECR repository and write one log group. A release tags the image with the commit hash, updates the task definition, and the service rolls at 100% and 200% so players never lose capacity.</p>`,
+<h3>The network</h3>
+<p>A <b>VPC</b> is a private network, divided into subnets, each in one availability zone. A subnet is <i>public</i> if it has a route to an internet gateway. Put the load balancer in public subnets, and the containers and the database in private ones. Then the only way in is through the load balancer.</p>
+<p>Private machines still need to call out, to fetch an image or to reach a supplier. A NAT gateway does that, for a price by the hour and by the gigabyte. For AWS’s own services, a VPC endpoint avoids it.</p>
+<p>A <b>security group</b> is a list of allowed connections on a network interface. There are no rules that forbid: what isn’t allowed is dropped, so the symptom of a missing rule is a timeout (C1). It is <b>stateful</b>: the reply to an allowed connection passes by itself. Name another <i>group</i> as the source rather than an address range. "5432 from the app’s group" stays true as containers come and go. C2-2 is this check.</p>
+<h3>Containers</h3>
+<ul><li>A <b>task definition</b> is a versioned recipe: image, CPU, memory, ports, environment, secrets, roles.</li><li>A <b>task</b> is one running copy.</li><li>A <b>service</b> keeps a given number of tasks running, replaces those that fail, and registers them with the load balancer.</li></ul>
+<p>With <b>Fargate</b> there are no machines to manage. Tag each image with the commit it was built from, so that "what is running?" has an answer.</p>
+<h3>A rolling deployment is two numbers</h3>
+<p>The service replaces tasks between two limits. For a desired count d, at least ⌈d × min/100⌉ tasks must be healthy, and at most ⌊d × max/100⌋ may exist.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>d = 4</th><th>Floor</th><th>Ceiling</th><th>What happens</th></tr></thead><tbody><tr><td>100% and 200%</td><td>4</td><td>8</td><td>start 4 new, wait, stop 4 old</td></tr><tr><td>50% and 100%</td><td>2</td><td>4</td><td>stop 2, start 2, and again</td></tr><tr><td>100% and 100%</td><td>4</td><td>4</td><td>nothing can move</td></tr></tbody></table></div>
+<p>The first costs double for a while and never loses capacity. The second costs nothing extra, and serves from half the tasks. In the third, no task may stop and none may start. A <b>circuit breaker</b> ends a deployment whose new tasks keep failing, and can return to the old version.</p>
+<h3>The load balancer, and what its errors mean</h3>
+<p>It accepts HTTPS, and forwards to a group of tasks that pass a health check. Its codes say how far a request got.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>502</td><td>it reached a task, which closed the connection or answered with something malformed</td></tr><tr><td>503</td><td>the group has no tasks to send to</td></tr><tr><td>504</td><td>the task didn’t accept the connection in 10 seconds, or didn’t answer within the idle timeout</td></tr></tbody></table></div>
+<p>A common cause of scattered 502s is a race. The balancer reuses connections. If the task closes idle ones after 5 s and the balancer after 60, the task may close one just as a request is sent on it. Make the <i>task’s</i> timeout the longer one.</p>
+<h3>Data</h3>
+<p>RDS runs PostgreSQL. With Multi-AZ it keeps a standby in another zone, replicated synchronously, which is C3’s primary and backup with AWS as the view server. During a failover connections break, so the application must reconnect, and a transaction in progress is lost. S3 stores objects by key. Block public access for the whole account, and allow the application only the actions and the prefix it needs.</p>
+<h3>Who may do what</h3>
+<p>Every call to AWS is checked against policies. A statement has an effect, actions, resources and conditions. Within one account:</p>
+<ol><li>Start from <b>deny</b>.</li><li>If any applicable policy explicitly denies, the answer is deny, whatever else allows it.</li><li>An allow in <i>either</i> the identity’s policy or the resource’s policy is enough: a union.</li><li>A <b>permissions boundary</b> limits what the identity’s policy can give: an intersection.</li></ol>
+<p>In sets: identity policy I, resource policy R, boundary B and explicit denials D give ((I ∩ B) ∪ R) \\ D. C2-1 builds the evaluator. AWS’s documentation lists cases that this leaves out. For instance, whether a boundary limits a resource policy depends on which principal that policy names.</p>
+<p>Least privilege needs two roles for each task. The <b>execution role</b> is used by ECS to start the task: fetch the image, write logs, read the secrets. The <b>task role</b> is used by your code while it runs. If they are one role, a hole in your code can also read every start-up secret.</p>
+<h3>Infrastructure as code</h3>
+<p>With the CDK you describe the resources in a program. <code>cdk synth</code> turns it into a template, <code>cdk diff</code> shows what would change, <code>cdk deploy</code> applies it, and <code>cdk destroy</code> removes it. Read the diff, and look for one word: <i>replacement</i>. Changing some properties of a database makes AWS create a new one and delete the old.</p>
+<p>Before you create anything, set a budget alert, use an account with nothing else in it, and list what you will make. Destroy it the same day. A NAT gateway or a database costs money for every hour it exists.</p>`,
+example: `<p><b>A leaderboard service: tracing two failures on paper.</b> The balancer is in group LB, two tasks are in group APP, and the database is in group DB. LB allows 443 from anywhere. APP allows 8000 from LB. DB allows 5432 from APP.</p>
+<p><i>A new worker, in group WORK, times out on the database.</i> DB allows only APP. The packets are dropped without an answer, hence a timeout. Add "5432 from WORK" to DB. Putting the worker in APP would also work, and would let the balancer reach it.</p>
+<p><i>The export to S3 fails with "access denied",</i> although the bucket’s policy allows the task role. Go through the rules. Is there an allow? Yes, from the bucket. Is there an explicit deny? The bucket’s policy also denies any request that doesn’t use TLS, and the export used an <code>http://</code> address. A deny wins over any number of allows. Fix the address, not the policy.</p>`,
 traps: ['Putting the database in a public subnet “just for testing”.', 'Security group rules by IP range for things that move.', 'Giving the task role the execution role’s permissions, or <code>*</code>.', 'Treating 502 as “the app is down” without reading the cause list.', 'Leaving a NAT gateway or RDS instance running after the exercise.'],
 ex: [
 { id: 'C2-1', title: 'Evaluate IAM policies',
@@ -2459,7 +2468,7 @@ class ChronoStack(Stack):
 ],
 viva: { q: 'Task definition, task or service? Execution role or task role? Why might an ALB return 502, and what can you do about RDS failover and cost?',
   points: ['A task definition is the versioned recipe; a task is one running copy; a service keeps N running, registers them and deploys', 'The execution role is for ECS to start the task (pull image, logs, inject secrets); the task role is for the application’s own AWS calls', '502: the target reset or closed the connection, sent a malformed response, or failed TLS; check keep-alive against the ALB idle timeout and the security groups', '503: no registered targets; 504: no connection within 10 s or no answer within the idle timeout', 'Multi-AZ gives a standby that takes over in about a minute or two; the app must reconnect and retry safely', 'Cost: right-size instances, NAT versus VPC endpoints, stop non-production environments, budget alerts'] },
-reads: ['aws', 'cdk', 'iam', 'ecsinfra', 'sre'],
+reads: ['mit6033', 'mit6858', 'aws', 'cdk', 'iam', 'ecsinfra'],
 gate: 'All in-browser checks pass, and you have either a real deployment with curl, logs, a rollback and a teardown, or a synth and diff with an honest note on why it stopped there.'
 };
 
@@ -2788,25 +2797,38 @@ gate: "All checks pass, the TCP checker gives 6 of 6, and you have a benchmark w
 };
 
 RES.C5 = {
-why: `Shipping is a system too. The best teams can deploy many times a day because every step is checked, every release can be undone, failures are noticed by measurement before users report them, and each incident leaves the system better. This module builds those habits on Chronoscope.`,
+why: `Software that is easy to release is released in small pieces, and a small change that breaks something is easy to find and undo. This module covers the steps from a commit to production, measuring whether users are served, and recovering when they aren’t. The fault-tolerance terms are from Saltzer and Kaashoek’s 6.033 textbook, chapter 8. The measurements are from Google’s books on Site Reliability Engineering.`,
 lesson: `
-<h3>Build once, promote the same thing</h3>
-<p>A pipeline turns a commit into something running. The stages are usually: lint and type checks, unit tests, build an image, integration tests against the image, deploy to staging, check staging, promote to production. The key rule is that the image tested in staging is <i>byte for byte</i> the image deployed to production. Build it once, identify it by its content digest (<code>sha256:…</code>), and promote that digest; never rebuild for production. Signing the image (for example with Sigstore's cosign) lets production verify where an image came from before running it.</p>
-
-<h3>Deployment strategies</h3>
-<ul><li><b>Rolling</b>: replace instances a few at a time (C2). Cheap; old and new versions serve side by side for a while, so they must be compatible.</li><li><b>Blue-green</b>: bring up a complete new environment, test it, then switch traffic all at once. Rollback is switching back. It costs double capacity during the switch.</li><li><b>Canary</b>: send a small share of traffic (1%, then 10%) to the new version, compare its error rate and latency with the old, and continue or stop automatically.</li><li><b>Feature flags</b> separate deploying code from turning a behaviour on, so a risky change can be switched off without a deploy.</li></ul>
-<p>Rollback must be practised, and some changes can't be rolled back by redeploying: a migration that dropped a column (B3) is the usual one. That is why expand and contract exists.</p>
-
-<h3>SLIs, SLOs and error budgets</h3>
-<p>A <b>service level indicator</b> is a measurement of what users experience, usually a ratio: good events over valid events. “Requests answered successfully in under 300 ms, out of all requests.” A <b>service level objective</b> is a target for it over a window: 99.9% over 30 days. The <b>error budget</b> is what's left: 0.1% of requests may fail. When the budget is healthy, ship faster; when it is spent, slow down and fix reliability.</p>
-<p>Alerting on the budget works better than alerting on raw error rates. The <b>burn rate</b> is how fast the budget is being spent relative to the rate that would spend exactly all of it over the window: error rate divided by (1 − SLO). A burn rate of 1 spends the budget in exactly 30 days. The Google SRE Workbook recommends, for a 99.9% SLO over 30 days, paging when the burn rate is above 14.4 over the last hour (2% of the budget gone in an hour) and also above 14.4 over the last 5 minutes (so the alert stops soon after the problem does); paging at a burn rate of 6 over 6 hours and 30 minutes (5% of the budget); and opening a ticket at a burn rate of 1 over 3 days and 6 hours (10%).</p>
-
-<h3>Incidents</h3>
-<p>When something breaks: first <b>mitigate</b> (roll back, turn off the flag, add capacity), then diagnose. One person coordinates (the incident commander), others investigate, one person communicates. Keep a timeline as you go. Afterwards, write a <b>blameless postmortem</b>: what happened, the impact in numbers, the timeline, the root cause and contributing factors, what went well, what went badly, and action items with owners. Blameless means asking how the system allowed the mistake, not who made it; people hide mistakes from systems that punish them.</p>
-
-<h3>Backups that work</h3>
-<p>A backup you have never restored is a hope. Define two numbers: the <b>recovery point objective</b> (how much data you may lose: the time since the last good backup) and the <b>recovery time objective</b> (how long the restore may take). Test both by restoring into a fresh database on a schedule, and verify the restored data, not just that the restore command exited with 0: compare row counts and content hashes per table against the source at the same point.</p>`,
-example: `<p><b>A different problem: a game’s matchmaking service.</b> The SLI is matches formed within 60 seconds over matches requested; the SLO is 99% over 28 days. A release with a bug in the skill window makes 5% of requests wait too long: the burn rate is 0.05 / 0.01 = 5, so it would spend the month’s budget in under six days. The six-hour alert at burn rate 6 doesn’t fire, the three-day ticket at 1 does, and the team rolls back the canary before it reaches all regions. The postmortem’s action item is a canary check on queue time, owned by the matchmaking team.</p>`,
+<h3>Build once</h3>
+<p>A pipeline takes a commit through checks, tests, an image, a trial environment, and production. The rule that matters most: the image that was tested is the image that is deployed, byte for byte. Building again for production makes something new, with whatever dependencies exist that day. Name an image by its <b>digest</b>, a hash of its content, and move that digest from stage to stage. A signature on the digest lets production check who built it.</p>
+<p>B5’s rule applies to the evidence too. A test result belongs to one digest, and says nothing about another. C5-1 is the function that decides.</p>
+<h3>Four ways to release</h3>
+<div class="scroll"><table class="tb"><thead><tr><th>Way</th><th>What it does</th><th>Undoing it</th></tr></thead><tbody><tr><td>rolling</td><td>replaces instances a few at a time</td><td>another rolling release</td></tr><tr><td>blue-green</td><td>starts a complete second environment, then moves the traffic</td><td>move it back</td></tr><tr><td>canary</td><td>sends 1% of traffic, compares, then more</td><td>stop sending</td></tr><tr><td>feature flag</td><td>the code is there, and switched off</td><td>switch it off</td></tr></tbody></table></div>
+<p>In all but the last, old and new run together for a time, so each must accept the other’s data. That is why B3 changes a schema in steps. A dropped column can’t be undone by releasing the old code.</p>
+<p><i>How large must a canary be?</i> If the old version fails 0.1% of requests and the new one 1%, 1,000 requests give 1 expected failure against 10. That is easy to tell apart. After 100 requests, it is 0.1 against 1, and one failure proves nothing. Decide the number before you look.</p>
+<h3>Measuring what users get</h3>
+<p>An <b>indicator</b> (SLI) is a ratio of good events to valid events: requests answered correctly within 300 ms, out of all requests. An <b>objective</b> (SLO) is a target for it over a period, such as 99.9% over 30 days. What is left, 0.1%, is the <b>error budget</b>. With 10 million requests in the period, 10,000 may fail. While budget remains, release. When it is spent, repair.</p>
+<p>The SRE book recommends four measurements if you can have only four: latency, traffic, errors, and <b>saturation</b>, how full the scarcest resource is. Measure the latency of failures separately, since an error returned in 2 ms improves the average.</p>
+<h3>Alerting on the budget</h3>
+<p>The <b>burn rate</b> is the error rate divided by the rate that would use exactly the whole budget: 1 − SLO. At a burn rate of 1, the budget lasts the whole period, and at 10 a tenth of it.</p>
+<p>How much is gone after a window? Burn rate × window ÷ period. The SRE Workbook’s thresholds come from this:</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Burn rate</th><th>Window</th><th>Budget used</th><th>Action</th></tr></thead><tbody><tr><td>14.4</td><td>1 hour</td><td>14.4 × 1 / 720 = 2%</td><td>call someone</td></tr><tr><td>6</td><td>6 hours</td><td>6 × 6 / 720 = 5%</td><td>call someone</td></tr><tr><td>1</td><td>3 days</td><td>1 × 72 / 720 = 10%</td><td>open a ticket</td></tr></tbody></table></div>
+<p>Each also needs a short window, a twelfth of the long one, over the same threshold. Without it the alert goes on for most of an hour after the problem has ended.</p>
+<p>Call a person only for something urgent that they can act on and that users notice. An alert that is usually ignored teaches everyone to ignore alerts.</p>
+<h3>When it breaks</h3>
+<p>Restore service first: go back, switch off the flag, add capacity. Find the cause afterwards. One person decides and keeps the timeline, others investigate, and one tells people outside.</p>
+<p>The 6.033 textbook separates three words that a report should too. A <b>fault</b> is a defect, perhaps years old. An <b>error</b> is the wrong value it produces. A <b>failure</b> is the service not doing what it promised. "The database failed" is seldom the fault. Something allowed one slow query to use every connection.</p>
+<p>A <b>blameless</b> report says what happened, the effect in numbers, the timeline, how the system let one mistake become a failure, and what will change, with a name for each item. If people are punished for what they report, the next report will leave it out.</p>
+<h3>Availability is two numbers</h3>
+<p>The textbook defines availability from the mean time to failure and the mean time to repair:</p>
+<div class="scroll eq"><span>availability = MTTF / (MTTF + MTTR)</span></div>
+<p>A service that fails every 30 days and takes 43 minutes to repair is available 99.9% of the time. Halving the repair time does as much as doubling the time between failures, and is usually cheaper. Small releases, a rehearsed way back and good alerts all work on the second number.</p>
+<h3>A backup is a restore that you have tested</h3>
+<p>Set two targets. How much data may be lost (the time since the last copy)? How long may the restore take? Then restore, on a schedule, into an empty database, and measure both. Compare the content and not only the row counts: one altered value leaves every count the same. C5-4 computes a fingerprint that would notice.</p>`,
+example: `<p><b>Matchmaking.</b> The indicator: matches formed within 60 s, over matches requested. The objective: 99% over 28 days, which is 672 hours.</p>
+<p>A release makes 5% of requests wait too long. The burn rate is 0.05 / 0.01 = 5. The whole budget would last 28 / 5 = 5.6 days.</p>
+<p><i>Which alert notices?</i> The threshold for calling someone at 6 hours is 6, so that one stays quiet. The three-day window, at threshold 1, opens a ticket once the average over it passes 1. At a rate of 5 that takes 72 / 5 = 14.4 hours. By then 5 × 14.4 / 672 = 11% of the budget is gone.</p>
+<p><i>Is that good enough?</i> Nobody was woken, and a tenth of a month’s budget was lost to one release. A canary would have found it sooner. At 5% against 1%, 500 requests give 25 expected failures against 5. If 1% of 200 requests a second go to the canary, 500 requests take about 4 minutes.</p>`,
 traps: ['Rebuilding the image for production.', 'An availability SLI that counts the health-check endpoint.', 'Alerting on every error spike, so people learn to ignore pages.', 'A postmortem whose root cause is “human error”.', 'Calling a backup verified because the file exists.'],
 ex: [
 { id: 'C5-1', title: 'A promotion gate',
@@ -2853,42 +2875,52 @@ ex: [
 ],
 viva: { q: 'How does a rolling deploy differ from blue-green? Which metrics warn you that a worker is saturated?',
   points: ['Rolling replaces instances a few at a time; versions coexist; cheap; rollback is another rolling deploy', 'Blue-green runs a full new environment and switches traffic at once; instant switch back; double capacity during the change', 'Canary sends a small share of traffic first and compares error rate and latency automatically', 'Either way, schema changes must be backwards compatible: expand, then contract', 'Saturation: queue depth and the age of the oldest item rising, worker utilisation near 100%, latency rising before errors', 'Also pool exhaustion: database connections, threads, memory approaching its limit, CPU throttling'] },
-reads: ['sre', 'awsretry', 'cosign'],
+reads: ['mit6033', 'sre', 'awsretry', 'cosign'],
 gate: 'All checks pass, a broken release was stopped by your pipeline, an incident has a postmortem with a completed action item, and a restore has been verified by fingerprint.'
 };
 
 RES.X1 = {
-why: `C++ is still the language of game engines, and interviewers for engine and gameplay roles test it hard: lifetimes, ownership, moves, containers, undefined behaviour. You already wrote fifty-two cases of C++ in Part III. This module is the language underneath them, stated precisely, with tools that catch the mistakes for you.`,
+why: `C++ gives the programmer control over when an object is created, where it lives and when it is destroyed, and holds the programmer responsible for all three. Game engines use it for that reason. No MIT course in this library teaches C++, so this module rests on the C++ Core Guidelines, edited by Bjarne Stroustrup and Herb Sutter and cited here by rule number, and on cppreference. Its machine model is the one from F1 and MIT 6.172.`,
 lesson: `
 <h3>How a program is built</h3>
-<p>Each <code>.cpp</code> file is a <b>translation unit</b>: the preprocessor pastes in its <code>#include</code>s and expands macros, then the compiler turns it into an object file on its own, knowing nothing about the other files. The <b>linker</b> then joins the object files, matching each use of a name to its one definition. Most baffling build errors are one of these steps: a header included twice without a guard (<code>#pragma once</code>), a function declared but defined nowhere (“undefined reference”, a link error), or a non-inline function defined in a header included by two files (“multiple definition”: the one-definition rule).</p>
-
-<h3>Lifetimes and storage</h3>
-<p>Every object has a lifetime: it begins when construction finishes and ends when the destructor starts. Where it lives decides when that is:</p>
-<ul><li><b>Automatic</b> (local variables, usually on the stack): destroyed at the end of their scope, in reverse order of construction.</li><li><b>Dynamic</b> (created with <code>new</code>, or inside containers): lives until something destroys it. Forgetting is a leak; doing it twice, or using the object after, is undefined behaviour.</li><li><b>Static</b> (globals, <code>static</code> locals): lives for the whole program.</li></ul>
-<p>A reference or pointer doesn't keep anything alive. If the object dies first, the reference dangles, and using it is undefined behaviour.</p>
-
-<h3>RAII</h3>
-<p>Resource Acquisition Is Initialisation: tie every resource (memory, a file, a lock, a socket, a GPU buffer) to an object whose destructor releases it. Because destructors run whenever a scope ends, including when an exception passes through, the resource can't leak and can't be released twice. <code>std::vector</code>, <code>std::string</code>, <code>std::unique_ptr</code>, <code>std::lock_guard</code> and <code>std::fstream</code> are all RAII. Your own resource types should be too, and the rest of your code should rarely write <code>new</code>, <code>delete</code> or explicit cleanup.</p>
-
-<h3>Copy, move, and the rule of zero</h3>
-<p>Copying makes an independent duplicate. <b>Moving</b> transfers a resource from an object that is about to be discarded, leaving it valid but empty or unspecified: moving a vector steals its buffer instead of copying every element. <code>std::move(x)</code> doesn't move anything; it only casts <code>x</code> to an rvalue so a move constructor can be chosen.</p>
-<p>The <b>rule of zero</b>: if your class only holds members that already manage themselves (vectors, strings, smart pointers), write none of the five special functions; the generated ones are right. The <b>rule of five</b>: if you must write one (because you hold a raw resource), think about all five: destructor, copy constructor, copy assignment, move constructor, move assignment. A resource that can't be duplicated, such as a file handle, should be <b>move-only</b>: delete the copy operations, implement the moves, and mark the moves <code>noexcept</code>. That last part matters: <code>std::vector</code> moves its elements when it grows only if their move constructor can't throw; otherwise it copies them, or can't compile.</p>
-
-<h3>Owning pointers</h3>
-<ul><li><code>std::unique_ptr&lt;T&gt;</code>: sole owner, move-only, no overhead over a raw pointer. The default.</li><li><code>std::shared_ptr&lt;T&gt;</code>: shared ownership with a reference count, destroyed when the last owner goes. Costs an atomic update per copy. Two objects holding <code>shared_ptr</code>s to each other never die: a cycle.</li><li><code>std::weak_ptr&lt;T&gt;</code>: observes a shared object without keeping it alive; <code>lock()</code> gives a <code>shared_ptr</code> or nothing. Breaks cycles.</li><li>A raw pointer or reference: non-owning access, for exactly as long as you know the owner keeps the object alive.</li></ul>
-
-<h3>Containers and invalidation</h3>
-<p>From cppreference, the rules that bite:</p>
-<ul><li><code>vector</code>: <code>push_back</code> that exceeds capacity reallocates and invalidates <i>every</i> iterator, pointer and reference into it. <code>insert</code> and <code>erase</code> invalidate everything at or after the position. <code>reserve</code> ahead of time prevents reallocation.</li><li><code>deque</code>: inserting at either end invalidates all iterators but keeps references to elements valid.</li><li><code>unordered_map</code>: a rehash invalidates iterators but not references or pointers to elements.</li><li><code>std::span</code> (C++20) is a non-owning view of contiguous elements: a pointer and a length. It dangles like any view if the storage moves.</li></ul>
-<p>Game engines often avoid handing out pointers into growable storage at all, and hand out <b>handles</b> instead: an index plus a generation number, checked on each use. That is X1-3.</p>
-
-<h3>Undefined behaviour, and the tools that find it</h3>
-<p>Undefined behaviour means the standard places no requirement on what happens: the program may work, crash, or do something strange only with optimisation on. Common causes: using an object after its lifetime, reading out of bounds, signed integer overflow (unsigned wraps around, which is defined), data races, and reading a variable before it is initialised. Compile with warnings (<code>-Wall -Wextra</code>) and test under <b>AddressSanitizer</b> (memory errors) and <b>UndefinedBehaviorSanitizer</b> (overflow, bad shifts, out-of-bounds array indices): <code>-fsanitize=address,undefined</code>. They don't catch everything. A string's small inline buffer reused after a reallocation, for example, is still wrong but usually reported by nothing.</p>
-
-<h3>Building with CMake</h3>
-<p>CMake describes targets (libraries and executables), their sources and their dependencies, and generates the build for your platform. Keep a Debug configuration with sanitizers and a Release configuration with optimisation, and run your tests in both: some bugs only appear when the optimiser takes advantage of undefined behaviour.</p>`,
-example: `<p><b>A different problem: a texture on the GPU.</b> A <code>Texture</code> class owns a GPU handle: its constructor creates the texture, its destructor deletes it. Copying is deleted, because two objects deleting one handle would be a double free. Moving transfers the handle and sets the source’s to zero, and the destructor ignores zero. The renderer stores textures in a <code>std::vector&lt;Texture&gt;</code>; because the moves are <code>noexcept</code>, growing the vector moves the handles rather than failing. Materials refer to textures by a generation-checked handle, never by <code>Texture*</code>, so reloading textures can’t leave a material pointing at freed memory.</p>`,
+<p>Each <code>.cpp</code> file is compiled alone. The preprocessor first pastes in its headers, and the result is a <b>translation unit</b>. The compiler turns it into an object file, in which calls to functions defined elsewhere are left open. The <b>linker</b> joins the object files and fills them in.</p>
+<p>Most build errors that look mysterious belong to one of these steps. <i>Undefined reference</i>: something was declared and never defined, or its file wasn’t linked. <i>Multiple definition</i>: a function was defined in a header that two files include. Mark it <code>inline</code>, or move it. <i>Redefinition</i> inside one file: a header was included twice without <code>#pragma once</code>.</p>
+<h3>Where an object lives, and until when</h3>
+<ul><li><b>Automatic:</b> a local variable, on the stack. It is destroyed at the end of its block, in reverse order of creation.</li><li><b>Dynamic:</b> created on the heap. It lives until something destroys it.</li><li><b>Static:</b> a global, or a <code>static</code> local. It lives as long as the program.</li></ul>
+<p>A pointer or a reference keeps nothing alive. If the object goes first, the reference <b>dangles</b>, and using it is undefined behaviour (ES.65). F1’s stack frames show why it may seem to work: the bytes are still there until the next call writes over them.</p>
+<h3>Tie every resource to an object (R.1)</h3>
+<p>Memory, files, locks and sockets come in pairs: acquire, release. Acquire in a constructor and release in the destructor. The language runs the destructor whenever the block ends, by <code>return</code> or by exception, so a release can’t be forgotten or done twice. This is <b>RAII</b>, resource acquisition is initialisation. <code>vector</code>, <code>string</code>, <code>unique_ptr</code>, <code>lock_guard</code> and <code>fstream</code> all work this way.</p>
+<p>6.005’s rep invariant is what makes it reliable. The object owns the resource from the end of the constructor to the start of the destructor, and no code outside can change that.</p>
+<h3>Copying and moving</h3>
+<p>A copy is a second, independent object. A <b>move</b> takes the resource out of an object that is no longer needed, and leaves that object valid but without a specified value. Moving a vector of a million elements copies three pointers. <code>std::move(x)</code> moves nothing by itself. It is a cast that says "you may take from x".</p>
+<ul><li><b>Rule of zero (C.20):</b> if every member manages itself, write no copy, move or destructor. The compiler’s are right.</li><li><b>Rule of five (C.21):</b> if you write or delete one of the five, deal with all of them. A class that holds a raw handle and has only a destructor will be copied member by member, and both copies will release one handle.</li><li>**Make moves <code>noexcept</code> (C.66).** When a vector grows, it must move its elements to new memory. If a move threw halfway, the old array would be half empty. So a vector moves only if the move can’t throw, and otherwise copies.</li></ul>
+<h3>Who owns it?</h3>
+<div class="scroll"><table class="tb"><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>unique_ptr&lt;T&gt;</code></td><td>one owner; can be moved, not copied; costs nothing extra (R.20, R.21)</td></tr><tr><td><code>shared_ptr&lt;T&gt;</code></td><td>several owners, counted; the last destroys it</td></tr><tr><td><code>weak_ptr&lt;T&gt;</code></td><td>looks at a shared object without keeping it alive (R.24)</td></tr><tr><td><code>T*</code>, <code>T&amp;</code></td><td>not an owner (R.3)</td></tr></tbody></table></div>
+<p>Two objects that hold a <code>shared_ptr</code> to each other keep both counts at 1 or more for ever. Make one of the two a <code>weak_ptr</code>. Start with <code>unique_ptr</code>. Sharing costs an atomic operation for each copy, and makes "when is this destroyed?" a hard question.</p>
+<h3>When a container moves its elements</h3>
+<p>F3’s dynamic array copies its items to a larger array when it is full. In C++, everything that pointed into the old one now dangles. From cppreference:</p>
+<ul><li><code>vector</code>: growing invalidates all iterators, pointers and references. <code>insert</code> and <code>erase</code> invalidate those at or after the position. <code>reserve</code> prevents growth up to a size.</li><li><code>unordered_map</code>: rehashing invalidates iterators, but not pointers or references to elements.</li><li><code>span</code> and <code>string_view</code> own nothing, so they dangle like a pointer.</li></ul>
+<p>An engine’s entities are created and destroyed all the time. Instead of a pointer, hand out a <b>handle</b>: an index, and a generation number that goes up each time the slot is used again. A handle with an old generation is recognised and refused. X1-3 builds this, and lab H1 built it in C.</p>
+<h3>Undefined behaviour</h3>
+<p>For some errors the standard says nothing about what happens. The compiler assumes that they never do, and optimises on that assumption. For <code>int x</code>, it may treat <code>x + 1 &gt; x</code> as always true, because signed overflow is undefined (ES.103). Unsigned arithmetic wraps, by definition.</p>
+<p>Compile with <code>-Wall -Wextra</code>, and test with <code>-fsanitize=address,undefined</code>. AddressSanitizer reports use after free and reads out of bounds. The other reports overflow and bad shifts. They see only what the run does, and not everything even then. A silent run isn’t a proof.</p>
+<h3>Describing the build</h3>
+<p>CMake describes targets, their sources and what they depend on, and produces the build files for each platform. Keep two configurations: Debug with sanitizers, and Release with optimisation. Run the tests in both, because undefined behaviour often shows in one only.</p>`,
+example: `<p><b>A class that owns a texture on the graphics card.</b> The card gives out a number for each texture, 0 meaning none, and wants it back.</p>
+<pre>class Texture {
+    unsigned id = 0;                       // 0, or a texture that only we own
+public:
+    explicit Texture(Image const&amp; im) : id(gpu_create(im)) {}
+    ~Texture() { if (id) gpu_delete(id); }
+    Texture(Texture const&amp;) = delete;
+    Texture&amp; operator=(Texture const&amp;) = delete;
+    Texture(Texture&amp;&amp; o) noexcept : id(o.id) { o.id = 0; }
+    Texture&amp; operator=(Texture&amp;&amp; o) noexcept { std::swap(id, o.id); return *this; }
+};</pre>
+<p><i>Without the deleted copies,</i> <code>Texture b = a;</code> would copy the number, and both destructors would give it back. The second call might delete a texture that someone else had been given since.</p>
+<p>*Without <code>o.id = 0</code>,* a move would do the same.</p>
+<p><i>The move assignment swaps.</i> Our old texture goes into <code>o</code>, and is released when <code>o</code> is destroyed. It also survives <code>a = std::move(a)</code>.</p>
+<p>*In a <code>vector&lt;Texture&gt;</code>,* growth moves the numbers, because the move is <code>noexcept</code>. If it weren’t, the vector couldn’t copy either, since copying is deleted, so it would have to move without a way back if one threw.</p>`,
 traps: ['Keeping a reference into a vector across a <code>push_back</code>.', 'A move constructor that isn’t <code>noexcept</code>.', 'Forgetting to empty the source in a move, so two objects release one resource.', 'shared_ptr everywhere, and cycles that never die.', 'Testing only optimised builds, or only unoptimised ones.'],
 ex: [
 { id: 'X1-1', title: 'What does it print, or what goes wrong?',
@@ -2936,7 +2968,7 @@ add_test(NAME frame COMMAND frame_tests)</pre>
 ],
 viva: { q: 'Why is RAII fundamental? Explain copy versus move, and when vector iterators become invalid.',
   points: ['RAII ties a resource to an object’s lifetime; the destructor releases it on every path, including exceptions', 'No leaks and no double releases without manual cleanup; it is how the standard library manages memory, locks and files', 'A copy duplicates; a move transfers the resource and leaves the source valid but unspecified, usually empty', 'std::move is only a cast; the move constructor does the work; mark moves noexcept so vector can use them', 'Rule of zero: hold self-managing members and write no special functions; rule of five otherwise', 'A vector push_back beyond capacity reallocates and invalidates all iterators, pointers and references; insert and erase invalidate from the position onwards'] },
-reads: ['cpp', 'cppcore', 'cppref', 'cmake'],
+reads: ['cppcore', 'cppref', 'cmake', 'mit6172'],
 gate: 'All three C++ checkers pass with no sanitizer reports, the CMake project builds clean in both configurations, and you can say who owns every resource in your code.'
 };
 
@@ -3061,27 +3093,54 @@ gate: "The pool, race and determinacy checkers pass under ThreadSanitizer, and y
 };
 
 RES.X3 = {
-why: `Every engine ends up with a language inside it: a console, a scripting layer, a shader preprocessor, a level format, a dialogue system. Building a small interpreter teaches you how all languages work, makes error messages a design problem you can solve, and is one of the most respected projects a junior can show. Robert Nystrom’s <i>Crafting Interpreters</i>, free online, is the companion to this module.`,
+why: `A compiler turns text into something a machine can run. The same steps are behind a game’s console, a shader preprocessor, a query planner and a text editor’s highlighting. This module takes grammars from MIT 6.005 Software Construction (Spring 2016), reading 17, and the methods from Robert Nystrom’s <i>Crafting Interpreters</i>, which is free online. You build a tree-walking interpreter and then a bytecode compiler, and check each against the other. The Build your own track continues from here.`,
 lesson: `
-<h3>The pipeline</h3>
-<ol><li><b>Lexing</b> (scanning) turns characters into tokens: <code>let x = 3 * (y + 1);</code> becomes <code>LET IDENT(x) EQUAL NUMBER(3) STAR LPAREN …</code>. Each token remembers its line and column, so later errors can point at it.</li><li><b>Parsing</b> turns tokens into a tree (an <b>abstract syntax tree</b>, AST) that records structure: the multiplication contains the addition, not the other way round.</li><li><b>Analysis</b> checks meaning: is every variable declared, do types match.</li><li><b>Execution</b>: walk the tree and evaluate it (a tree-walking interpreter), or compile it to <b>bytecode</b>, a flat list of simple instructions for a virtual machine.</li></ol>
-
-<h3>Grammar and precedence</h3>
-<p>A grammar says what sequences of tokens are valid. For expressions, <b>precedence</b> says which operator binds tighter (<code>*</code> before <code>+</code>) and <b>associativity</b> says how a chain of the same operator groups: <code>a - b - c</code> is <code>(a - b) - c</code> (left), while exponentiation <code>a ^ b ^ c</code> is usually <code>a ^ (b ^ c)</code> (right).</p>
-<p>A <b>Pratt parser</b> (top-down operator precedence, Vaughan Pratt, 1973) handles all of this in one short loop. Each operator has a binding power. To parse an expression with a minimum power: parse a prefix (a number, a name, a unary minus, or a parenthesised expression); then, while the next operator binds more tightly than the minimum, consume it and parse its right side with that operator's power as the new minimum, plus one for left-associative operators. Precedence and associativity become two numbers per operator.</p>
-
-<h3>Errors are part of the language</h3>
-<p>A good error says what was expected, what was found, and where: <code>1:9: expected ')' but found end of input</code>. Keep positions on every token and every node. After an error, a parser can <b>synchronise</b>, skipping to the next statement boundary, so it can report more than one problem per run.</p>
-
-<h3>Environments and scope</h3>
-<p>An interpreter keeps variables in <b>environments</b>: a map from names to values, plus a link to the enclosing environment. Looking a name up walks outwards until it is found. A block creates a new environment, so an inner <code>let x</code> <b>shadows</b> the outer one until the block ends. A function captures the environment where it was <i>defined</i> (lexical scope), not where it is called. That captured pair, code plus environment, is a <b>closure</b>, and it is what lets a counter function keep its count between calls.</p>
-
-<h3>Trees and bytecode</h3>
-<p>Walking the AST is simple and good for prototypes, but each node is a heap object and each step a pointer chase. Compiling to bytecode flattens the program into an array of small instructions for a <b>stack machine</b>: <code>PUSH 3</code>, <code>LOAD y</code>, <code>PUSH 1</code>, <code>ADD</code>, <code>MUL</code>. The VM loop reads an instruction, does it, moves on. It is faster and more compact, and it is how CPython, Lua and the JVM work. The test of a bytecode compiler is that it computes exactly what the tree-walker computes, on every program: run both on thousands of random programs and compare.</p>
-
-<h3>Incremental parsing</h3>
-<p>An editor can't re-parse a whole file on every keystroke. <b>Tree-sitter</b>, used by GitHub and many editors, keeps the previous tree and, after an edit, re-parses only the region that changed, reusing the rest. It also produces a tree even for code with errors, so highlighting doesn't flicker while you type.</p>`,
-example: `<p><b>A different problem: a game’s developer console.</b> Commands like <code>spawn lamp at 3, 4 * scale</code> need a lexer (words, numbers, operators), a tiny parser (a command name, then arguments that are expressions), and an evaluator with an environment holding variables such as <code>scale</code>. Errors point at the column: <code>1:18: expected a number after '*'</code>. When the console grows loops and functions, it becomes X3-2; when scripts run every frame and must be fast, it becomes X3-3.</p>`,
+<h3>From text to tokens</h3>
+<p>A <b>scanner</b> reads characters and produces <b>tokens</b>: <code>let x = 3 * (y + 1);</code> becomes LET, IDENT x, EQUAL, NUMBER 3, STAR, LEFT_PAREN and so on. Each kind of token is a regular language, so the scanner needs no memory beyond where the current token began. It always takes the longest match, or <code>&lt;=</code> would be read as <code>&lt;</code> and then <code>=</code>.</p>
+<p>Keep the line and column on every token. Every error message later depends on them.</p>
+<h3>Why a scanner isn’t enough</h3>
+<p>6.005 defines a <b>grammar</b> as a set of rules, each giving a nonterminal in terms of terminals and other nonterminals. If all the rules can be substituted into one, with no recursion left, the language is <b>regular</b>, and a regular expression can match it. Nesting can’t be removed that way. In</p>
+<pre>expr ::= NUMBER | '(' expr ')'</pre>
+<p><code>expr</code> contains <code>expr</code>. To match the closing parentheses, a program must count the open ones, and there is no limit to how many. A machine with a fixed number of states can’t. So a parser has a stack, and in the simplest parsers it is the call stack.</p>
+<h3>One grammar, two trees</h3>
+<pre>expr ::= expr '-' expr | NUMBER</pre>
+<p>This grammar gives two trees for <code>5 - 3 - 1</code>: (5 − 3) − 1 = 1 and 5 − (3 − 1) = 3. It is <b>ambiguous</b>. Two facts about each operator remove the choice: <b>precedence</b>, which binds tighter, and <b>associativity</b>, how a row of the same operator groups. Subtraction groups to the left, and exponentiation usually to the right.</p>
+<p><i>Crafting Interpreters</i> writes them into the grammar, with one rule for each level:</p>
+<pre>term   ::= factor ( ('+' | '-') factor )*
+factor ::= unary  ( ('*' | '/') unary  )*
+unary  ::= '-' unary | primary</pre>
+<p>A term is made of factors, so multiplication ends up lower in the tree and is done first. The repetition groups to the left. <b>Recursive descent</b> turns each rule into a function that calls the functions for the rules it mentions.</p>
+<h3>Pratt’s method: precedence as a number</h3>
+<p>With ten levels, recursive descent makes ten calls to read one number. The book’s second half uses Vaughan Pratt’s method instead. Give each operator a number, its binding power. Then</p>
+<pre>parse(min):
+    left = a prefix: number, name, '-' operand, or '(' parse(0) ')'
+    while the next operator has power p &gt;= min:
+        take it
+        right = parse(p + 1)      # p if it groups to the right
+        left = node(op, left, right)
+    return left</pre>
+<p>Follow <code>5 - 3 - 1</code> with power 1 for minus. <code>parse(0)</code> reads 5, sees a minus, and calls <code>parse(2)</code>. That reads 3 and sees the second minus, whose power 1 is less than 2, so it returns 3. The loop joins 5 − 3, goes round, and joins that with 1. With <code>parse(p)</code> instead of <code>parse(p + 1)</code>, the inner call would have taken the second minus, and the grouping would be to the right.</p>
+<h3>Errors, and carrying on</h3>
+<p>A useful message says what was expected, what was found, and where: <code>1:9: expected ')' but found end of input</code>. After an error the parser no longer knows where it is in the grammar. <i>Crafting Interpreters</i> resynchronises at a statement: throw an exception up to the rule for statements, which empties the call stack, then skip tokens to a semicolon or a word that starts a statement. The next error reported is then more likely to be a real one.</p>
+<p>Distinguish three times, as 6.005’s first reading does. A syntax error is found by the parser, an undeclared name can be found before running, and a division by zero only while running.</p>
+<h3>Names and environments</h3>
+<p>An <b>environment</b> maps names to values and points to the one that encloses it. Looking up a name goes outwards until it is found. A block makes a new environment, so an inner <code>x</code> hides an outer one only until the block ends.</p>
+<p>A function keeps the environment in which it was <i>defined</i>. That pair, code and environment, is a <b>closure</b>. So a counter made by a function can keep its count: the environment lives on after the call that made it, because the closure points to it.</p>
+<h3>From a tree to bytecode</h3>
+<p>A tree-walker visits a node, visits its children, and combines their values. Each node is a separate object somewhere in memory, and X2 showed what following pointers costs. <b>Bytecode</b> is the same program as a flat array of small instructions for a stack machine. An instruction takes its operands from the top of the stack and puts its result there.</p>
+<p>The compiler visits the tree in post-order: left, right, then the operator. For <code>3 * (y + 1)</code>:</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Instruction</th><th>Stack after, with y = 4</th></tr></thead><tbody><tr><td>PUSH 3</td><td>3</td></tr><tr><td>LOAD y</td><td>3 4</td></tr><tr><td>PUSH 1</td><td>3 4 1</td></tr><tr><td>ADD</td><td>3 5</td></tr><tr><td>MUL</td><td>15</td></tr></tbody></table></div>
+<p><b>Why it is right.</b> Claim: the code for any expression leaves the stack as it was, with the expression’s value on top. For a number or a name it is clear. For <code>a op b</code>, the code for a adds one value, the code for b adds one above it without touching the first, and op replaces the two with the result. By induction on the size of the tree, it holds for all. The order matters: the <i>right</i> operand is on top.</p>
+<p>X3-3 tests the claim too. It runs thousands of random expressions through both the tree-walker and the compiler, an oracle property as in B5.</p>
+<h3>When the text keeps changing</h3>
+<p>An editor can’t parse a whole file again at every key press. An <b>incremental</b> parser keeps the old tree and reuses the parts whose text didn’t change. Tree-sitter works that way, and gives a tree even for text with errors, which is what a file is most of the time while someone types. X3-4 measures the difference.</p>`,
+example: `<p>**A game console: <code>spawn lamp at 3, 4 * scale</code>.**</p>
+<p><i>Grammar.</i></p>
+<pre>command ::= 'spawn' NAME 'at' expr ',' expr</pre>
+<p><i>Tokens.</i> <code>spawn</code>, NAME lamp, <code>at</code>, NUMBER 3, COMMA, NUMBER 4, STAR, NAME scale.</p>
+<p><i>Parse.</i> The first <code>expr</code> calls <code>parse(0)</code>: it reads 3, and the next token is a comma, which has no binding power, so it returns. That is why the comma needs no special treatment inside expressions. The second reads 4, then <code>*</code> with power 2, then <code>parse(3)</code>, which reads <code>scale</code> and meets the end.</p>
+<p><i>Run,</i> with scale = 2: spawn a lamp at (3, 8).</p>
+<p><i>Error.</i> For <code>spawn lamp at 3, 4 *</code>, the call <code>parse(3)</code> finds the end of the input where a prefix should be: <code>1:21: expected a number or a name after '*'</code>. The column comes from the end token, so the scanner has to give that token a position too.</p>`,
 traps: ['Parsing <code>2 - 3 - 4</code> as <code>2 - (3 - 4)</code>.', 'Losing token positions, so errors can only say “syntax error”.', 'Dynamic scope by accident: functions that see the caller’s variables.', 'A closure that captures a copy of the environment instead of a reference to it.', 'Testing the VM only on hand-picked programs.'],
 ex: [
 { id: 'X3-1', title: 'A lexer and a Pratt parser',
@@ -3140,7 +3199,7 @@ ex: [
 ],
 viva: { q: 'Explain the difference between an AST interpreter and a bytecode VM, and why incremental parsing matters in an editor.',
   points: ['An AST interpreter walks tree nodes recursively; simple, but every step chases pointers and allocates', 'A compiler flattens the tree into a compact instruction array; a VM loop runs it with a stack or registers', 'Bytecode is faster and smaller, and is how CPython, Lua and the JVM work', 'Both must agree; test with differential fuzzing against the tree-walker', 'Editors re-parse on every keystroke; incremental parsing reuses unchanged subtrees and stays fast on large files', 'Error-tolerant parsing keeps highlighting and navigation working while code is broken'] },
-reads: ['interpreter', 'tree', 'cppcore'],
+reads: ['mit6005', 'interpreter', 'tree'],
 gate: 'All checks pass, including 2,000 random expressions agreeing between tree and bytecode, and a script in your language drives a small simulation.'
 };
 
