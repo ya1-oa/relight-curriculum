@@ -53,25 +53,21 @@ staged('K5', 'L12', 'A labyrinth that rearranges itself', 'Game systems', 'Petal
   ['Rooms and doors as a graph.', 'Rearrangements that never cut the player off from the exit.', 'Keys and locks: proving that a key is never behind its own door.'],
   'Ten thousand random rearrangements, each checked for a way out.');
 
-// Modules whose every section was written from sources that were read, and those that still keep some of the original text.
-P.rebuilt = ['F1', 'F2'];
-P.half = ['F3', 'F4', 'P2', 'B2', 'B3', 'B6', 'C1', 'C3', 'C4', 'R4', 'R5', 'R9', 'X2', 'Z1', 'Z1b'];
+// Modules of the original 52 whose lesson and example were written from sources that were read.
+P.rebuilt = P.modules.filter(m => !m.own).map(m => m.id);
+P.half = [];
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'case-' + (a + i));
 // The order of work. Everything not fully rebuilt appears exactly once; tools/stages.mjs checks that.
 P.stages = [
-  { t: 'Finish the half-rebuilt modules', items: P.half, why: 'These have MIT sections, a lab and a problem set, but the original sections were left beside them. The courses are already in the library, so the old text can simply be replaced.' },
-  { t: 'Design and testing', items: ['P4', 'B5', 'P3', 'P1'], why: 'MIT 6.005 Software Construction can now be read online: specifications, abstract data types, invariants and testing.' },
-  { t: 'The first half of the field book', items: ['case-2', 'case-3', ...range(5, 19)], why: 'Everything later in the renderer stands on these. Sources: Eberly and Gregory with page numbers, and 18.06 for the mathematics. Case 4 is done, and is the model.' },
-  { t: 'A machine you can know completely', items: ['H1', 'H2', 'H3'], why: 'Memory, a display and a board.' },
+  { t: 'The first half of the field book', items: ['case-2', 'case-3', ...range(5, 19)], why: 'Everything later in the renderer stands on these. Sources: Eberly and Gregory with page numbers, and 18.06 for the mathematics.' },
   { t: 'People and faces', items: ['case-28', ...range(22, 27), ...range(29, 31)], why: 'Case 28 is the weakest part of the field book, so it comes first here.' },
-  { t: 'C++ and Rust', items: ['X1', 'R0', 'R1', 'R6', 'R7'], why: 'There is no MIT course for either in the library, so they rest on the official Rust book and the C++ reference, and say so.' },
-  { t: 'The processor and the flash', items: ['H4', 'H5'], why: 'Needs the C and Rust of the stage before, and an ARM manual added to the library.' },
-  { t: 'The rest of the renderer', items: ['case-20', 'case-21', ...range(32, 35), 'G1', 'G2', 'T0', 'T1'], why: 'The remaining cases, then the modules that lean on them. MIT’s 18.S191 notes cover some ray tracing; 6.837 is still missing.' },
-  { t: 'Petals & Peril', items: ['K1', 'K4', 'K3', 'K5', 'K2', 'J4'], why: 'K1 and K4 came first because they repair what players see: quests without people, and unfinished buildings.' },
-  { t: 'Services', items: ['B1', 'B4', 'R2', 'R3', 'R8', 'R10', 'R11', 'X3'], why: 'Built on 6.033 and 6.858 where those apply, and on official documentation elsewhere.' },
-  { t: 'Your own board', items: ['H6', 'H7'], why: 'Costs money and parts, so nothing here starts before H2 to H4 work in simulation.' },
-  { t: 'Cloud and AI', items: ['C2', 'C5', 'A1', 'A2', 'A3'], why: '18.06 covers the mathematics of A1. The rest stays on official documentation, which changes, so it is written late.' },
-  { t: 'Art, engines and the two ends', items: ['G3', 'G4', 'G5', 'J1', 'J2', 'J3', 'D0', 'Z2'], why: 'Mostly practice that a program can’t mark. D0 and Z2 are the first and last modules, and are easier to write once the rest is settled.' }];
+  { t: 'The rest of the renderer', items: ['case-20', 'case-21', ...range(32, 35)], why: 'The remaining cases.' },
+  { t: 'Build your own: programs in one language', items: ['N2', 'N3', 'N4', 'N8'], why: 'An interpreter, a shell, Git and grep need nothing but files and text, so they come before the network.' },
+  { t: 'Build your own: servers and protocols', items: ['N5', 'N9', 'N6', 'N7', 'N10', 'N11', 'N15'], why: 'Each adds one difficulty to the last: requests, binary packets, state, files, peers, a log, an attacker.' },
+  { t: 'A machine you can know completely', items: ['H3', 'H4', 'H5', 'N16', 'N17', 'N18'], why: 'A board, a bare processor, flash, then emulating and building whole machines. H4 waits for an ARM manual.' },
+  { t: 'Petals & Peril', items: ['K3', 'K5', 'K2'], why: 'K1 and K4 are written. The town and the labyrinth rest on algorithms from F3 and F4; the ship needs a source on sailing forces.' },
+  { t: 'Models from the inside', items: ['N12', 'N13', 'N14', 'N19'], why: 'A tokenizer, an inference engine and an agent, then breaking weak ciphers.' },
+  { t: 'Your own board', items: ['H6', 'H7'], why: 'Costs money and parts, so nothing here starts before H4 works in simulation.' }];
 
 R.H1 = {
 why: `The Nokia 3310 of 2000 kept its working data in a 128 KB memory chip. A machine that small can be known completely: every byte has an owner, and running out is an ordinary event that the program has to handle. This module follows memory from the chip, through the wires that address it, to three allocators you write in C and one in Rust. It uses MIT 6.172 lecture 11 on storage allocation and 6.004 lectures 14 and 16 on memory, and the public documents of three real phones.`,
