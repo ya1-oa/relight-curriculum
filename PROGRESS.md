@@ -7,11 +7,11 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 - checkpoint: CP-0013 (2026-12-23, branch `cp-0013`, built on `cp-0011`, which is PR #16)
 - curriculum phase: the Build your own track. N1 to N4 are written. 15 of its 19 projects are still only staged.
 - changed in this block:
-  - **N4, Git's object store** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - **N4, Git's object store** (`relight/build.js`): nine lesson sections, a worked example, an 8-question problem set, a written defence.
   - `lab/vcslab/` (Python, 26 checks in 4 parts: objects; folders, history and checkout; packs and deltas; clone). Key `vc` in sdbkit.js. Parts 1 to 3 run in the browser. Part 4 needs git: it serves repositories on the local machine and asks `git fsck` and `git status` about the copy.
   - `sandbox.js`: `web: true` now also covers a checker that contains threads for a part that doesn't run in the browser.
   - Stage map: 23 planned modules in 6 stages.
-- sources read: Git's documentation, gitformat-loose, gitformat-pack, gitprotocol-common, and the parts of gitprotocol-pack and gitprotocol-http on fetching; CodeCrafters' seven stage texts.
+- sources read: Git's documentation, gitformat-loose, gitformat-pack, gitprotocol-common, and the parts of gitprotocol-pack and gitprotocol-http on fetching; CodeCrafters' stage texts 1 to 4 and 7, and most of 5. Stage 6 (creating a commit) was not read; the commit format was checked against git.
 - tests run this checkpoint:
   - A private solution passes 40 seeds, and 12 more after the checker's last change. The starter fails 26 of 26. All 60 broken variants are caught.
   - The private solution cloned `ya1-oa/ya1-oa.github.io` from GitHub: 85 commits, `git fsck` silent, `git status` clean.
