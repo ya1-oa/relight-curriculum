@@ -108,33 +108,43 @@ gate: 'Code passes fresh fixtures. Your recorded explanation scores at least 1 o
 };
 
 RES.F1 = {
-why: `When it breaks at 2 am, there is no IDE. There’s a terminal, a log, a Git history and you. This module is the toolkit that still works then, and the picture of the machine that tells you where to look. The machine half now follows MIT 6.004 Computation Structures (Spring 2017): how information is measured and encoded, how gates become an adder and an ALU, how the Beta processor runs instructions and procedure calls, and why a cache makes memory look fast. You build each of them.`,
+why: `Two things sit under every program you will write: the tools you work through and the machine it runs on. The first half follows MIT’s Missing Semester (2026): the shell, version control, and debugging and profiling, each explained from how it works inside. The second half follows MIT 6.004 Computation Structures (Spring 2017): how information is encoded, how gates become an adder and an ALU, how the Beta processor runs instructions and procedure calls, and why a cache makes memory look fast. You build a working model of each.`,
 lesson: `
-<h3>The machine, in one picture</h3>
-<p>A running programme is a <b>process</b>: some memory and a list of instructions. The CPU reads an instruction, changes some <b>state</b> (a register, a byte of memory), moves to the next one. That’s all. Everything else is a convenience built on top.</p>
-<ul><li><b>The stack</b> holds each function call’s local variables. A call pushes a frame, a return pops it. A debugger’s “call stack” is literally this.</li><li><b>The heap</b> holds what outlives a call.</li><li><b>File descriptors</b> are numbered doors out of the process. Every process starts with three: 0 is standard input, 1 standard output, 2 standard error.</li><li><b>Exit status</b>: a number the process leaves behind. 0 means success. Anything else means failure, and which number may say why.</li></ul>
+<h3>The shell runs programs (Missing Semester, lecture 1)</h3>
+<p>A shell splits the line you type at whitespace. The first word names a program and the rest are its arguments, so a name containing a space has to be quoted. To find the program, the shell looks through the directories listed in the variable <code>PATH</code>, in order, and runs the first match. <code>which echo</code> prints what it found.</p>
+<p><code>cd</code> can’t be found that way. The current directory belongs to each process, and a program runs as a new process, so it could only change its own. The shell has to do it itself.</p>
+<p>Every program starts with three open streams, which the shell knows by number: standard input (0), standard output (1) and standard error (2). When it ends it leaves an <b>exit status</b>, where 0 means success. That number decides what runs next:</p>
+<ul><li><code>a &amp;&amp; b</code> runs b only if a succeeded.</li><li><code>a || b</code> runs b only if a failed.</li><li><code>if a; then b; fi</code> is the first of these, written out.</li></ul>
 
-<h3>The shell joins processes with pipes</h3>
-<p><code>a | b</code> connects a’s door 1 to b’s door 0. Bytes flow; neither knows about the other. Errors on door 2 do <b>not</b> go down the pipe: they go to your screen. That’s deliberate, so the next programme isn’t fed error text.</p>
-<p>The trap that swallows errors: a pipeline’s exit status is <b>the last command’s</b>.</p>
-<pre>false | true ; echo $?        # 0: the failure vanished
-set -o pipefail
-false | true ; echo $?        # 1: now it's seen</pre>
-<p>Start every script with <code>set -euo pipefail</code>: stop on errors, treat unset variables as errors, and let failures anywhere in a pipe count.</p>
+<h3>Redirects and pipes</h3>
+<p><code>&gt; f</code> sends standard output to a file, emptying it first; <code>&gt;&gt; f</code> appends; <code>&lt; f</code> reads input from a file; <code>2&gt; f</code> redirects errors. <code>2&gt;&amp;1</code> means “send stream 2 wherever stream 1 goes <i>at this moment</i>”. Redirects are applied from left to right, so these differ:</p>
+<ul><li><code>prog &gt; f 2&gt;&amp;1</code>: stream 1 goes to f, then 2 joins it. Both are in f.</li><li><code>prog 2&gt;&amp;1 &gt; f</code>: stream 2 goes where 1 is now, the terminal. Then 1 alone goes to f.</li></ul>
+<p><code>a | b</code> connects a’s standard output to b’s standard input. Errors aren’t connected, so they still reach you and don’t reach b as data. Composing small programs this way is most of the shell’s power. The lecture’s example takes the ten most frequent names out of a remote server’s log with one line of <code>grep</code>, <code>sed</code>, <code>sort</code>, <code>uniq -c</code>, <code>sort</code>, <code>tail</code> and <code>awk</code>. Note the first <code>sort</code>: <code>uniq</code> only joins equal lines that are next to each other.</p>
+<p>A pipe’s exit status is that of its last program. In <code>grep error log | wc -l</code>, a missing log makes <code>grep</code> fail while <code>wc</code> counts nothing and succeeds. The line prints 0 and reports success. The lecture’s scripts begin with</p>
+<pre>set -euo pipefail</pre>
+<ul><li><code>-e</code>: stop when a command fails.</li><li><code>-u</code>: using an unset variable is an error, not an empty string.</li><li><code>-o pipefail</code>: a pipe fails if any program in it fails.</li></ul>
+<p>There are exceptions, and the lab makes you implement them. With <code>-e</code>, a failure on the left of <code>&amp;&amp;</code> or <code>||</code>, or after <code>!</code>, doesn’t stop the script, because there the status is being used as a question.</p>
 
-<h3>Git stores snapshots</h3>
-<p>Not differences: snapshots. A <b>commit</b> is a full picture of the files, plus a pointer to its parent commit, an author and a message. Its name is a hash of all that, so changing anything gives a new name.</p>
-<ul><li>A <b>branch</b> is only a movable label on one commit. Making a branch costs 41 bytes.</li><li><b>HEAD</b> is “where you are”.</li><li>A <b>worktree</b> is a folder with files checked out. One repository can have several (<code>git worktree add</code>), each on its own branch.</li></ul>
-<p><b>Revert or reset?</b> <code>git revert X</code> adds a <b>new</b> commit that undoes X. History stays true, and it’s safe on a branch others share. <code>git reset</code> moves the branch label back, so commits seem to disappear. Fine on your own unpushed work; on a shared branch it rewrites others’ history. And when you lose something, <code>git reflog</code> lists everywhere HEAD has been. Nothing committed is really gone for weeks.</p>
+<h3>Git’s data model (Missing Semester, lecture on version control)</h3>
+<p>The lecture teaches Git from the inside out, because its commands are hard to remember and its data model isn’t. There are three kinds of object:</p>
+<ul><li>A <b>blob</b> is the bytes of a file.</li><li>A <b>tree</b> is a directory: a map from names to blobs and trees.</li><li>A <b>commit</b> is a tree, a list of parent commits, an author and a message.</li></ul>
+<p>Each object is stored under the SHA-1 hash of its content, and refers to others by their hashes. Two facts follow. Equal files are stored once. And a commit can’t be changed: a different message or parent gives a different hash, so “editing” history means making new commits and leaving the old ones behind.</p>
+<p>History is therefore a directed acyclic graph, with arrows from each commit to its parents. A merge commit has two parents. Everything that moves is a <b>reference</b>: a name such as <code>main</code> that holds a hash. HEAD is the reference for where you are now. Committing makes an object and moves a reference, and nothing else.</p>
+<p>The lab has you compute these hashes. The lecture prints 698281bc680d1995c5f4caaf3359721a5a58d48d for a tree with two files in it, and your function must give the same.</p>
 
-<h3>Seeing a programme run</h3>
-<p>A <b>debugger</b> pauses the process and shows you its state. Learn four moves: set a breakpoint, step over (run this line), step into (enter the call), and step out. In Python, put <code>breakpoint()</code> in the code, or run <code>python -m pdb script.py</code>; after a crash, <code>pdb</code>’s post-mortem stops right where it died.</p>
-<p>A <b>benchmark</b> asks what something costs. The traps: the first run is slow (warming caches), one run is noise, the average hides spikes. So warm up, repeat, and report the <b>median</b> and the spread. Python’s <code>timeit</code> does the repetition for you.</p>
+<h3>Merging and undoing</h3>
+<p>To merge two branches, find their <b>merge base</b>, the latest commit both descend from, and compare three versions of each file. If only one side changed it since the base, take that side. If both made the same change, take it. If they made different changes, only a person can decide: that is a conflict, and Git marks the place with <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. (Git compares regions within a file; the lab compares whole files. The rule is the same.) Without the base you couldn’t tell “they deleted it” from “we added it”.</p>
+<p><code>git revert C</code> is a merge too. Take C as the base, the present state as ours and C’s parent as theirs. The only change on their side is C undone, and everything done since is kept. It adds a commit, so it is safe on a branch that other people have. <code>git reset</code> moves the reference instead, and the commits after it are no longer reachable from the branch. That is fine for work nobody else has seen.</p>
 
-<h3>From one gate to arithmetic</h3>
-<p>A NAND gate outputs 0 only when both inputs are 1. Every other gate can be built from NANDs alone, and from gates, adders, and from adders, a CPU. That’s the Nand2Tetris course in one sentence.</p>
-${eq('NOT a = NAND(a, a)', 'AND(a, b) = NOT(NAND(a, b))', 'OR(a, b) = NAND(NOT a, NOT b)')}
-<p>A <b>half adder</b> adds two bits: the <b>sum</b> bit is XOR and the <b>carry</b> is AND. 1 + 1 = 10 in binary: sum 0, carry 1.</p>
+<h3>Finding a fault (Missing Semester, debugging)</h3>
+<p>The lecture starts with print statements and logging, and moves to a <b>debugger</b> when you don’t know what to print, or when running the program again is expensive. A debugger stops a program at a line, steps through it, and shows the variables and the stack of calls. In <code>gdb</code>: <code>b</code> sets a breakpoint, <code>next</code> steps over a call, <code>step</code> goes into it, <code>finish</code> comes out, <code>bt</code> prints the stack, and <code>watch x</code> stops when x changes. For faults that disappear when you look, <code>rr</code> records one failing run and replays it exactly, backwards if you like. Sanitizers rebuild the program with checks: AddressSanitizer reports a bad memory access where it happens, not where the damage shows.</p>
+<p>Two searches need no debugger at all:</p>
+<ul><li><b>Which change broke it?</b> If commit 0 is good and commit n − 1 is bad, test the middle one. Each test halves the range, so 1,000 commits take 10 tests. This is <code>git bisect</code>, and its invariant is F2’s binary search: the left end is good and the right end is bad.</li><li><b>Which part of the input matters?</b> Remove pieces while the failure remains, large pieces first and single items last. What is left is a small failing case, and often the explanation.</li></ul>
+
+<h3>Finding the cost (Missing Semester, profiling)</h3>
+<p><code>time</code> prints three numbers. <b>Real</b> is the clock on the wall, <b>user</b> is processor time in your code, and <b>sys</b> is processor time in the kernel on your behalf. In the lecture’s example a web request took 272 ms real, 79 ms user and 28 ms sys. So 107 ms was computing and 165 ms was waiting, and faster code can only improve the first part.</p>
+<p>To see where the computing goes, use a profiler. A <b>tracing</b> profiler records every call, which is exact and slow. A <b>sampling</b> profiler looks at the call stack at intervals, commonly every millisecond, which is cheap enough for production. From the samples come two numbers for each function: <b>self</b> time, when it was the one running, and <b>total</b> time, when it was anywhere on the stack. A function with a large total and a small self is expensive because of what it calls. A flame graph draws the same data: width is total time, and a wide top edge is self time.</p>
+<p>To compare two programs, run each many times and report the spread, as <code>hyperfine</code> does. R9 covers how to decide whether a difference is real.</p>
 
 <h3>Information, measured (6.004)</h3>
 <p>6.004’s information worksheet starts from one definition: learning that an event of probability p happened gives you log<sub>2</sub>(1/p) bits of information. Narrowing N equally likely choices down to M gives log<sub>2</sub>(N/M) bits. Told that an unknown 3-bit number has exactly two 1s, you go from 8 choices to 3, so you have learned log<sub>2</sub>(8/3) ≈ 1.415 bits. The <b>entropy</b> H = Σ p<sub>i</sub> log<sub>2</sub>(1/p<sub>i</sub>) is the average information per symbol, and no code can average fewer bits per symbol than H.</p>
@@ -161,52 +171,32 @@ ${eq('NOT a = NAND(a, a)', 'AND(a, b) = NOT(NAND(a, b))', 'OR(a, b) = NAND(NOT a
 
 <h3>The lab</h3>
 <p><code>lab/beta/</code> (Python) has four parts. You write entropy, Huffman’s algorithm, Hamming distance and two’s complement, and the checker compares your Huffman codes with the best code found by brute force. You build NOT, AND, OR, XOR and MUX from NAND, then a 32-bit ripple-carry adder and the Beta’s ALU with its flags, comparisons and shifter, and the checker counts your NANDs and breaks them to prove the arithmetic really goes through gates. You write the Beta itself, executing encoded instructions, and a recursive procedure in its assembly language under 6.004’s convention. Finally you write a set-associative LRU cache, and the checker runs the caches worksheet’s benchmark on your Beta through your cache.</p>`,
-example: `<p><b>A different pipeline.</b> Count “not found” responses in a web log, and fail loudly if the log is missing:</p><pre>set -euo pipefail
-grep ' 404 ' access.log | wc -l</pre><p>If <code>access.log</code> doesn’t exist, grep fails with status 2, and pipefail makes the whole line fail, so the script stops. Without pipefail, <code>wc</code> happily prints 0 and exits 0: “no errors found” in a file that doesn’t exist. That’s the bug F1-2 asks you to prove you’ve avoided.</p>`,
-traps: ['Reading <code>$?</code> after <code>echo</code>: it’s echo’s status now.', '<code>grep</code> exits 1 when it finds nothing. With <code>-e</code> that stops the script. Decide whether “nothing found” is an error.', '<code>git reset --hard</code> on uncommitted work: that work is not in the reflog. It’s gone.', 'Benchmarking in a debug build or with the debugger attached.', 'Forgetting to sign-extend a 16-bit constant: ADDC(R1, −1, R1) must subtract one.', 'Computing a branch target from PC instead of PC + 4.', 'Taking the sign of A − B as the answer to A &lt; B. With overflow it is wrong; use N XOR V.', 'Using high-order address bits as the cache index, so a whole loop maps to one line.', 'Pushing a register in a procedure and returning without popping it: the caller’s stack is no longer as it left it.'],
+example: `<p><b>A merge by hand.</b> The base has <code>port: 80</code> in <code>app.conf</code>, and files <code>a.txt</code> and <code>b.txt</code>.</p><table cellpadding="6" style="text-align:left"><thead><tr><th></th><th>Base</th><th>Ours</th><th>Theirs</th><th>Result</th></tr></thead><tbody><tr><td>app.conf</td><td>80</td><td>8080</td><td>443</td><td>conflict</td></tr><tr><td>a.txt</td><td>x</td><td>x</td><td>y</td><td>y</td></tr><tr><td>b.txt</td><td>x</td><td>none</td><td>x</td><td>none</td></tr><tr><td>c.txt</td><td>none</td><td>z</td><td>none</td><td>z</td></tr></tbody></table><p>Look at the last two rows without the base column: a file present on one side and absent on the other, both times. Only the base says that one was deleted and the other was added.</p>`,
+traps: ['Writing <code>2&gt;&amp;1 &gt; f</code> and wondering why the errors are still on the screen.',
+  'Using <code>uniq</code> without <code>sort</code>. It only sees neighbours.',
+  '<code>grep</code> exits with 1 when it finds nothing. Under <code>set -e</code> that ends the script. Decide whether “nothing found” is a failure.',
+  '<code>git reset --hard</code> with uncommitted changes. They were never made into objects, so nothing refers to them and Git can’t bring them back.',
+  'Speeding up code when real time is far above user + sys. The program is waiting, not computing.',
+  'Forgetting to sign-extend a 16-bit constant: ADDC(R1, −1, R1) must subtract one.', 'Computing a branch target from PC instead of PC + 4.', 'Taking the sign of A − B as the answer to A &lt; B. With overflow it is wrong; use N XOR V.', 'Using high-order address bits as the cache index, so a whole loop maps to one line.', 'Pushing a register in a procedure and returning without popping it: the caller’s stack is no longer as it left it.'],
 ex: [
-{ id: 'F1-1', title: 'A conflict, a merge, a revert',
-  task: 'Create two branches that conflict, resolve the conflict, review the result, then undo a bad commit with revert.',
-  teach: `<p>Do this in an empty folder, typing each line and predicting what you’ll see before you press Enter:</p><pre>git init lab && cd lab
-echo "lamp: off" > station.txt && git add . && git commit -m "first"
-git switch -c fix-lamp
-echo "lamp: on"  > station.txt && git commit -am "lamp on"
-git switch main
-echo "lamp: dim" > station.txt && git commit -am "lamp dim"
-git merge fix-lamp            # conflict
-cat station.txt               # read the markers
-# edit to the line you want, then:
-git add station.txt && git commit
-git log --oneline --graph
-echo "lamp: gone" > station.txt && git commit -am "bad idea"
-git revert HEAD
-git log --oneline --graph</pre><p>Between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>=======</code> is your branch; between that and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> is theirs. Git doesn’t choose. You do.</p>`,
-  done: ['The final <code>git log --graph</code> saved, with the merge and the revert visible.', 'Next to each commit, one line on what it is.', 'In your own words: why revert and not reset here.'],
-  hints: ['If you get no conflict, both branches didn’t change the same line.'] },
-{ id: 'F1-2', title: 'A pipeline that can’t lie',
-  task: 'Write a shell pipeline that picks out one job’s lines from JSON logs and counts its errors, and prove a failure anywhere is not swallowed.',
-  teach: `<p>Save this as <code>jobs.log</code>. One JSON object per line is called <b>JSON Lines</b>:</p><pre>{"job":"j41","level":"info","msg":"start"}
-{"job":"j42","level":"info","msg":"start"}
-{"job":"j42","level":"error","msg":"timeout"}
-{"job":"j41","level":"error","msg":"disk"}
-{"job":"j42","level":"error","msg":"retry failed"}
-{"job":"j42","level":"info","msg":"end"}</pre><p>Use <code>jq</code>, a small tool for JSON on the command line (install it with your package manager, or winget on Windows). <code>jq -c 'select(.job == "j42")'</code> keeps matching lines. Count with <code>wc -l</code>, or with <code>jq</code> itself.</p><p>Then break it on purpose: add a line that isn’t JSON. Show what your script does with and without <code>pipefail</code>.</p>`,
-  done: ['The pipeline prints 2 for j42’s errors.', 'With a broken line: the script exits non-zero, and you show <code>$?</code>.', 'One sentence on why grep alone is wrong here (what if “j42” appears inside a message?).'],
-  hints: ['Two selects, or one with <code>and</code>.', 'Run <code>echo "${PIPESTATUS[@]}"</code> in bash to see every command’s status.'] },
-{ id: 'F1-3', title: 'Watch it, then time it',
-  task: 'Step through a small Python programme in a debugger, reading the stack, locals and an exception. Then benchmark two versions of one function.',
-  teach: `<p>Use this programme. It has a bug.</p><pre>def average(xs):
-    total = 0
-    for x in xs:
-        total += x
-    return total / len(xs)
-
-def report(groups):
-    return {name: average(v) for name, v in groups.items()}
-
-print(report({"a": [1, 2, 3], "b": []}))</pre><p>Run <code>python -m pdb bug.py</code>, type <code>c</code> to continue until it crashes, then <code>w</code> (where: the stack), <code>p xs</code>, <code>up</code>, <code>p name</code>. You’ll see exactly which group broke it, without a single print.</p><p>Then time two ways to build a long string: <code>s += part</code> in a loop, and <code>"".join(parts)</code>. Use <code>python -m timeit</code>. Repeat at 1,000 and 100,000 parts. Does the gap grow?</p>`,
-  done: ['A copy of the debugger session, with the stack you read.', 'A fix, and a decision written down: what should the average of nothing be?', 'A small table of timings at two sizes, medians, and a sentence on why.'],
-  hints: ['There is no right answer for the average of an empty list. There’s only a decision you must make on purpose.'] },
+{ id: 'F1-9', title: 'toollab part 1: Git’s objects and merges',
+  task: 'Compute the ids Git gives to files, directories and commits; find merge bases; write the three-way merge, and revert with it.',
+  teach: `<p>Start with <code>blob_id</code>. In any folder with Git, <code>printf 'git is wonderful\\n' | git hash-object --stdin</code> prints the answer to compare with. Then <code>tree_id</code>, whose one surprise is the sorting rule. Draw the three-way table from the worked example before you write <code>merge</code>.</p>`,
+  script: { file: 'check_toollab.py', key: 'tl_check', starter: 'tl_starter', yours: 'toollab.py', needs: 'Python 3.8 or later', run: 'python3 check_toollab.py 1' },
+  done: ['4 of 4 for part 1.', 'You made a real conflict in a scratch repository, resolved it, and can point to the base, ours and theirs.', 'In one paragraph: why a commit can’t be edited, using what goes into its hash.'],
+  hints: ['The length in the header counts bytes, not characters.', 'In a tree the id is 20 raw bytes: <code>bytes.fromhex</code>.', 'A common ancestor is not a best one if another common ancestor can reach it.'] },
+{ id: 'F1-10', title: 'toollab part 2: a shell',
+  task: 'Write the part of a shell that runs commands: statuses, redirects in order, pipes, && and ||, pipefail and set -e.',
+  teach: `<p>The checker’s rules were compared with bash itself on thousands of random command lines. So when you disagree with a check, type the command into bash and look. Keep two variables, “where output goes” and “where errors go”, and let each redirect change one of them.</p>`,
+  script: { file: 'check_toollab.py', key: 'tl_check', starter: 'tl_starter', yours: 'toollab.py', needs: 'Python 3.8 or later', run: 'python3 check_toollab.py 2' },
+  done: ['5 of 5 for part 2.', 'A script of your own that starts with <code>set -euo pipefail</code>, and one line in it that would have hidden a failure without it.'],
+  hints: ['<code>2&gt;&amp;1</code> copies where stream 1 points now. It doesn’t tie the two together.', 'For set -e, have your function return two things: the status, and whether a failure here should stop the script.'] },
+{ id: 'F1-11', title: 'toollab part 3: bisect, shrink, profile',
+  task: 'Find the first bad commit in the fewest tests, cut a failing input down to what matters, and turn stack samples into self and total times.',
+  teach: `<p>For <code>first_bad</code>, write the invariant first: one end is known good, the other known bad. For <code>shrink</code>, try to remove large runs of items first, then smaller ones, and stop only when a whole pass over single items removes nothing.</p>`,
+  script: { file: 'check_toollab.py', key: 'tl_check', starter: 'tl_starter', yours: 'toollab.py', needs: 'Python 3.8 or later', run: 'python3 check_toollab.py 3' },
+  done: ['3 of 3 for part 3.', 'You ran a debugger on a program of your own, stopped it at a breakpoint, and copied out the stack.', 'You timed one of your programs and can say how much of its real time was waiting.'],
+  hints: ['With 0 good and n − 1 bad, there are n − 1 possible answers.', 'A function that appears twice in one stack was still running for one sample.'] },
 { id: 'F1-4', title: 'Arithmetic from one gate',
   task: 'Build NOT, AND, OR and XOR from NAND alone, then a half adder, and show their truth tables.',
   teach: `<p>Only the <code>nand</code> function given to you may do any logic. No <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>^</code> or <code>if</code> on the inputs. XOR can be done with exactly <b>four</b> NANDs. The checks count your NAND calls.</p><p>Work the XOR on paper first. Let n = NAND(a, b). Fill in the truth table for NAND(a, n) and NAND(b, n). What does NAND of those two give?</p>`,
@@ -267,38 +257,42 @@ print(report({"a": [1, 2, 3], "b": []}))</pre><p>Run <code>python -m pdb bug.py<
   done: ['The write-up, marked against the rubric.'],
   hints: ['A[i] is at a + 4i: compute 4i with SHLC or MULC first.'] }
 ],
-viva: { q: 'Compare a commit, a branch and a worktree. When is revert better than reset?',
-  points: ['Commit: a snapshot of all files, parent pointers, author and message, named by its hash', 'Branch: a movable label pointing at one commit; HEAD says which one you’re on', 'Worktree: a directory with files checked out; one repository can have several', 'Revert adds a new commit that undoes one, so history stays true and it’s safe on shared branches', 'Reset moves the label, rewriting history: fine for unpushed local work, harmful on shared branches', 'reflog recovers commits that seem lost; uncommitted changes destroyed by --hard are gone'] },
-reads: ['missing', 'nand', 'ostep', 'mit6004'],
-gate: "A command transcript someone else can replay, the passing gate checks, and the error-recovery steps explained out loud. Also: beta passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the source-to-silicon write-up is marked against its rubric."
+viva: { q: 'A colleague ran git reset --hard on a shared branch and pushed it. Explain what happened to the graph, what is lost and what isn’t, and what they should have done.', points: ['The branch is a reference. It now points at an older commit.', 'The later commits still exist as objects, but nothing on the branch reaches them. Anyone who has their hashes, or an old copy of the branch, can bring them back.', 'Uncommitted changes were never objects, and are gone.', 'Other people’s copies still contain the old commits, so their next push or pull conflicts with the moved branch.', 'A revert is a new commit that merges the undoing into the present state. History stays true for everyone.'] },
+reads: ['missing', 'mit6004'],
+gate: "toollab passes, and you can explain a merge, a hidden pipe failure and a profile from your own work. Also: beta passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the source-to-silicon write-up is marked against its rubric."
 };
 
 RES.F2 = {
-why: `Most programming maths is four tools used over and over: an <b>invariant</b> to prove a loop right, <b>vectors</b> for anything with direction or similarity, <b>probability</b> for anything that can fail, and <b>matrices</b> to move between coordinate systems. You already use all four in the field book. This module makes them explicit. The proofs, the number theory and the probability now follow MIT 6.042J Mathematics for Computer Science (Spring 2015) and its textbook by Lehman, Leighton and Meyer: Floyd’s invariant method, the Pulverizer and RSA, and the expectations and bounds behind retries, hash collisions and polls. The library has no linear algebra course, so the vector and matrix sections stay as they were.`,
+why: `Four pieces of mathematics turn up in every later module: linear algebra for anything with direction or fit, invariants for proving that a loop is right, number theory for cryptography, and probability for anything that can fail. The linear algebra follows the notes of MIT 18.06. The rest follows MIT 6.042J Mathematics for Computer Science (Spring 2015) and its textbook by Lehman, Leighton and Meyer.`,
 lesson: `
-<h3>1. Invariants: proving a loop is right</h3>
-<p>An <b>invariant</b> is a sentence that is true before the loop, stays true after every step, and, together with the stopping condition, gives you the answer. A <b>variant</b> is a whole number that shrinks every step and can’t go below zero, which proves the loop ends.</p>
-<p>Binary search for the first index where <code>a[i] ≥ x</code>, in a sorted list:</p>
-<ul><li><b>Invariant:</b> every index below <code>lo</code> has <code>a[i] &lt; x</code>, and every index from <code>hi</code> on has <code>a[i] ≥ x</code>. (Index n counts as “≥ x”.)</li><li><b>Start:</b> lo = 0, hi = n. Nothing is below 0, nothing is at or above n, so the sentence is true.</li><li><b>Step:</b> mid = ⌊(lo + hi) / 2⌋. If a[mid] &lt; x, set lo = mid + 1, else hi = mid. Either way the sentence stays true.</li><li><b>Variant:</b> hi − lo. Because lo ≤ mid &lt; hi, it always shrinks by at least 1.</li><li><b>End:</b> lo = hi, and the invariant says that index is exactly the first with a[i] ≥ x.</li></ul>
-<p>Check the edges by hand: an empty list (lo = hi = 0 at once: answer 0), one element, and x bigger than everything (answer n).</p>
+<h3>1. Projection onto a line (18.06)</h3>
+<p>Given a direction a and a point b, which multiple of a is closest to b? Call it p = x̂a, and the error e = b − p. The closest point is the one where the error is at right angles to a. (Any other point of the line is further, by Pythagoras: moving along a from p adds a second side to a right triangle.) So</p>
+<div class="scroll eq"><span>a · (b − x̂a) = 0</span></div><div class="scroll eq"><span>x̂ = (a · b) / (a · a)</span></div>
+<p>With a = (3, 4) and b = (2, 1): a · b = 10 and a · a = 25, so x̂ = 0.4, p = (1.2, 1.6) and e = (0.8, −0.6). Check: 3 × 0.8 − 4 × 0.6 = 0.</p>
+<p>Two familiar things are special cases:</p>
+<ul><li><b>The cosine.</b> From the right triangle, p has signed length |b| cos θ. It is also x̂|a| = (a · b) / |a|. Setting them equal gives a · b = |a| |b| cos θ. Dividing by both lengths leaves the cosine: 10 / (5 × √5) ≈ 0.894 here. It depends on direction only, which is why it is used to compare texts of different lengths.</li><li><b>The mean.</b> Project data b onto a = (1, 1, …, 1). Then a · b is the sum and a · a is the count, so x̂ is the mean. The mean is the closest constant to your data.</li></ul>
+<p>If a is the zero vector, a · a = 0 and the formula has no answer, because there is no line. Code has to decide what to return.</p>
 
-<h3>2. Vectors, dot product, similarity</h3>
-<p>The dot product <code>a·b = a₁b₁ + a₂b₂ + …</code> equals <code>|a| |b| cos θ</code>. So dividing by both lengths leaves the cosine of the angle: <b>cosine similarity</b>, from −1 (opposite) through 0 (unrelated, at right angles) to 1 (same direction). It ignores length, which is why it’s used for text embeddings: a long document and a short one on the same topic point the same way.</p>
-<p>A vector of all zeros has no direction. Its cosine with anything is 0 ÷ 0. Decide what you return, write it in the contract, and test it. Don’t let a NaN wander into a ranking.</p>
+<h3>2. Least squares: projection onto more than a line (18.06)</h3>
+<p>Now let the columns of a matrix A be the directions, and look for the combination Ax̂ closest to b. The error must be at right angles to every column, which is one equation for each:</p>
+<div class="scroll eq"><span>Aᵀ(b − Ax̂) = 0</span></div><div class="scroll eq"><span>AᵀA x̂ = Aᵀb</span></div>
+<p>These are the <b>normal equations</b>. They have exactly one solution when the columns of A are independent. The notes prove it in a line: if AᵀAx = 0 then xᵀAᵀAx = |Ax|² = 0, so Ax = 0.</p>
+<p>Fitting a line y = c + dt to (0, 1), (1, 2) and (2, 4): the columns of A are (1, 1, 1) and (0, 1, 2). Then AᵀA has rows (3, 3) and (3, 5), and Aᵀb = (7, 10). Solving gives c = 5/6 and d = 3/2. The errors are 1/6, −1/3 and 1/6, and they sum to 0, as being at right angles to (1, 1, 1) requires. R9 uses this to separate the costs of instructions and cache misses.</p>
 
-<h3>3. Probability: how many tries?</h3>
-<p>Each try succeeds with probability p, independently. The chance the <b>first</b> success is try k is (1 − p)<sup>k−1</sup> p. That’s the <b>geometric distribution</b>. Its mean is 1 ÷ p. A sketch of why: let E be the expected number of tries. You always make one; with probability 1 − p you’re back where you started:</p>
-${eq('E = 1 + (1 − p) E  ⇒  E = 1 / p')}
-<p>p = 0.2 means 5 tries on average. But <b>independence</b> carries that whole argument. If the server is down for a minute, every try in that minute fails together, and 1 ÷ p is badly wrong. Retries during an outage are the classic case.</p>
+<h3>3. A matrix is a function (18.06)</h3>
+<p>A function T is <b>linear</b> if T(u + v) = T(u) + T(v) and T(cv) = cT(v). Then it is known completely once you know what it does to each basis vector, and those results are the columns of its matrix. A quarter turn that takes (1, 0) to (0, 1), and (0, 1) to (−1, 0), has the columns (0, 1) and (−1, 0). There is no formula to remember: ask where each axis goes.</p>
+<p>Multiplying matrices is composing functions. The 18.06 notes define AB by requiring (AB)x = A(Bx) for every x, and that forces the usual rule: entry (i, j) of AB is row i of A dotted with column j of B. Two consequences:</p>
+<ul><li>Order matters. Turning and then stretching isn’t stretching and then turning.</li><li>Grouping doesn’t change the answer, but it changes the cost. Multiplying two n × n matrices takes about 2n³ operations, and a matrix by a vector about 2n². For n = 1,000, (AB)x costs about 2 × 10⁹ and A(Bx) about 4 × 10⁶: 500 times less for the same result.</li></ul>
 
-<h3>4. Matrices: changing coordinates</h3>
-<p>A matrix times a vector gives a new vector: each output is a dot product of one row with the input. A 4 × 4 matrix with a 1 appended to points (<b>homogeneous coordinates</b>) can rotate, scale and move in one multiplication. Perspective is the step after: divide x and y by depth. You did this in field book cases 3, 8 and 25.</p>
+<h3>4. Moving points with a matrix</h3>
+<p>Moving everything by t isn’t linear, since it sends 0 to t and a linear function sends 0 to 0. The way round it, worked out here because the 18.06 notes don’t cover it, is to add a fourth coordinate that is always 1. A 4 × 4 matrix whose last column is (t, 1) then adds t × 1 to each point. A direction has no position, so give it 0 as its fourth coordinate, and the same matrix leaves it alone. That is why the field book treats points and directions differently.</p>
+<p>Perspective divides x and y by depth. Division by a coordinate isn’t linear in any number of dimensions, so it stays a separate step after the matrix.</p>
 
 <h3>5. Proving programs: Floyd’s method (6.042J)</h3>
 <p>The 6.042J textbook models a program as a <b>state machine</b>: a set of states, a start state and a transition relation. A <b>preserved invariant</b> is a predicate P on states such that whenever P holds at a state q and q → r, P holds at r. The <b>Invariant Principle</b>: if a preserved invariant is true at the start state, it is true at every reachable state. That is induction on the number of steps, and Robert Floyd’s insight was how widely it applies to verifying programs.</p>
 <p>The textbook is careful about one point. “True at every reachable state” is the goal; “preserved from every state where it holds” is the method. You can’t check the first directly, because you don’t know which states are reachable; you can check the second one transition at a time. A predicate can be true at every reachable state and still fail to be preserved, and then it proves nothing. The negation of a preserved invariant needn’t be one either: in the Die Hard machine below, (1, 0), where the invariant fails, has a transition to (0, 0), where it holds.</p>
 <p>Floyd split correctness in two. <b>Partial correctness</b>: if the program stops, its answer is right, which the invariant gives you at the stopping state. <b>Termination</b>: it does stop, which a <b>derived variable</b> gives you, a nonnegative integer that strictly decreases at every transition. Counting down from f(q) you can’t take more than f(q) steps.</p>
-<ul><li><b>Die Hard</b> (5.4.4): with jugs of 9 and 3 gallons, “both amounts are multiples of 3” holds at (0, 0) and survives every fill, empty and pour, so 4 gallons is impossible. In general the amounts stay multiples of gcd(B, L).</li><li><b>Fast exponentiation</b> (5.4.5): the state is (x, y, z), starting at (a, 1, b); each step squares x, halves z, and multiplies y by x when z is odd. The invariant y·x<sup>z</sup> = a<sup>b</sup> holds at the start and at the stopping state z = 0 it says y = a<sup>b</sup>. The derived variable is z, halved every step, so it takes about log<sub>2</sub> b steps.</li><li><b>Euclid</b> (8.2): the transition (x, y) → (y, rem(x, y)) keeps gcd(x, y) unchanged, which is the invariant; and x at least halves every two steps, so it stops after at most 1 + 2 log<sub>2</sub> a steps.</li></ul>
+<ul><li><b>Binary search</b>, for the first index i with a[i] ≥ x in a sorted list: the state is (lo, hi), starting at (0, n). The invariant is that everything before lo is below x and everything from hi on is at least x. Compare a[mid] with x, for mid = ⌊(lo + hi)/2⌋, and set lo = mid + 1 or hi = mid. Either keeps the invariant, because the list is sorted. The derived variable is hi − lo, which shrinks because lo ≤ mid &lt; hi. When it reaches 0 the invariant says that lo is the answer. This one isn’t in the textbook’s section; the lab checks it the same way.</li><li><b>Die Hard</b> (5.4.4): with jugs of 9 and 3 gallons, “both amounts are multiples of 3” holds at (0, 0) and survives every fill, empty and pour, so 4 gallons is impossible. In general the amounts stay multiples of gcd(B, L).</li><li><b>Fast exponentiation</b> (5.4.5): the state is (x, y, z), starting at (a, 1, b); each step squares x, halves z, and multiplies y by x when z is odd. The invariant y·x<sup>z</sup> = a<sup>b</sup> holds at the start and at the stopping state z = 0 it says y = a<sup>b</sup>. The derived variable is z, halved every step, so it takes about log<sub>2</sub> b steps.</li><li><b>Euclid</b> (8.2): the transition (x, y) → (y, rem(x, y)) keeps gcd(x, y) unchanged, which is the invariant; and x at least halves every two steps, so it stops after at most 1 + 2 log<sub>2</sub> a steps.</li></ul>
 
 <h3>6. Number theory: gcd, inverses and RSA</h3>
 <p>The <b>Pulverizer</b>, also called the extended Euclidean algorithm, runs Euclid while keeping each remainder as a combination s·a + t·b, so it ends with gcd(a, b) = s·a + t·b. The textbook’s example: gcd(259, 70) = 7 = 3·259 − 11·70. Two consequences carry most of applied number theory:</p>
@@ -307,16 +301,17 @@ ${eq('E = 1 + (1 − p) E  ⇒  E = 1 / p')}
 
 <h3>7. Probability: collisions, failures and how sure you can be</h3>
 <p><b>Birthdays and hash tables</b> (16.4). The chance that n items placed uniformly into d slots all land apart is d(d − 1)⋯(d − n + 1)/d<sup>n</sup>, which is below e<sup>−n(n−1)/2d</sup>. The textbook’s <b>Birthday Principle</b>: with about √(2d) items the chance of some collision is about 1 − 1/e ≈ 0.63. So a hash table, or a random ID, collides far sooner than its size suggests: 23 people suffice for even odds among 365 birthdays, and about 93,000 items for a 32-bit hash.</p>
-<p><b>Mean time to failure</b> (18.4.6). If each step fails with probability p, independently, condition on the first step: E = p·1 + (1 − p)(1 + E), so E = 1/p. The same conditioning handles a client that gives up after k attempts. <b>Linearity of expectation</b> needs no independence at all: the expected number of colliding pairs among n items in d slots is C(n, 2)/d, even though the pair events aren’t independent.</p>
+<p><b>Mean time to failure</b> (18.4.6). If each step fails with probability p, independently, condition on the first step: E = p·1 + (1 − p)(1 + E), so E = 1/p. The same conditioning handles a client that gives up after k attempts. The argument uses independence at the step where it starts again: after a failure, the next try is as good as new. If a server is down for the next 10 tries, they all fail together. With p = ½ the average is then 10 + 2 = 12 tries, not 2. <b>Linearity of expectation</b> needs no independence at all: the expected number of colliding pairs among n items in d slots is C(n, 2)/d, even though the pair events aren’t independent.</p>
 <p><b>Bounds when you know little</b> (19.1–19.4). <b>Markov</b>: a nonnegative R satisfies Pr[R ≥ x] ≤ Ex[R]/x; apply it to R − b when R ≥ b to do better. <b>Chebyshev</b>: Pr[|R − Ex[R]| ≥ x] ≤ Var[R]/x². For an average of n pairwise independent samples the variance shrinks by n, and this gives the textbook’s poll: 3,125 random voters put the estimate within 0.04 of the truth 95% of the time, whatever the population’s size. The textbook also insists on the wording: “95% confidence” describes the sampling procedure, not the probability that a fixed, unknown fraction lies in an interval.</p>
 
 <h3>The lab</h3>
 <p><code>lab/mathlab/</code> (Python) has three parts. You write preserved invariants and derived variables for the Die Hard machine, fast exponentiation and binary search, and the checker draws random states where your invariant is true, applies a transition and checks it again, so an invariant that is merely true on the runs you tried fails. You write the Pulverizer, inverses, φ, fast modular exponentiation and RSA with Python’s own <code>pow</code> and <code>gcd</code> hidden, and break Turing’s code. You compute the birthday probabilities, colliding pairs, capped retries and the Markov, Chebyshev and sample-size bounds exactly, and the checker compares them with enumeration over every outcome.</p>`,
-example: `<p><b>An invariant in a different loop.</b> Finding the largest number in a list:</p><pre>let best = a[0];
-for (let i = 1; i &lt; a.length; i++)   // invariant: best = max(a[0..i-1])
-  if (a[i] &gt; best) best = a[i];        // still true for 0..i
-// loop ends with i = a.length: best = max of everything</pre><p>And the edge the invariant exposes at once: <code>a[0]</code> on an empty list. The proof only holds if there is an <code>a[0]</code>.</p>`,
-traps: ['<code>(lo + hi) / 2</code> overflows in fixed-size integers (C++, Java) when both are large. <code>lo + (hi − lo) / 2</code> doesn’t.', 'Comparing floats with <code>===</code> in tests. Use a tolerance.', 'Treating cosine similarity as a probability. 0.8 doesn’t mean 80% likely.', 'Averaging latencies and calling it “typical”.', 'Calling a predicate an invariant because it held on every run you tried. Check that each transition preserves it from any state where it holds.', 'Proving partial correctness and forgetting termination: a loop with lo = mid can keep the invariant for ever.', 'Assuming every number has an inverse modulo n. Only those with gcd(k, n) = 1 do.', 'Sizing a hash or random ID by the number of items. Collisions arrive near the square root of the space.', 'Reading “95% confidence” as a 95% chance that the true value lies in this interval.'],
+example: `<p><b>The closest multiple, on other data.</b> A download is measured three times: 2, 4 and 6 MB arrive in 1, 2 and 4 seconds. What single speed fits best, if a download of nothing takes no time?</p><p>We want d so that d·t is close to the sizes: project b = (2, 4, 6) onto a = (1, 2, 4). a · b = 2 + 8 + 24 = 34 and a · a = 1 + 4 + 16 = 21, so d = 34/21 ≈ 1.62 MB/s. The errors are 0.38, 0.76 and −0.48, and 1 × 0.38 + 2 × 0.76 − 4 × 0.48 ≈ 0.</p><p>Averaging the three speeds (2, 2 and 1.5) gives 1.83, a different answer to a different question: it gives the one-second measurement as much weight as the four-second one.</p>`,
+traps: ['<code>(lo + hi) / 2</code> can overflow a fixed-size integer. <code>lo + (hi − lo) / 2</code> can’t.',
+  'Computing (AB)x when you need one vector. Group it as A(Bx).',
+  'Applying a translation to a normal or a direction. Its fourth coordinate should be 0.',
+  'Reading a cosine as a probability. 0.8 means about 37° apart, not 80% likely.',
+  'Calling a predicate an invariant because it held on every run you tried. Check that each transition preserves it from any state where it holds.', 'Proving partial correctness and forgetting termination: a loop with lo = mid can keep the invariant for ever.', 'Assuming every number has an inverse modulo n. Only those with gcd(k, n) = 1 do.', 'Sizing a hash or random ID by the number of items. Collisions arrive near the square root of the space.', 'Reading “95% confidence” as a 95% chance that the true value lies in this interval.'],
 ex: [
 { id: 'F2-1', title: 'Binary search, proved',
   task: 'Write binary search for the first index with a value at least x. Write its invariant and variant as comments, and test empty and one-element lists.',
@@ -378,6 +373,18 @@ ex: [
   },
   done: ['All checks pass.', 'One transform worked by hand with real numbers, step by step, matching the code.', 'In a sentence: why the 1 at the end of the point lets a matrix move things.'],
   hints: ['Row r of the result is dot(row r of m, [x, y, z, 1]).', 'turnY: x′ = x cos a + z sin a, z′ = −x sin a + z cos a.'] },
+{ id: 'F2-9', title: 'Problem set: projections, matrices and cost',
+  task: 'Eight questions on sections 1 to 4. The numbers are new.',
+  pset: { intro: '<p>Work on paper. Answers are accepted within 1%.</p>', items: [
+    { q: 'a = (1, 2, 2) and b = (3, 0, 3). What is x̂, so that x̂a is the closest multiple of a to b?', ans: 1, sol: 'a · b = 3 + 0 + 6 = 9 and a · a = 1 + 4 + 4 = 9, so x̂ = 1.' },
+    { q: 'How far is b from that line?', ans: 3, sol: 'e = b − a = (2, −2, 1), and |e| = √(4 + 4 + 1) = 3. Check: a · e = 2 − 4 + 2 = 0.' },
+    { q: 'What is the cosine of the angle between a and b?', ans: 0.7071, sol: '9 / (3 × √18) = 9 / 12.73 = 0.707. The angle is 45°.' },
+    { q: 'Fit y = c + dt to (0, 0), (1, 3) and (2, 3). What is d?', ans: 1.5, sol: 'AᵀA has rows (3, 3) and (3, 5), and Aᵀb = (6, 9). So 3c + 3d = 6 and 3c + 5d = 9. Subtract: 2d = 3, d = 1.5.' },
+    { q: 'And c?', ans: 0.5, sol: '3c = 6 − 4.5, so c = 0.5. The errors are −0.5, 1 and −0.5, which sum to 0.' },
+    { q: 'A linear function on the plane takes (1, 0) to (2, 1) and (0, 1) to (−1, 3). What is the first coordinate of its value at (4, 5)?', ans: 3, sol: '4 × (2, 1) + 5 × (−1, 3) = (8 − 5, 4 + 15) = (3, 19).' },
+    { q: 'A and B are 2,000 × 2,000, and x is a vector. By the counts in section 3, how many times more work is (AB)x than A(Bx)?', ans: 1000.5, sol: '(AB)x costs 2n³ + 2n² and A(Bx) costs 4n². The ratio is n/2 + 1/2 = 1,000.5.' },
+    { q: 'A 4 × 4 matrix moves points by (5, 0, −2). Applied to the direction (1, 1, 1), with 0 as its fourth coordinate, what is the first coordinate of the result?', ans: 1, sol: 'The last column is multiplied by 0, so a direction isn’t moved: (1, 1, 1).' }] },
+  done: ['Every answer worked on paper first, and each miss explained.'], hints: ['Check a projection by dotting the error with the direction. It has to be 0.'] },
 { id: 'F2-5', title: 'mathlab parts 1 and 2: invariants, the Pulverizer and RSA',
   task: 'Write preserved invariants and derived variables for the Die Hard machine, fast exponentiation and binary search; then the Pulverizer, inverses, φ, fast modular exponentiation, RSA and the attack on Turing’s code.',
   teach: `<p>Copy the starter once and keep it for F2-6. Part 1 follows the textbook’s section 5.4. The transitions are given except binary search’s, which you write. For each machine, write on paper the three things Floyd needs before you code: the invariant at the start, why one transition keeps it, and what it says when the machine stops. The checker tests your invariant on states no run would reach, so make it say exactly what the proof needs and no more.</p><p>Part 2 follows chapter 8. <code>pow</code> and <code>gcd</code> are hidden from your module. Work the textbook’s Pulverizer table for 259 and 70 by hand first and get 7 = 3·259 − 11·70; then make your code keep the same two columns of coefficients.</p>`,
@@ -421,10 +428,9 @@ ex: [
   done: ['The write-up, marked against the rubric.'],
   hints: ['The attempt counter is the derived variable you need.'] }
 ],
-viva: { q: 'Why is a dot product not itself a probability? When does expected latency mislead?',
-  points: ['A dot product has units and length; even cosine runs from −1 to 1 and isn’t calibrated', '0.8 cosine means “pointing similarly”, not “80% likely relevant”; calibration needs labelled data', 'The mean is pulled by rare slow requests and hides the tail users feel', 'Use percentiles (p50, p95, p99), and a histogram', 'Fan-out makes it worse: a page waiting on 20 calls usually hits at least one call’s p95', 'Retries change the distribution, and correlated failures break the independence 1/p assumes'] },
-reads: ['lin', 'algo', 'mit6042'],
-gate: "Paper derivations for all four, passing checks, and a changed problem solved alone: upper bound instead of lower bound. Also: mathlab passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the retry-policy write-up is marked against its rubric."
+viva: { q: 'You fit a straight line to data by least squares. Say what is being projected onto what, why the errors sum to zero, and when the calculation breaks down.', points: ['The measurements b, as one vector, are projected onto the column space of A: all the vectors a line can produce.', 'The error is at right angles to every column. One column is all ones, so the errors sum to zero.', 'Setting Aᵀ(b − Ax̂) = 0 gives the normal equations.', 'If the columns are dependent, for example when every t is the same, AᵀA has no inverse and there is no single best line.', 'It minimises the sum of squares, so one far-off point can pull the line a long way.'] },
+reads: ['mit1806', 'mit6042'],
+gate: "You can derive the projection formula and the normal equations on paper, and give the invariant and derived variable of a loop you haven’t seen before. Also: mathlab passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the retry-policy write-up is marked against its rubric."
 };
 
 RES.F3 = {

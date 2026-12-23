@@ -17,10 +17,7 @@ P.levels.push(
 P.modules.push({ id: 'H1', level: 'L11', title: 'Memory on a phone-sized machine', track: 'Hardware', hours: null, project: 'Pocket Relight', own: true, refs: [] });
 const staged = (id, level, title, track, project, needs, source, build, check) => P.modules.push({ id, level, title, track, project, hours: null, own: true, refs: [], staged: { needs, source, build, check } });
 
-staged('H2', 'L11', 'An 84 × 48 screen', 'Hardware', 'Pocket Relight', 'H1, case 2',
-  'The PCD8544 data sheet (the controller used with Nokia 5110 and 3310 displays); 6.172 lecture 3 on bit hacks.',
-  ['A framebuffer of 504 bytes: six banks of 84 columns, eight pixels to a byte.', 'Lines, text and dithering done a byte at a time.', 'A driver in C and in Rust that sends only the parts of the screen that changed.', 'Relight’s renderer drawing to it, through the ASCII store you already have.'],
-  'A simulated controller in the checker receives your command bytes and shows its picture. Checks compare that picture with the one you meant and count the bits sent. The same driver then runs on a real display.');
+P.modules.push({ id: 'H2', level: 'L11', title: 'An 84 × 48 screen', track: 'Hardware', hours: null, project: 'Pocket Relight', own: true, refs: [] });
 staged('H3', 'L11', 'Reading a phone’s circuit board', 'Hardware', 'Pocket Relight', 'H1',
   'The Neo 1973 schematics, sheets 3, 4 and 5; 6.004 lecture 14 on SRAM and DRAM.',
   ['Follow each supply from the battery through the power chip to the part that uses it.', 'Trace the SDRAM bus: data, byte masks, address, clock and chip select.', 'Say what the 10 nF and 10 µF capacitors beside the SDRAM are for, with a calculation.', 'Redraw the memory sheet in KiCad and run its rule check.'],
@@ -41,10 +38,7 @@ staged('H7', 'L11', 'A motor that starts smoothly', 'Hardware', 'Bench controlle
   'Your notes on pedal assist. A control or embedded text still has to be chosen; the library has none.',
   ['A state machine: idle, starting, running, braking, fault.', 'A start that limits how fast the current rises, and how fast that rate itself changes.', 'Fixed-point arithmetic, since a small microcontroller may have no floating-point unit.', 'A brake input that always wins, and a watchdog.'],
   'A simulated motor first, then a small motor on a current-limited bench supply. This isn’t firmware for a bicycle you ride: its brakes stay mechanical, and changes to its controller stay with its documented settings.');
-staged('K1', 'L12', 'Quests that check what happened', 'Game systems', 'Petals & Peril', 'P4, B3',
-  '6.042J on state machines and invariants (read for F2). Your notes report that a dialogue flag can stand in for a missing NPC; that has to be confirmed in the code before it is fixed.',
-  ['Each quest as a state machine with a guard on every transition.', 'Guards that ask the world (is she here, is she alive, is she near?) and never a stored flag.', 'One five-quest line of your own, with a branch.', 'The quest book shows the state. It never is the state.'],
-  'A simulated world removes NPCs, unloads areas and restarts the server at random moments. No quest may advance without its event, and none may get stuck.');
+P.modules.push({ id: 'K1', level: 'L12', title: 'Quests that check what happened', track: 'Game systems', hours: null, project: 'Petals & Peril', own: true, refs: [] });
 staged('K2', 'L12', 'A ship under sail', 'Game systems', 'Petals & Peril', 'F2, case 18',
   'Eberly and Gregory on motion and collision (pages to be read); the drag equation in your notes, with its source to be added.',
   ['Forces from wind, sail, hull drag, rudder and buoyancy.', 'Two integrators compared for stability at the game’s time step.', 'Sloop, brigantine and galleon as three sets of numbers, not three programs.', 'Then the version inside Minecraft, tested with your exact Create version.'],
@@ -53,26 +47,30 @@ staged('K3', 'L12', 'A town that keeps a timetable', 'Game systems', 'Petals & P
   '6.006 on priority queues and shortest paths (read for F3 and F4).',
   ['An event queue instead of asking every villager every tick.', 'Jobs, meals and sleep as a schedule that survives interruptions.', 'Routes from a shared search, cached until the town changes.'],
   'Five hundred villagers within a time budget you set and measure, with the same result for the same seed.');
-staged('K4', 'L12', 'Buildings that finish', 'Game systems', 'Petals & Peril', 'C3, C1',
-  '6.033 lectures 16 to 18 on atomicity and logging (read in full).',
-  ['The chopped buildings in your notes, treated as interrupted writes.', 'A log of what is to be placed, written before the first block.', 'Waiting for the area to load, checking each placement, and carrying on after a restart.', 'Two buildings that want the same ground.'],
-  'The checker stops the server after every single operation. A building is there completely or not at all.');
+P.modules.push({ id: 'K4', level: 'L12', title: 'Buildings that finish', track: 'Game systems', hours: null, project: 'Petals & Peril', own: true, refs: [] });
 staged('K5', 'L12', 'A labyrinth that rearranges itself', 'Game systems', 'Petals & Peril', 'F4',
   '6.006 on search and 6.046J on spanning trees and union-find (read for F4).',
   ['Rooms and doors as a graph.', 'Rearrangements that never cut the player off from the exit.', 'Keys and locks: proving that a key is never behind its own door.'],
   'Ten thousand random rearrangements, each checked for a way out.');
 
-// The order of work. Every module and case not yet rebuilt appears exactly once; tools/stages.mjs checks that.
+// Modules whose every section was written from sources that were read, and those that still keep some of the original text.
+P.rebuilt = ['F1', 'F2'];
+P.half = ['F3', 'F4', 'P2', 'B2', 'B3', 'B6', 'C1', 'C3', 'C4', 'R4', 'R5', 'R9', 'X2', 'Z1', 'Z1b'];
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'case-' + (a + i));
+// The order of work. Everything not fully rebuilt appears exactly once; tools/stages.mjs checks that.
 P.stages = [
-  { t: 'A machine you can know completely', items: ['H1', 'H2', 'H3'], why: 'Uses only courses already read. It also gives the renderer a second screen to draw on.' },
-  { t: 'People and faces', items: ['case-28', 'case-24', 'case-25', 'case-26', 'case-27', 'case-22', 'case-23', 'case-29', 'case-30', 'case-31'], why: 'Case 28 is the weakest part of the field book, so it comes first. Sources: Eberly and Gregory, with page numbers, and the papers each case names.' },
-  { t: 'C++ and Rust, for the hardware work', items: ['X1', 'R0', 'R1', 'R6', 'R7'], why: 'H4 needs these. There is no MIT course for them in the library, so they rest on the official Rust book and the C++ reference, and say so.' },
+  { t: 'Finish the half-rebuilt modules', items: P.half, why: 'These have MIT sections, a lab and a problem set, but the original sections were left beside them. The courses are already in the library, so the old text can simply be replaced.' },
+  { t: 'Design and testing', items: ['P4', 'B5', 'P3', 'P1'], why: 'MIT 6.005 Software Construction can now be read online: specifications, abstract data types, invariants and testing.' },
+  { t: 'The first half of the field book', items: ['case-2', 'case-3', ...range(5, 19)], why: 'Everything later in the renderer stands on these. Sources: Eberly and Gregory with page numbers, and 18.06 for the mathematics. Case 4 is done, and is the model.' },
+  { t: 'A machine you can know completely', items: ['H1', 'H2', 'H3'], why: 'Memory, a display and a board.' },
+  { t: 'People and faces', items: ['case-28', ...range(22, 27), ...range(29, 31)], why: 'Case 28 is the weakest part of the field book, so it comes first here.' },
+  { t: 'C++ and Rust', items: ['X1', 'R0', 'R1', 'R6', 'R7'], why: 'There is no MIT course for either in the library, so they rest on the official Rust book and the C++ reference, and say so.' },
   { t: 'The processor and the flash', items: ['H4', 'H5'], why: 'Needs the C and Rust of the stage before, and an ARM manual added to the library.' },
-  { t: 'The rest of the renderer', items: ['case-20', 'case-21', 'case-32', 'case-33', 'case-34', 'case-35', 'G1', 'G2', 'T0', 'T1'], why: 'The remaining cases, then the modules that lean on them. MIT 6.837 would help and is missing.' },
+  { t: 'The rest of the renderer', items: ['case-20', 'case-21', ...range(32, 35), 'G1', 'G2', 'T0', 'T1'], why: 'The remaining cases, then the modules that lean on them. MIT’s 18.S191 notes cover some ray tracing; 6.837 is still missing.' },
+  { t: 'Petals & Peril', items: ['K1', 'K4', 'K3', 'K5', 'K2', 'J4'], why: 'K1 and K4 came first because they repair what players see: quests without people, and unfinished buildings.' },
+  { t: 'Services', items: ['B1', 'B4', 'R2', 'R3', 'R8', 'R10', 'R11', 'X3'], why: 'Built on 6.033 and 6.858 where those apply, and on official documentation elsewhere.' },
   { t: 'Your own board', items: ['H6', 'H7'], why: 'Costs money and parts, so nothing here starts before H2 to H4 work in simulation.' },
-  { t: 'Petals & Peril', items: ['K1', 'K4', 'K3', 'K5', 'K2', 'J4'], why: 'K1 and K4 come first because they repair what players see today: quests without people and unfinished buildings.' },
-  { t: 'Design, services and tests', items: ['P1', 'P3', 'P4', 'B1', 'B4', 'B5', 'R2', 'R3', 'R8', 'R10', 'R11', 'X3'], why: 'P3, P4 and B5 wait for MIT 6.005 or 6.031, which are missing. The rest can start.' },
-  { t: 'Cloud and AI', items: ['C2', 'C5', 'A1', 'A2', 'A3'], why: 'No course in the library. These stay on official documentation, which changes, so they are written last.' },
+  { t: 'Cloud and AI', items: ['C2', 'C5', 'A1', 'A2', 'A3'], why: '18.06 covers the mathematics of A1. The rest stays on official documentation, which changes, so it is written late.' },
   { t: 'Art, engines and the two ends', items: ['G3', 'G4', 'G5', 'J1', 'J2', 'J3', 'D0', 'Z2'], why: 'Mostly practice that a program can’t mark. D0 and Z2 are the first and last modules, and are easier to write once the rest is settled.' }];
 
 R.H1 = {

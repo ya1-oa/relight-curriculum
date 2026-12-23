@@ -4,6 +4,36 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0007 (2026-12-23, branch `cp-0007`, built on `cp-0006`)
+- curriculum phase: original generated text is being replaced, not added to. F1 and F2 are done. The stage map now puts this work first.
+- corrects earlier receipts:
+  - "17 of 52 modules rebuilt" was too generous. Those modules had MIT sections added beside the original text. Now 2 of 52 (F1, F2) are written wholly from sources, 15 are partly original, and 35 are untouched.
+  - CP-0006's stage map left out cases 2, 3 and 5 to 19. They're in it now: 13 stages, 95 items.
+- original text left (`node tools/original.mjs`: words in unchanged sentences of lessons and worked examples, against 48d97ab; a reworded sentence counts as new, so this is a lower bound): modules 59%, cases 91%, together 69%. The new modules H1, H2, K1 and K4 aren't counted.
+- changed in this block:
+  - **F1**: shell, redirects and pipes, Git's data model, merging, debugging and profiling, from Missing Semester 2026. The 6.004 sections stay. The self-reported exercises F1-1 to F1-3 are replaced by `lab/toollab/` (Python, 12 checks: F1-9 to F1-11). Progress saved under the old numbers is not deleted, but no longer shows.
+  - **F2**: projection, least squares, a matrix as a function and homogeneous coordinates, from the 18.06 notebooks. New problem set F2-9 (8 questions). The 6.042J sections stay.
+  - **H2**, the 84 × 48 screen: `lab/screenlab/` (C, 7 checks), one browser exercise, a problem set.
+  - **K1**, quests: `lab/questlab/` (12 checks). **K4**, buildings: `lab/buildlab/` (10 checks), a problem set.
+  - Every module in the app is labelled "written from sources", "partly original text", "original text" or "planned".
+  - `tools/original.mjs` added; `tools/audit.js` now loads projects.js.
+- sources read: Missing Semester 2026, the shell, version control and debugging lectures; the 18.06 notebooks on projections, matrix multiplication and linear transformations; 6.033 lecture 15 (for K4).
+- not confirmed: the PCD8544 data sheet copies were partly unreadable. H2's command table and bit order come from the Adafruit and TinyGo drivers, which agree, and the lesson cites them. H2 has not run on a real screen. The modpack repository wasn't opened, so K1 and K4 rest on the user's notes.
+- counts: exercises 293 → 308. Checked: 94 in the browser (430 tests), 67 by a local script or lab checker, 7 prediction drills, 21 problem sets. 28 written defences. 91 self-reported. 8 modules planned. Cases rebuilt: 1/34.
+- artifact: version 1798015331-0ce9, private. index.html, residency.js, resview.js, sdbkit.js and hardware.js changed; projects.js added.
+- tests run this checkpoint:
+  - All four labs: the starter fails every check. A private solution passes 40 seeds (screenlab 30). Broken variants caught: toollab 28 of 29, screenlab 24 of 24, questlab 27 of 29, buildlab 20 of 23. The six others behave the same as a correct solution.
+  - toollab's shell against real bash on 2,042 random lines: 43 differ. Those examined came from two simplifications the lab states (no SIGPIPE, one open per file).
+  - toollab, questlab and buildlab through the page's Run buttons in Chrome, starter and solution. H2-1: 5 of 5 broken variants caught. The answers to F2-9, H2-4 and K4-4 are accepted.
+  - `t2.py`: 66 of 66. Case 4: 40 of 40.
+  - Ten module pages at 390 and 1280 px: no page errors and no page overflow. One formula in B2 scrolls inside its box.
+- tests deferred: screenlab under clang, on Termux or on hardware. Pyodide from jsDelivr itself.
+- private solutions: not in this repository; they only existed in the session that wrote them.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions), B2, B3, B4 and B7 as before. B6 is eased: 18.06 is available on GitHub.
+- next contract: F3 and F4, replacing the original sections from 6.006 and 6.046J, then the other 13 partly original modules in stage 1.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0006 (2026-12-23, branch `cp-0006`, built on `cp-0005`)
 - curriculum phase: the remaining work is staged, and a hardware track has begun. Its first module, H1, is written.
 - changed in this block:
