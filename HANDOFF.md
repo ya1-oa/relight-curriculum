@@ -3,10 +3,12 @@
 Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, last version `1797597170-4fc4`). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798015331-0ce9` at CP-0007; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
+  - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
+  - `projects.js`: the lessons of H2, K1 and K4.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
@@ -22,6 +24,7 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 ## Rules the user set
 - Textbook prose: no invented story, no mentor persona, no generated-sounding lines. Say plainly what was and wasn't read or verified. Never fill gaps with made-up content.
 - Lessons may cite only MIT material that the reading ledger marks as read in full.
+- Replace original text; don't add new sections beside it. The user asked for everything to be rewritten from real course material. `node tools/original.mjs` measures what is left. A module moves from `P.half` to `P.rebuilt` in `relight/hardware.js` only when none is.
 - Read-only: the user's site repo `ya1-oa/ya1-oa.github.io` and the Syntara repo `ya1-oa/syntara`.
 
 ## Reading ledger (MIT)
@@ -30,22 +33,24 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
+  - 6.004, added for H1: lecture 14 segments 2-01 to 2-04 (memory technologies) and lecture 16 segment 2-04 (page map size).
+  - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
   - 6.006 (in part): the lecture notes for lectures 2 to 5, 7 to 13, 15 and 16.
   - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
+  - Missing Semester 2026 (in part, for F1): the shell, version control and debugging lectures. CC BY-NC-SA; paraphrased. Source: GitHub, not `mit/`.
+  - 18.06 (in part, for F2): the notebooks on projections, matrix multiplication perspectives and linear transformations, from `mitmath/1806` on GitHub.
   - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
   - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
 - **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.006, 6.046J, 6.858 and 6.172. The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
-- **Missing from the library:** 6.005/6.031, 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
+- **Missing from the library:** 6.005/6.031 (its Spring 2016 readings can be read on OCW), 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
 - All 52 Residency modules have lessons, and the checks pass. The test results are in the claude.ai Project doc RELIGHT_TRACK.md.
 - The audit (Project doc CURRICULUM_AUDIT.md) found:
   - 94 of 223 exercises are self-reported, and 10 modules have no automatic check.
   - Little quantitative work; no cumulative lab with hidden tests; few primary papers; invented hour estimates.
-  - 15 of 34 cases cite nothing.
-  - Case 28 is a generated-style survey, with uncited figures and a garbled sentence in section 28.7.
-  - Case 4 hands over formulas instead of having the reader derive them.
+  - The faults it found in the cases were dealt with by the rewrite in CP-0008.
 - **The user's direction:** the MIT material should be integrated into the whole curriculum and inform it, cases included, rather than sitting in a separate block. Replace the slop with human-course rigour.
 
 ## Done on 2026-12-20
@@ -133,9 +138,9 @@ On branch `mit-6172-rebuild` (from main):
 The 6.172 mapping row is done.
 
 ## Next steps
-1. Update the artifact with the merged app. It is still at version 1797597170-4fc4, from before every rebuild.
-2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The modules with no course in the library stay as they are.
-3. Fix cases 20 onward (sources, derivations), and case 4's handed-over formulas.
+1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
+2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The rebuilt modules still held original text, and the rest are to be rewritten too: see step 3.
+3. The lessons, worked examples and cases are rewritten (CP-0008). Next are the exercise instructions (`task` and `teach` in residency.js), of which about two thirds are still original, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)

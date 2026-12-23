@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Relight field book</title>
-<meta name="claude:search" content="A 35-case field book, with a complete C++ edition and seventeen Windows Terminal cases that build a whole terminal game, for building an ASCII 3D renderer and game engine from scratch on a phone. Drag a lamp to relight a scene drawn only in letters, study each lesson with worked maths and book pages, write JavaScript that is checked in the page, run your engine in a workshop that exports to a terminal or website, walk round a 3D person made of letters, and practise technical interview questions. Dark look with a typewriter page. Also: graphics course, code lab.">
+<meta name="claude:search" content="A self-paced software engineering curriculum and code sandbox: fifty-two modules from Python to distributed systems, rebuilt on MIT courses such as 6.830, 6.033, 6.828 and 6.004, with lessons, problem sets, written defences and labs you write and check in the page, in Python or JavaScript. A hardware track covers memory on old phones, with labs in C and Rust. Also a 35-case field book for building an ASCII 3D renderer and terminal game, drills, flash cards and mock interviews. Dark terminal look. Progress follows you between phone and computer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Courier+Prime:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -141,7 +141,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 #meter{font:14px/1.5 var(--mono);color:var(--amber);min-height:3em;margin:8px 0}
 </style>
 <div id="hud"><a href="#home" class="brand">RELIGHT<small>field book</small></a><span id="where" class="mono"></span><span id="hudR"></span></div>
-<nav id="dock" aria-label="Sections"><a href="#home">HOME<small>your frame</small></a><a href="#cases">COURSE<small>contents</small></a><a href="#workshop">WORKSHOP<small>build</small></a><a href="#reflex">REFLEX<small>from memory</small></a><a href="#drills">DRILLS<small>cards</small></a><a href="#mock">MOCK<small>interview</small></a><a href="#progress">PROGRESS<small>rank · backup</small></a></nav>
+<nav id="dock" aria-label="Sections"><a href="#home">HOME<small>your frame</small></a><a href="#cases">COURSE<small>contents</small></a><a href="#residency">LABS<small>MIT · run here</small></a><a href="#workshop">WORKSHOP<small>build</small></a><a href="#reflex">REFLEX<small>from memory</small></a><a href="#drills">DRILLS<small>cards</small></a><a href="#mock">MOCK<small>interview</small></a><a href="#progress">PROGRESS<small>rank · backup</small></a></nav>
 <section class="band" id="home"><div class="in">
 <p class="part">Home · your frame</p>
 <h1>TRIPLE BLACK, drawn by your engine</h1>
@@ -194,7 +194,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 #case .q{font-size:20px;line-height:1.45;color:var(--amber);max-width:40ch}
 .spaces{list-style:none;padding:0;margin:18px 0;display:grid;gap:2px}.spaces li{background:var(--panel);padding:10px 14px;display:grid;grid-template-columns:6.5em 1fr;gap:12px}.spaces .you{background:var(--amber);color:#1b1200}
 .mx{display:inline-grid;gap:2px 16px;padding:6px 12px;border:solid var(--ink);border-width:0 2px;border-radius:9px;text-align:center;font:15px/1.6 var(--mono);white-space:nowrap}
-.c1{grid-template-columns:auto}.c2{grid-template-columns:auto auto}.c3{grid-template-columns:auto auto auto}.eq{display:flex;align-items:center;gap:10px;padding:10px 0;font-family:var(--mono)}.eq>*{flex:none}
+.c1{grid-template-columns:auto}.c2{grid-template-columns:auto auto}.c3{grid-template-columns:auto auto auto}.eq{display:flex;align-items:center;gap:10px;padding:10px 0;font-family:var(--mono)}.eq>*{flex:none}.eq>span:only-child:not(.mx){flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.7}
 #map{width:min(100%,440px);height:auto;display:block;background:#0a1a15;touch-action:none;cursor:crosshair;margin:10px 0}
 #mapout{font:15px/1.8 var(--mono);white-space:pre-wrap}
 blockquote{margin:16px 0;font:18px/1.5 var(--pen);color:var(--paper);max-width:52ch}
@@ -387,9 +387,10 @@ python3 -m http.server 8000
 <style>#resv{background:#0d0b14}.resl{list-style:none;padding:0}.resl li{padding:7px 0;border-bottom:1px solid var(--line)}#respage{border-top:1px solid var(--line);margin-top:24px;scroll-margin-top:60px}.resex{border-left:3px solid var(--line);padding-left:14px;margin:26px 0;scroll-margin-top:60px}.resex textarea{width:100%}.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400}.tick input{width:22px;height:22px;flex:none;accent-color:var(--green)}.warn{border:1px solid var(--amber);padding:10px 14px;border-radius:6px}.resrun .contract{margin:10px 0}</style>
 <section class="band" id="resv" hidden><div class="in">
 <h2>The Residency</h2>
-<p>The 51-module curriculum you brought, rewritten module by module so that it teaches. Each rewritten module explains its ideas with worked numbers, shows the method on a different problem, names the traps, and then gives the exercises, with clues, a picture of what “done” looks like, and code checks where code is the point.</p>
+<p>The 52-module curriculum you brought, rewritten module by module so that it teaches, with a hardware track and your game projects added at the end. Each written module explains its ideas with worked numbers, shows the method on a different problem, names the traps, and then gives the exercises, with clues, a picture of what “done” looks like, and code checks where code is the point.</p>
 <p class="src" id="resstat"></p>
 <p><b>Start with D0.</b> It measures what you can do alone, before anything else is chosen. Do its mock before reading further.</p>
+<details id="resstages"></details>
 <div id="reslist"></div>
 <div id="respage" hidden></div>
 </div></section>
@@ -549,6 +550,19 @@ python3 -m http.server 8000
 </ul>
 </div></section>
 
+<style>
+/* The lab sandbox (sandbox.js). */
+.sbx{border:1px solid var(--line2,var(--line));background:var(--panel);border-radius:8px;padding:12px;margin:12px 0}
+.sbx-head{font:13px var(--mono);margin-bottom:8px;overflow-wrap:anywhere}
+.sbx-code{display:block;width:100%;min-height:42vh;max-height:70vh;resize:vertical;font:14px/1.5 var(--mono);tab-size:4;white-space:pre;overflow:auto;background:#020a0d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
+.sbx .row{flex-wrap:wrap;gap:8px;margin-top:8px}
+.sbx-sum{display:flex;flex-wrap:wrap;gap:4px 14px;font:13px var(--mono);margin:10px 0 0}
+.sbx-sum .ok,.sbx-out .ok{color:var(--green)}.sbx-sum .no,.sbx-out .no{color:var(--pink)}
+.sbx-out{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.sbx-local{margin:8px 0 0}.sbx-local summary{cursor:pointer;color:var(--dim);min-height:44px;display:flex;align-items:center}
+@media (max-width:620px){.sbx{padding:10px 8px;margin-inline:-8px}.sbx-code{font-size:16px;min-height:50vh}.sbx .row button{flex:1 1 auto}}
+</style>
+<script src="sync.js"></script>
 <script>{
 const $=id=>document.getElementById(id),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -808,8 +822,11 @@ fill();drawLamp(new Array(48*18*2).fill(0));
 <script src="cppui.js"></script>
 <script src="resplan.js"></script>
 <script src="residency.js"></script>
+<script src="hardware.js"></script>
+<script src="projects.js"></script><script src="build.js"></script>
 <script src="rescheck.js"></script>
 <script src="sdbkit.js"></script>
+<script src="sandbox.js"></script>
 <script src="resview.js"></script>
 <script src="drills.js"></script>
 <script src="readings.js"></script>

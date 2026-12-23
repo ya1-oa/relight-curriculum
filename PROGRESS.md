@@ -4,6 +4,125 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0008 (2026-12-23, branch `cp-0008`, built on `cp-0007`)
+- curriculum phase: the original generated text of all lessons, worked examples and cases has been replaced. The text of the old exercises has not.
+- original text left:
+  - lessons, worked examples and case bodies (`node tools/original.mjs`, unchanged sentences against 48d97ab, so a lower bound): modules 87 of 57,177 words, cases 181 of 24,104. Was 59% and 91%.
+  - **exercise instructions (`task` and `teach`): 10,812 of 16,661 words are unchanged.** The tool above doesn't count these.
+  - not reviewed: titles, clues, traces, `ask` questions, the C++ track, defence, drills, and the prose in index.html (including case 1).
+- changed in this block:
+  - All 52 original modules: lesson and worked example rewritten.
+  - Cases 2, 3 and 5 to 35: story and body rewritten. Stubs, contracts, tests and clues are untouched, so saved solutions still work.
+  - **Level L13, Build your own** (`relight/build.js`), from the CodeCrafters links in the user's mail and the build-your-own-x list. N1, a compiler to WebAssembly, is written, with `lab/wasmlab/` (13 checks) and a problem set. N2 to N19 are staged with their links and are not written.
+  - Labels and the stage map updated: 6 stages, 26 planned modules. `tools/stages.mjs` no longer counts cases.
+  - Long formulas wrap on a phone. Seven headings with stray asterisks fixed. An exercise without clues no longer breaks its page.
+- corrections: case 20 told the reader to change a default import, but the site uses a named one. Cases 22 and 30 to 34 were checked against the site's code of 2026-12-23. CP-0007 said 6.005 was missing: its quizzes were in the user's own mail and its readings are online.
+- sources read: Eberly and Gregory by page or section; 6.005 readings 3, 6, 7, 9, 11, 13, 14 and 17; Saltzer and Kaashoek Part II; the official documentation named in each module.
+- not confirmed: Unity, Unreal and Blender names and some AWS details were not all read again; those lessons say so. Works from outside the library that cases name (WCAG 2, Bayer, Kavan, Mori, Ekman and Friesen, Schlick, Shoemake, Kajiya) were not opened.
+- artifact: version 1798020940-3d14, private. All changed files in `relight/` updated and build.js added.
+- tests run this checkpoint:
+  - Chrome at 390 and 1280 px: every module and case page, 234 pages, no page errors, no overflow, all 10 case figures draw.
+  - wasmlab through the page: the starter fails 13 of 13, a private solution passes 13 of 13. It also passes 40 seeds, and 31 of 33 broken variants are caught (the other two behave the same).
+  - The answers of every problem set are accepted by the page.
+  - Browser exercises with stored solutions: 66 of 66. All 34 case checkers run, and no starter passes.
+- tests deferred: Rust, C and C++ labs were not run again. Cases 2, 3 and 5 to 35 were not run against full solutions, since their code didn't change.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: rewrite the exercise instructions, module by module, then N2.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
+- checkpoint: CP-0007 (2026-12-23, branch `cp-0007`, built on `cp-0006`)
+- curriculum phase: original generated text is being replaced, not added to. F1 and F2 are done. The stage map now puts this work first.
+- corrects earlier receipts:
+  - "17 of 52 modules rebuilt" was too generous. Those modules had MIT sections added beside the original text. Now 2 of 52 (F1, F2) are written wholly from sources, 15 are partly original, and 35 are untouched.
+  - CP-0006's stage map left out cases 2, 3 and 5 to 19. They're in it now: 13 stages, 95 items.
+- original text left (`node tools/original.mjs`: words in unchanged sentences of lessons and worked examples, against 48d97ab; a reworded sentence counts as new, so this is a lower bound): modules 59%, cases 91%, together 69%. The new modules H1, H2, K1 and K4 aren't counted.
+- changed in this block:
+  - **F1**: shell, redirects and pipes, Git's data model, merging, debugging and profiling, from Missing Semester 2026. The 6.004 sections stay. The self-reported exercises F1-1 to F1-3 are replaced by `lab/toollab/` (Python, 12 checks: F1-9 to F1-11). Progress saved under the old numbers is not deleted, but no longer shows.
+  - **F2**: projection, least squares, a matrix as a function and homogeneous coordinates, from the 18.06 notebooks. New problem set F2-9 (8 questions). The 6.042J sections stay.
+  - **H2**, the 84 × 48 screen: `lab/screenlab/` (C, 7 checks), one browser exercise, a problem set.
+  - **K1**, quests: `lab/questlab/` (12 checks). **K4**, buildings: `lab/buildlab/` (10 checks), a problem set.
+  - Every module in the app is labelled "written from sources", "partly original text", "original text" or "planned".
+  - `tools/original.mjs` added; `tools/audit.js` now loads projects.js.
+- sources read: Missing Semester 2026, the shell, version control and debugging lectures; the 18.06 notebooks on projections, matrix multiplication and linear transformations; 6.033 lecture 15 (for K4).
+- not confirmed: the PCD8544 data sheet copies were partly unreadable. H2's command table and bit order come from the Adafruit and TinyGo drivers, which agree, and the lesson cites them. H2 has not run on a real screen. The modpack repository wasn't opened, so K1 and K4 rest on the user's notes.
+- counts: exercises 293 → 308. Checked: 94 in the browser (430 tests), 67 by a local script or lab checker, 7 prediction drills, 21 problem sets. 28 written defences. 91 self-reported. 8 modules planned. Cases rebuilt: 1/34.
+- artifact: version 1798015331-0ce9, private. index.html, residency.js, resview.js, sdbkit.js and hardware.js changed; projects.js added.
+- tests run this checkpoint:
+  - All four labs: the starter fails every check. A private solution passes 40 seeds (screenlab 30). Broken variants caught: toollab 28 of 29, screenlab 24 of 24, questlab 27 of 29, buildlab 20 of 23. The six others behave the same as a correct solution.
+  - toollab's shell against real bash on 2,042 random lines: 43 differ. Those examined came from two simplifications the lab states (no SIGPIPE, one open per file).
+  - toollab, questlab and buildlab through the page's Run buttons in Chrome, starter and solution. H2-1: 5 of 5 broken variants caught. The answers to F2-9, H2-4 and K4-4 are accepted.
+  - `t2.py`: 66 of 66. Case 4: 40 of 40.
+  - Ten module pages at 390 and 1280 px: no page errors and no page overflow. One formula in B2 scrolls inside its box.
+- tests deferred: screenlab under clang, on Termux or on hardware. Pyodide from jsDelivr itself.
+- private solutions: not in this repository; they only existed in the session that wrote them.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions), B2, B3, B4 and B7 as before. B6 is eased: 18.06 is available on GitHub.
+- next contract: F3 and F4, replacing the original sections from 6.006 and 6.046J, then the other 13 partly original modules in stage 1.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
+- checkpoint: CP-0006 (2026-12-23, branch `cp-0006`, built on `cp-0005`)
+- curriculum phase: the remaining work is staged, and a hardware track has begun. Its first module, H1, is written.
+- changed in this block:
+  - **Stage map**: `RESPLAN.stages` in `relight/hardware.js`, shown at the top of the Residency list. Ten stages hold the 35 modules and 16 cases still to be rebuilt, plus the 12 new modules. `node tools/stages.mjs` checks that each appears exactly once.
+  - **H1, Memory on a phone-sized machine** (new level L11): nine lesson sections, three browser exercises (15 checks), a C lab in two exercises, a Rust lab, a 14-question problem set and a written defence.
+    - `lab/phonemem/` (C): a pool, a merging heap, and handles with compaction. 13 checks.
+    - `lab/phonepool/` (Rust, core only): a pool whose slots free themselves. 6 tests.
+  - **Planned, not written**: H2 to H7 (display, reading a board, bare processor, paging and flash, own board, motor start) and K1 to K5 (Petals & Peril: quests, ships, town timetable, buildings, labyrinth). The app labels them so.
+  - New modules carry no hour estimates. The audit found the old ones not credible.
+- sources read for H1:
+  - 6.172 lecture 11 slides (their code is garbled in extraction) and the fragmentation part of the lecture 12 transcript.
+  - 6.004 lecture 14 segments 2-01 to 2-04 (the hierarchy, SRAM, DRAM, flash) and lecture 16 segment 2-04 (page map size).
+  - Through a page-reading tool, not directly: the Neo 1973 GTA01 schematic and Huang's Fernvale article. From search extracts only: Nokia's 3310/3330/3410 parts list, the Openmoko wiki and the PCD8544 data sheet.
+- not confirmed: the SDRAM address split in H1 section 3 is worked out from the chip size and the schematic's line names; the S3C2410 manual would settle it. What H7 and K1 to K5 say about the bicycle and the modpack comes from the user's pasted notes. The modpack repository wasn't opened.
+- counts: exercises 285 → 293. Checked: 93 in the browser (426 tests), 56 by a local script or lab checker, 7 prediction drills, 18 problem sets. 25 written defences. 94 are still self-reported. Modules rebuilt on a read course: 17 of the original 52, unchanged. Cases rebuilt: 1/34.
+- artifact: version 1798013543-547f, private. index.html, resview.js and sdbkit.js changed; hardware.js added.
+- tests run this checkpoint:
+  - C lab: the starter passes 0 of 13; a private solution passes 40 seeds; 33 of 35 broken variants are caught, and the other two are valid designs. gcc 13 with address and undefined-behaviour sanitizers.
+  - Rust lab: the starter passes 2 of 6, because the given types already do that work; a private solution passes all 6; 10 of 10 broken variants are caught. rustc 1.97.
+  - Browser exercises: a solution passes 25 runs of each; 14 of 15 broken variants are caught, and the other is also a correct answer.
+  - `t2.py`: 66 of 66 stored solutions pass. All 14 problem-set answers are accepted through the page.
+  - H1, the 11 planned modules and four older ones at 390 px and 1280 px: no page errors and no horizontal overflow.
+- tests deferred: the C lab under clang with sanitizers (its runtime isn't installed here), on Termux, WSL or macOS, and on a 32-bit target. The Rust lab under Miri.
+- private solutions: the H1 solutions and mutation scripts are not in this repository, and only existed in the session that wrote them.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions), B2, B3, B4 and B6 as before. New, B7: no ARM manual, board-design text or control text in the library. H4, H6 and H7 wait for them.
+- next contract: H2 (the 84 × 48 screen), then H3, then case 28. H2 needs the PCD8544 data sheet read in full first.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
+- checkpoint: CP-0005 (2026-12-21, branch `cp-0005`, from main at b59e31a)
+- curriculum phase: the artifact now holds the merged app, and the rebuild of the cases has started. Case 4 is done; cases 20 to 35 remain.
+- corrects CP-0004:
+  - "All rebuild branches merged" missed PR #6, `relight-app-sandbox` (labs in the browser, progress on every device).
+  - The artifact wasn't at 1797597170-4fc4. It was at 1797763881-2ce2, which was PR #6 file for file. Publishing main as it stood would have removed that work.
+- changed in this block:
+  - Merged `relight-app-sandbox` (no conflicts).
+  - Fixed `relight/sandbox.js`. All five labs added since PR #6 (mathlab, dslab, graphlab, seclab, perflab) stopped in the browser before their first check: Pyodide has no `signal.alarm`, and no `hashlib.pbkdf2_hmac` until its `hashlib` package is loaded.
+  - Rebuilt case 4 (sphere tracing): a proof that a step can't cross the surface, the Lipschitz bound, derived box and torus distances, which set operations are exact and which are bounds, the choice of h for normals, a step-count formula with a table, and the error at arrival. 10 hand traces (was 4), 13 checks (was 6), 5 questions (was 3). The function list is unchanged on purpose: `gives()` in lab.js reads a case's exports from its stub, so adding one would break saved solutions in every later case.
+  - `tools/res/t2.py` now reads the saved completion flag. Before, a full pass showed as an empty status.
+- sources read for case 4: Eberly pp. 663, 685–686 and 698–700 (2nd ed., from the project PDF). Hart 1996, the preprint, through a page-reading tool that answers questions rather than in full: Definitions 1–3, Theorems 1–3, Eq. 27, §§2.5, 4.2 and 4.3. Its formulas are partly garbled in extraction. Hart has no box formula.
+- completion: modules 17/52 (unchanged). Cases rebuilt: 1/34. Exercise counts are the same as CP-0004: 285, of which 94 are self-reported.
+- artifact: version 1797898985-14b3, private. Five files changed (cases.js, residency.js, resplan.js, sandbox.js, sdbkit.js), database rules kept.
+- tests run this checkpoint:
+  - The five labs in Chrome through the page's own Run buttons, on Pyodide 0.27.5 from its GitHub release: every starter fails every check, and a scratch solution passes all 54. The slowest part is perflab part 3, 21 s against a 120 s limit.
+  - `t2.py` over every stored solution set: 66 of 66 pass.
+  - Case 4 in Chrome: a correct solution passes 40 of 40 random runs, the stub passes 1 of 13, and 18 of 19 broken variants are caught. The other, a one-sided difference with a small h, is accurate enough to be right.
+  - 14 views of the app at 390 px: no page errors and no horizontal overflow.
+- tests deferred:
+  - The other 24 browser exercises (D0, F1–F4, P3, P4, Z1, Z1b) have no stored solution, so nothing proves they can be passed.
+  - The stored reference solutions in `relight-private/` weren't reachable. The scratch solutions used here aren't in the repo.
+  - Pyodide from jsDelivr itself, which this environment blocks. The files tested are the same release.
+  - The case regression (t35): the script isn't in the repo. Only case 4 was run.
+- blockers:
+  - **B1, still open:** the repo is public, and `tools/res2/*.json` holds the private solutions.
+  - B2: 6.005/6.031, 6.5840 and 6.837 are missing.
+  - B3: the primary papers aren't in the library.
+  - B4: NUL bytes in some extractions.
+  - B6: no linear algebra course.
+- next contract: case 28 (faces), the weakest by the audit: cut it to what can be derived and checked, cite or remove every figure, and fix section 28.7. Then cases 20 to 27 and 29 to 35 in order, each like case 4: read the pages first, derive, compute the numbers by script, test against broken variants. Don't add functions to a case's stub.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0004 (2026-12-21; all rebuild branches merged into main)
 - curriculum phase: every row of the CURRICULUM_AUDIT.md mapping table whose course is in the library is now built and on main. What remains is cases 20 onward and case 4, the 35 modules with no course in the library, and the missing courses.
 - rebuilt on a read MIT course: 11/52 → 17/52 on main (F2, F3, F4, B6, R9 and X2 added)
