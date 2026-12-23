@@ -725,39 +725,49 @@ gate: "Each exercise passes, plus a live explanation of Dijkstra with the stale-
 };
 
 RES.P1 = {
-why: `Most Python bugs in real code aren’t logic errors. They’re surprises about what an assignment, a default or a loop variable actually does. This module replaces the surprises with the model the language really uses.`,
+why: `Many Python bugs come from a wrong idea of what an assignment, a default or a loop variable does. MIT 6.005 Software Construction (Spring 2016) explains the same class of bug under the names aliasing and mutability, in reading 9, and its remedies apply here. The rules particular to Python are from the Python language reference.`,
 lesson: `
-<h3>Names point at objects</h3>
-<p>In Python, <code>b = a</code> never copies anything. It makes a second <b>name</b> for the same <b>object</b>. Draw it as two labels tied to one box. If the box can change (a list, a dict, a set, most objects), a change through one name shows through the other. Numbers, strings and tuples can’t change, so with them you never notice.</p>
-<ul><li><code>a == b</code> asks: do they hold equal values?</li><li><code>a is b</code> asks: are they the same box?</li></ul>
-<p>Use <code>is</code> only for <code>None</code> (and sentinels you made yourself). <code>x is 256</code> may be True and <code>x is 257</code> False: that’s a cache inside CPython, not a rule.</p>
-
-<h3>Copies: shallow and deep</h3>
-<p><code>a[:]</code>, <code>list(a)</code> and <code>a.copy()</code> make a new outer list holding the <b>same</b> inner objects. <code>[[0] * 2] * 2</code> is worse: one inner list, appearing twice. <code>copy.deepcopy</code> copies all the way down, at a price.</p>
-
-<h3>Defaults are made once</h3>
-<p><code>def f(acc=[])</code> creates that list once, when the <code>def</code> runs, and every call shares it. The fix is the pattern you’ll see everywhere: default to <code>None</code>, then <code>if acc is None: acc = []</code>. In a dataclass, <code>field(default_factory=list)</code> does the same job.</p>
-
-<h3>Hashing: why some things can’t be keys</h3>
-<p>A dict files each key under its hash. If a key could change, its hash would change, and it would be filed in the wrong place for ever. So mutable built-ins (list, dict, set) are unhashable. Tuples of hashable things are fine. If you write <code>__eq__</code> on a class, Python removes <code>__hash__</code> unless you give one, for this reason.</p>
-
-<h3>Closures capture variables, not values</h3>
-<p>A function defined inside a loop remembers the <b>variable</b> i, not its value at the time. By the time you call it, the loop has finished and i is 2. Fix it by binding a value: <code>lambda i=i: i</code>, or a helper function.</p>
-
-<h3>Iterators run once</h3>
-<p>A generator produces values as asked and then is finished. A second <code>sum(g)</code> gets nothing. That’s the price of laziness, and also its power: a generator over a 10 GB file uses the memory of one line.</p>
-
-<h3>Exceptions mark boundaries</h3>
-<p>Catch only what you can handle, as narrowly as possible. Let the rest travel. <code>finally</code> runs on every way out. <code>raise NewError(...) from err</code> keeps the original as the cause, so the traceback tells the whole story. Make your own error classes for your own failures: callers can then catch exactly them.</p>
-
-<h3>Type hints are notes</h3>
-<p><code>def double(n: int)</code> doesn’t stop anyone passing a string. Hints are read by tools like mypy and by people, never by Python at run time. Data from outside (files, requests) must be <b>checked</b>, not hinted.</p>`,
-example: `<p><b>A different problem: two players share one inventory by accident.</b></p><pre>class Player:
+<h3>Assignment binds a name</h3>
+<p>The language reference and the <code>copy</code> module say it plainly: assignment doesn’t copy an object, it binds a name to it. After <code>a = [1, 2]</code> and <code>b = a</code> there is one list with two names. <code>b.append(3)</code> changes the list, so <code>a</code> shows three items too.</p>
+<p><code>a == b</code> asks whether two objects have equal values. <code>a is b</code> asks whether they are one object. CPython reuses small integers and some strings, so <code>is</code> can seem to compare values. That is an accident of the implementation. Use it for <code>None</code>, and for sentinels you made.</p>
+<h3>Why aliasing causes bugs (6.005, reading 9)</h3>
+<p>Two names for one <i>immutable</i> object do no harm: nothing can be done through one that the other would notice. With a mutable object, 6.005 gives two patterns to watch for.</p>
+<ul><li><b>Passing one in.</b> A function that computes a sum of absolute values replaces each item in the caller’s list on the way. The answer is right, and the caller’s data is now wrong.</li><li><b>Returning one.</b> A function keeps its answer in a cache and returns the same object to everyone. One caller changes it. Every later caller gets the changed one.</li></ul>
+<p>In both, each piece of code looks correct when read alone. The bug is in the sharing. 6.005’s conclusion is that a mutable object makes a contract depend on every holder of a reference, however far away. The remedies are to use an immutable type, or else to copy where the object crosses the boundary.</p>
+<h3>Shallow and deep copies</h3>
+<p><code>list(a)</code>, <code>a[:]</code> and <code>copy.copy(a)</code> make a new outer object that holds <i>references to the same</i> inner ones. For <code>a = [[0], [0]]</code>, changing <code>list(a)[0][0]</code> changes <code>a</code>. <code>copy.deepcopy</code> copies the inner objects as well.</p>
+<p><code>[[0] * 3] * 2</code> is the same trap without the word copy. The outer list holds one inner list twice, so writing to row 0 writes to row 1. Write <code>[[0] * 3 for _ in range(2)]</code>, which evaluates the inner expression once for each row.</p>
+<h3>Defaults are evaluated once</h3>
+<p>The reference is exact: a default value is evaluated when the <code>def</code> statement runs, and the same object is used for every call. So <code>def add(x, acc=[])</code> has one list for the life of the function. Use <code>None</code> and make the list inside:</p>
+<pre>def add(x, acc=None):
+    if acc is None:
+        acc = []</pre>
+<p>In a dataclass, <code>field(default_factory=list)</code> calls <code>list</code> for each new object. A plain mutable default there is refused with an error.</p>
+<h3>Keys must not change</h3>
+<p>F3’s hash table files a key by its hash. If the key’s value changed afterwards, a lookup would search the wrong chain. So Python makes lists, dicts and sets unhashable. A tuple is hashable if everything in it is.</p>
+<p>The rule for your own classes is the one in 6.005’s quiz: objects that are equal must have equal hashes. The reference enforces half of it. A class that defines <code>__eq__</code> and not <code>__hash__</code> has its hash set to <code>None</code>, and its objects can’t be keys. Define both from the same fields, and don’t let those fields change.</p>
+<h3>A closure keeps the variable</h3>
+<pre>fs = [lambda: i for i in range(3)]
+[f() for f in fs]        # [2, 2, 2]</pre>
+<p>Each function holds the variable <code>i</code>, not the value it had. By the time any of them runs, <code>i</code> is 2. A default argument is evaluated at definition, which this time is what you want: <code>lambda i=i: i</code>.</p>
+<h3>Iterators are mutable</h3>
+<p>An iterable can be asked for an iterator. The iterator remembers a position, and <code>next</code> moves it. 6.005 calls <code>next</code> a mutator for that reason. A generator is a function paused at a <code>yield</code>, with its local variables kept. When it returns it is finished, and a second loop over it gets nothing. In exchange, it holds one item at a time, so it can read a file larger than memory.</p>
+<p>Reading 9’s other example is a loop that removes items from the list it is going over. Removing item 0 moves item 1 to position 0, and the iterator goes on to position 1, so that item is never looked at. Build a new list instead.</p>
+<h3>Exceptions, and where to stop them</h3>
+<p>Catch the narrowest type you can do something about, and let the rest go up. <code>finally</code> runs on every way out. <code>raise ParseError(line) from err</code> records the original as the cause, so the traceback shows both. At the edge of a component, turn low-level errors into your own type: the caller can then handle "row 7 is malformed" without knowing that it began as a <code>ValueError</code>.</p>
+<h3>Annotations are not checks</h3>
+<p><code>def double(n: int)</code> accepts a string. Python stores the annotation and doesn’t look at it when the function is called. Tools such as mypy read it before the program runs. Data from a file or a request arrives while it runs, so it has to be checked by code.</p>`,
+example: `<p><b>Two players who share a bag.</b></p>
+<pre>class Player:
     def __init__(self, name, bag=[]):
         self.name, self.bag = name, bag
+
 a, b = Player("Ada"), Player("Bo")
 a.bag.append("lamp")
-print(b.bag)        # ['lamp']: one default list, two players</pre><p>Same bug as the shared default, found in a game. The fix is the same pattern: <code>bag=None</code>, then <code>self.bag = [] if bag is None else bag</code>. And notice the second, quieter bug: passing your own list in would share it with the caller too. Should the constructor copy it? That’s a decision, not a fact.</p>`,
+print(b.bag)          # ['lamp']</pre>
+<p><i>First bug.</i> The default list was made once, when <code>__init__</code> was defined, and both players hold it. The fix is <code>bag=None</code>, and a new list inside.</p>
+<p><i>Second bug,</i> which the fix leaves: <code>start = ["rope"]</code>, then <code>Player("Ada", start)</code> and <code>Player("Bo", start)</code>. Again two players hold one list, and so does the caller. This is reading 9’s first pattern. <code>self.bag = list(bag)</code> copies at the boundary, and from then on only the object’s own methods can change it.</p>
+<p><i>A third</i> appears if a method returns <code>self.bag</code>. The caller can append to it without the player knowing. Return a copy, or a tuple.</p>`,
 traps: ['<code>except Exception:</code> with <code>pass</code>. It hides the bug you’ll spend tomorrow looking for.', 'Changing a list while looping over it: items get skipped.', 'Comparing to <code>True</code> or <code>None</code> with <code>==</code>. Use <code>is None</code>, and plain truth for booleans.', '<code>dict.keys()</code>, <code>map</code>, <code>zip</code> and <code>range</code> aren’t lists. Some are views, some are one-time iterators.'],
 ex: [
 { id: 'P1-1', title: 'Predict, then run',
@@ -785,9 +795,8 @@ ex: [
   done: ['The checker prints 4 of 4.', 'Two rows of your own added to the table, and passing.', 'Where your exception boundary is, marked in a comment.'],
   hints: ['<code>enumerate(lines, 1)</code> counts from 1.', '<code>int("12.5")</code> raises. So does <code>int("")</code>. What about <code>int(" 7 ")</code>?'] }
 ],
-viva: { q: 'What’s the difference between identity and equality? Why can a generator only be used once?',
-  points: ['Equality (==) compares values through __eq__; identity (is) asks whether two names point to the same object', 'Use is for None and your own sentinels, never for numbers or strings: small-value caching is an implementation detail', 'A generator is a paused function; each next() runs it to the following yield', 'When the function returns, it’s finished for ever; there is no rewind', 'To iterate twice, keep the data (a list) or call the generator function again'] },
-reads: ['python'],
+viva: { q: `What is the difference between identity and equality, and why does it matter that a list can be shared?`, points: [`<code>==</code> compares values through <code>__eq__</code>, and <code>is</code> asks whether two names refer to one object`, `Use <code>is</code> for <code>None</code> and your own sentinels; that it seems to work for small integers is an accident of CPython`, `With an immutable object, sharing can’t be noticed; with a mutable one, a change through one name shows through all of them`, `6.005’s two patterns: an argument changed by the function that received it, and a cached result changed by a caller`, `Remedies: an immutable type, or a copy at the boundary, both on the way in and on the way out`, `Equal objects must have equal hashes, which is why a class with <code>__eq__</code> alone can’t be a key`] },
+reads: ['mit6005', 'python'],
 gate: 'All checkers pass, the prediction drill is done honestly, and one new task is solved from blank: a generator of sliding windows of size n.'
 };
 
@@ -905,33 +914,43 @@ gate: "All checkers pass, the measurement table is complete with environment, an
 };
 
 RES.P3 = {
-why: `Front-end bugs are mostly timing and trust: code that runs in an order you didn’t expect, and data you believed because a type said so. This module gives you the event loop’s real rules, and the habit of checking data at the door.`,
+why: `Two things cause most surprises in JavaScript programs: code that runs in an order you didn’t expect, and data believed because a type said so. The rules for the first are in the language’s execution model, and MDN’s documentation states them. For the second, this module uses MIT 6.005’s readings on static checking and specifications (Spring 2016), and the TypeScript handbook.`,
 lesson: `
-<h3>The event loop, exactly</h3>
-<p>JavaScript runs one thing at a time. Work waits in two lines:</p>
-<ul><li><b>Tasks</b> (macrotasks): timers, I/O, events. One runs at a time.</li><li><b>Microtasks</b>: promise callbacks (<code>.then</code>, the rest of an <code>async</code> function after <code>await</code>).</li></ul>
-<p>The rule: run the current code to the end; then run <b>every</b> microtask, including ones added meanwhile; then take one task; repeat. So a promise callback always beats a <code>setTimeout(…, 0)</code>, even one set earlier.</p>
-<p><b>What await does:</b> it splits the function in two. The first part runs now, synchronously, up to the <code>await</code>. The rest is scheduled as a microtask once the awaited value settles. <code>await</code> never blocks the thread; it returns control to whoever called.</p>
-
-<h3>Closures and var</h3>
-<p><code>var</code> belongs to the whole function: one i shared by every closure in the loop. <code>let</code> makes a new i for each loop round. That’s why one prints 3,3,3 and the other 0,1,2.</p>
-
-<h3>Equality and coercion</h3>
-<p><code>===</code> compares without converting; objects are equal only if they’re the same object. <code>==</code> converts first, with rules few people remember: <code>[] == false</code> is true. Use <code>===</code>, except <code>x == null</code>, which usefully matches both null and undefined. <code>NaN</code> isn’t equal to itself; use <code>Number.isNaN</code> or <code>Object.is</code>.</p>
-
-<h3>TypeScript is erased</h3>
-<p>Types are checked when you compile, then removed. At run time there is plain JavaScript. So a type on <code>await res.json()</code> is a <b>promise you made to the compiler</b>, not a check. If the server sends something else, your code believes the lie. Check data from outside at the door, then hand typed values inward.</p>
-<p><b>Discriminated unions</b> make illegal states unwritable:</p>
+<h3>One job at a time</h3>
+<p>JavaScript runs a job to completion before it starts another. No other code can run in the middle of a function, so a sequence with no <code>await</code> in it needs no lock. It also means that one long loop stops everything, clicks and drawing included.</p>
+<p>Work that finishes later, such as a timer, a response or a click, adds a callback to a queue. A browser’s event loop keeps two kinds:</p>
+<ul><li><b>Tasks:</b> timers, events, network arrivals.</li><li><b>Microtasks:</b> promise callbacks, and the rest of an <code>async</code> function after an <code>await</code>.</li></ul>
+<p>When the current job ends, the loop empties the microtask queue, including microtasks added meanwhile. Only then does it take the next task. So:</p>
+<pre>setTimeout(() =&gt; console.log('A'), 0);
+Promise.resolve().then(() =&gt; console.log('B'));
+console.log('C');                    // C B A</pre>
+<p>C is part of the current job. B is a microtask, and A is a task. A microtask that always adds another one would keep every task waiting for ever.</p>
+<h3>What await does</h3>
+<p>An <code>async</code> function runs at once, up to its first <code>await</code>. There, control returns to the caller, which gets a promise. When the awaited value settles, a microtask continues the function. MDN notes that this holds even if the value was ready all along: <code>await 1</code> still lets the microtasks that were already queued go first.</p>
+<p>So each <code>await</code> is a point where other code may run, and anything you checked before it may no longer be true after it. That is P2’s race, in one thread.</p>
+<p><code>for (const x of xs) await f(x)</code> runs the calls one after another. <code>await Promise.all(xs.map(f))</code> starts them all and waits. <code>xs.forEach(async …)</code> starts them all and waits for none, because <code>forEach</code> ignores the promises.</p>
+<h3>Closures, let and var</h3>
+<p>A closure keeps the variable and not its value, as in P1. <code>var</code> makes one variable for the whole function, so three callbacks made in a loop all see its last value. <code>let</code> makes a new variable on each pass of a <code>for</code> loop, so each keeps its own.</p>
+<h3>Equality</h3>
+<p><code>===</code> compares without converting. Two objects are equal only if they are the same object. <code>==</code> converts first, by rules that make <code>[] == false</code> true. One use of it is worth keeping: <code>x == null</code> is true for <code>null</code> and <code>undefined</code> and nothing else. <code>NaN</code> isn’t equal to itself, so test with <code>Number.isNaN</code>.</p>
+<h3>What a static type proves</h3>
+<p>6.005’s first reading separates three times at which an error can be found: <b>static</b>, before the program runs; <b>dynamic</b>, while it runs; and not at all, with a wrong answer. TypeScript moves many errors to the first. It does so by checking your code against itself, and then the types are removed. Nothing is left at run time.</p>
+<p>So <code>(await res.json()) as Task</code> isn’t a check. The handbook says it: an assertion is removed when compiling, and no exception is raised if it is wrong. The server may send anything, and your code believes it. Data from outside should be typed <code>unknown</code>, then examined field by field, and turned into a <code>Task</code> only if it passes. P3-4 builds that function. In 6.005’s terms, it changes a precondition that nobody enforces into a postcondition: it returns a valid task, or an error that says where.</p>
+<h3>Making a wrong state impossible to write</h3>
+<p>6.005 defines a recursive type by listing its variants. TypeScript writes that as a <b>discriminated union</b>:</p>
 <pre>type Task =
   | { status: "queued";    attempts: number }
   | { status: "running";   attempts: number }
   | { status: "succeeded"; attempts: number; result: string }
   | { status: "failed";    attempts: number; error: string };</pre>
-<p>A succeeded task without a result can’t be written. In a <code>switch (t.status)</code>, TypeScript narrows the type in each branch. Put <code>const never: never = t</code> in the default, and adding a fifth status becomes a compile error everywhere you forgot it.</p>
-
-<h3>Stale responses</h3>
-<p>Type “ca”, then “cat”. Two requests go out. If “ca” comes back last, the screen shows results for the wrong word. Fix it by aborting the old request with an <code>AbortController</code>, and by ignoring any answer that isn’t for the latest request.</p>`,
-example: `<p><b>A different state machine: a door.</b> States closed, open, locked. Events open, close, lock, unlock. “Open a locked door” isn’t an error to hide: it’s an illegal transition to report. A reducer is a pure function: <code>next(state, event)</code> returns a new state or throws. Pure means easy to test, and easy to replay from a log of events, which is exactly what the Syntara replay viewer needs.</p>`,
+<p>A succeeded task with no result can’t be written. Inside <code>switch (t.status)</code>, the compiler knows which variant it has in each branch. In the <code>default</code> branch write <code>const never: never = t</code>. Nothing can be assigned to <code>never</code>, so if a fifth status is added later, every <code>switch</code> that forgot it stops compiling.</p>
+<h3>Answers that arrive out of order</h3>
+<p>The user types "ca" and then "cat". Two requests leave. If the first answer comes last, the page shows results for the wrong word. Nothing failed: each request was correct, and the network doesn’t keep order between them.</p>
+<p>Give each request a number, and use an answer only if its number is the latest. Aborting the old request with an <code>AbortController</code> saves work, but isn’t enough by itself, because the answer may already be on its way through the queue.</p>`,
+example: `<p><b>A door as a state machine.</b> States: closed, open, locked. Events: open, close, lock, unlock.</p>
+<div class="scroll"><table class="tb"><thead><tr><th></th><th>open</th><th>close</th><th>lock</th><th>unlock</th></tr></thead><tbody><tr><td>closed</td><td>open</td><td>—</td><td>locked</td><td>—</td></tr><tr><td>open</td><td>—</td><td>closed</td><td>—</td><td>—</td></tr><tr><td>locked</td><td>—</td><td>—</td><td>—</td><td>closed</td></tr></tbody></table></div>
+<p>Three states and four events make 12 pairs. Four are legal, so eight must be refused, and the table shows all of them. A reducer <code>next(state, event)</code> looks up the pair and returns a new state, or throws an error that names both.</p>
+<p>It is a pure function, so three things come free. A test can go through all 12 pairs. A list of events can be replayed to rebuild any state. And nothing can change between reading the state and writing it, since there is no <code>await</code> inside.</p>`,
 traps: ['<code>forEach</code> with an async callback doesn’t wait. Use <code>for … of</code> with await, or <code>Promise.all</code>.', 'A promise with no <code>catch</code>: the error vanishes, or crashes Node.', '<code>as Task</code> is an assertion, not a check.', 'Mutating state inside a reducer: React won’t see the change.'],
 ex: [
 { id: 'P3-1', title: 'Predict the order',
@@ -992,37 +1011,57 @@ ex: [
   done: ['All checks pass.', 'In two sentences: assertion versus check, and where each belongs.', 'A TypeScript signature for <code>parseTask</code> returning a discriminated union.'],
   hints: ['Wrap JSON.parse alone in try.', '<code>Array.isArray</code> first: arrays are objects too. And <code>typeof null</code> is "object".', '<code>Number.isInteger</code> is false for strings, NaN and 1.5.'] }
 ],
-viva: { q: 'Why doesn’t TypeScript protect you from malformed server JSON? What does await actually do?',
-  points: ['Types are erased at compile time; at run time nothing checks them', 'res.json() returns whatever arrived; annotating it is an assertion the compiler trusts', 'Protection needs a run-time check at the boundary (by hand, or with a validator such as zod)', 'await runs the function up to that point, returns control to the caller, and resumes the rest as a microtask when the value settles', 'It doesn’t block the thread; other code runs while it waits'] },
-reads: ['ts', 'react'],
+viva: { q: `Why doesn’t TypeScript protect you from malformed JSON from a server, and what does <code>await</code> do?`, points: [`Types are checked at compile time and then removed; nothing at run time compares the data with them`, `An assertion with <code>as</code> tells the compiler something; it doesn’t test it`, `Type outside data as <code>unknown</code>, check it field by field, and build a new object`, `<code>await</code> returns control to the caller, and a microtask continues the function when the value settles`, `That happens even if the value is already available`, `Other code can run at every <code>await</code>, so a condition checked before one must be checked again after it`] },
+reads: ['mit6005', 'ts', 'react'],
 gate: 'All checks pass, the prediction drill is done honestly, and a changed state machine (add “paused”) is designed on paper and coded alone.'
 };
 
 RES.P4 = {
-why: `Code that works is the start. Code that can still be changed safely in a year is the job. Design is mostly deciding where the <b>boundaries</b> go, so that a change on one side doesn’t ripple through the other.`,
+why: `A program that works has to be changed later, usually by someone else. MIT 6.005 Software Construction (Spring 2016) judges code by three questions: is it safe from bugs, is it easy to understand, and is it ready for change? This module follows its readings on specifications (6 and 7), abstraction functions and rep invariants (13) and interfaces (14), and works problems in the style of its first quiz.`,
 lesson: `
-<h3>Boundaries and contracts</h3>
-<p>A <b>module</b> is anything with an inside and an outside: a function, a file, a service. Its <b>contract</b> is what the outside may rely on: inputs, outputs, errors, and what it promises not to do. Everything else is the inside, free to change. Good design keeps contracts small and insides hidden. That’s <b>abstraction</b>.</p>
-<ul><li><b>Cohesion:</b> things inside a module belong together. A <code>billing.py</code> that also resizes images has low cohesion.</li><li><b>Coupling:</b> how much one module must know about another. If changing the email provider means editing twelve files, coupling is high.</li></ul>
-
-<h3>Pure core, thin shell</h3>
-<p>The most useful habit in this module. Split code into:</p>
-<ul><li>a <b>pure core</b>: functions that take data and return data. No clock, no network, no database, no randomness. They’re trivial to test and to reason about.</li><li>a <b>thin shell</b> of I/O: read inputs, call the core, write outputs.</li></ul>
-<p>Anything the core needs from the world (the time, an ID, a random number) is passed in. That’s <b>dependency injection</b> in its simplest form: arguments. You did it already in P2-4 with <code>sleep</code> and <code>rand</code>.</p>
-
-<h3>Adapters</h3>
-<p>Three SMS providers each send a different JSON shape. Don’t let those shapes leak into your code. Write one <b>adapter</b> per provider that turns its shape into <b>your</b> shape. The rest of the system knows only yours. Swapping a provider then touches one file. A <b>fake</b> adapter, which records what it was asked to do, makes everything else testable without the network.</p>
-
-<h3>Functions, interfaces, inheritance</h3>
-<p>Prefer them in that order. A function is the smallest contract. An interface (a set of functions several things provide) lets you swap implementations. Inheritance shares <b>code</b> and couples every child to its parent’s insides; deep hierarchies make changes risky. “Composition over inheritance” means: give an object the parts it needs rather than making it a kind of something. <b>Interface segregation</b>: many small interfaces beat one large one, so nobody depends on methods they don’t use.</p>
-
-<h3>State as a table</h3>
-<p>P3 wrote a state machine as a switch. Writing it as <b>data</b> is often better: a table of <code>state → event → next state</code>. The table can be printed as documentation, checked for completeness by a test, and drawn as a diagram automatically. The code that applies it is three lines.</p>
-
-<h3>Recording decisions: the ADR</h3>
-<p>An <b>Architecture Decision Record</b> is a one-page note: <i>context</i> (what forces apply), <i>decision</i>, <i>alternatives considered</i>, <i>consequences</i> (good and bad). Always list the <b>simplest</b> alternative, even if you reject it. In a year, someone (often you) will ask “why on earth did we…?”, and the ADR answers.</p>`,
-example: `<p><b>A different problem: a game’s save system.</b> A god function reads the file, parses it, upgrades old versions, applies cheats, checks a checksum and writes the result. Untestable without files. Split it: the shell reads bytes; the core is <code>load(bytes) → save or error</code>, <code>upgrade(save) → save</code>, <code>verify(save) → ok or error</code>; the shell writes. Now the version upgrade, which is where the bugs live, gets fifty tiny tests with no disk at all.</p>`,
-traps: ['Abstracting before the second case exists. Wait until you see two; guess the third.', 'An interface with one implementation and no fake: all the cost, none of the benefit.', 'Injecting everything. Pass what changes or what tests need to control; not every helper.', 'Hiding I/O inside a function named like a calculation (<code>getTotal()</code> that calls the network).'],
+<h3>A specification is a contract</h3>
+<p>A specification has two parts. The <b>precondition</b> is the caller’s obligation: what must be true when the function is called. The <b>postcondition</b> is the implementer’s: what will be true when it returns, including the result, any error thrown, and which arguments may have changed. Together they say that <i>if</i> the precondition holds, <i>then</i> the postcondition will.</p>
+<p>If the caller breaks the precondition, the implementation owes nothing. It may return anything, throw, or never return.</p>
+<p>The two sides then need not know each other. The implementer can rewrite the body, and the caller never reads it. 6.005 calls the specification a firewall for this reason. It may mention only the parameters and the result. If it mentions a private field, the wall has a hole.</p>
+<h3>Which specification is stronger?</h3>
+<p>Replacing one implementation with another is safe if the new specification is at least as strong. Specification S₂ is stronger than or equal to S₁ if</p>
+<ol><li>its precondition is weaker or equal: it accepts at least everything S₁ did; and</li><li>its postcondition is stronger or equal, for the inputs that S₁ accepts.</li></ol>
+<p>If neither is stronger, they can’t be compared, and neither may silently replace the other. For a function <code>find(a, v)</code> that returns an index of v:</p>
+<ul><li>S₁: v occurs in a → returns some i with a[i] = v.</li><li>S₂: v occurs in a → returns the <i>lowest</i> such i. Stronger: the same precondition, and a stricter result.</li><li>S₃: any a → returns some i with a[i] = v, or −1. Stronger than S₁: a weaker precondition, and the same promise where S₁ applied.</li><li>S₂ and S₃ can’t be compared. Each promises something that the other doesn’t.</li></ul>
+<p>S₁ is <b>underdetermined</b>: several answers are right, and the implementer chooses. A test that expects the lowest index is a wrong test of S₁, even if today’s code passes it.</p>
+<h3>Precondition, or check?</h3>
+<p>Should the function demand valid input, or test for it and throw? 6.005 leaves it to judgement, on two facts. <i>What does the check cost?</i> Binary search needs a sorted array, and checking that takes longer than the search. <i>Who calls it?</i> A private function with three callers can rely on them. A public one can’t. If the check is cheap, prefer it: the error then appears near its cause.</p>
+<h3>A type protects itself</h3>
+<p>An abstract data type is defined by its operations, not by its fields. Two statements connect the two, and 6.005 asks for both as comments beside the fields:</p>
+<ul><li>The <b>rep invariant</b>: which field values are legal.</li><li>The <b>abstraction function</b>: what a legal set of fields stands for.</li></ul>
+<p>For a fraction stored as two integers, the invariant might be "den &gt; 0, and num and den have no common factor", and the function "represents num / den". The same fields with another invariant are another design. Without the comment, nobody can tell whether (2, 4) is a bug.</p>
+<p>To show that the invariant always holds: every constructor establishes it, every other operation keeps it, and <i>no code outside can reach the fields</i>. The third part is the one that fails. If a method returns an inner list, or keeps a list that the caller passed in, the caller can break the invariant from outside. That is <b>rep exposure</b>. Copy on the way in and on the way out, or use immutable values. Then write <code>checkRep</code>, a function that asserts the invariant, and call it at the end of every operation while testing.</p>
+<h3>Interfaces, and what may stand in for what</h3>
+<p>An interface lists operations with their specifications, and no fields. Several classes can implement it. B is a subtype of A only if every B meets A’s specification, so B’s must be at least as strong. The compiler checks that the methods exist with the right types. It can’t check that a precondition was made stricter or a promise dropped.</p>
+<p>The adapters in P4-1 use this. Three providers send three shapes. Define <i>your</i> shape, and one function for each provider that produces it. The rest of the program depends on one specification, and a fourth provider changes one file. A fake that meets the same specification lets you test without a network.</p>
+<p>Inheritance from a class with code shares more than a specification: the child depends on how the parent works inside. Prefer giving an object the parts it needs.</p>
+<h3>Separate deciding from doing</h3>
+<p>A function that reads a database, applies rules and sends mail can be tested only with a database and a mail server. Split it. The rules become a function from data to data: <code>planReminders(invoices, sentLog, now)</code> returns the list of messages to send. A short outer function reads, calls it, and sends.</p>
+<p>The specification shows why this helps. The first function’s postcondition speaks of the state of the world. The second’s speaks only of its result, so a test is one input and one expected value. Whatever the decision needs from outside, such as the time, arrives as a parameter.</p>
+<h3>States as a table</h3>
+<p>P3’s example wrote a state machine as a table, and P4-3 asks for it as data in the program: state → event → next state. The code that applies it is a lookup. A test can go through every pair, a script can print it as documentation, and a reviewer can see what is missing. A rule buried in a chain of <code>if</code>s can be checked only by running it.</p>
+<h3>Writing the decision down</h3>
+<p>An <b>architecture decision record</b> is one page: the situation, the decision, the alternatives, and the consequences, good and bad. Always include the simplest alternative, and the number or requirement that ruled it out. If nothing did, choose it.</p>`,
+example: `<p><b>A quiz problem, worked.</b> 6.005’s first quiz asks students to compare specifications of a function that recognises Tetris shapes. Here is a new one of the same kind. <code>clamp(x, lo, hi)</code>:</p>
+<ul><li><b>A.</b> Requires lo ≤ hi. Returns the value in [lo, hi] closest to x.</li><li><b>B.</b> Requires lo &lt; hi. Returns the value in [lo, hi] closest to x.</li><li><b>C.</b> Requires nothing. Returns the value in [lo, hi] closest to x if lo ≤ hi, and throws otherwise.</li><li><b>D.</b> Requires lo ≤ hi. Returns some value in [lo, hi].</li></ul>
+<p><i>A and B.</i> A accepts more, since it allows lo = hi, and promises the same. A is stronger.</p>
+<p><i>C and A.</i> C accepts everything, and for the inputs A accepts it promises the same. C is stronger.</p>
+<p><i>D and A.</i> The same precondition, and D promises less. A is stronger. A function that always returns lo meets D.</p>
+<p><i>B and D.</i> B accepts fewer inputs and promises more. Neither replaces the other.</p>
+<p>So code written against B keeps working if it is given an implementation of A or C. Code written against A may fail with an implementation of B, on exactly one kind of input: lo = hi.</p>`,
+traps: [
+  `Writing a specification that describes the steps instead of the result. It ties you to those steps.`,
+  `Mentioning a private field in a public specification.`,
+  `Testing what the code happens to do where the specification leaves the choice open.`,
+  `Returning a mutable field, or storing a list that the caller still holds.`,
+  `Making a subclass’s precondition stricter. The compiler accepts it, and callers break.`,
+  `Introducing an interface before there is a second implementation, or a fake that needs one.`,
+  `Hiding input or output in a function named like a calculation, such as <code>getTotal()</code> that calls the network.`],
 ex: [
 { id: 'P4-1', title: 'Three providers, one shape',
   task: 'Write adapters that turn three providers’ delivery reports into one shape, plus a fake provider for tests.',
@@ -1119,9 +1158,8 @@ function planReminders(invoices, sentLog, now) {
   done: ['Your review written before revealing the rubric.', 'Each of the six areas found, or noted as missed, with the reason you missed it.'],
   hints: ['Read the SQL as an attacker would. What if code is <code>x\' OR \'1\'=\'1</code>?', 'Imagine two people pressing Redeem in the same millisecond.', 'During a deploy, old and new code run side by side for a while.'] }
 ],
-viva: { q: 'When would you prefer a module or composition to a class hierarchy? Why is interface segregation useful?',
-  points: ['Hierarchies share implementation and couple children to the parent’s internals; changes ripple', 'Composition gives an object the parts it needs, swappable independently; modules of plain functions are often enough', 'Inheritance fits a true, stable “is a” with shared behaviour, rarely more than one level deep', 'Small interfaces mean clients depend only on what they use, fakes are small, and changes touch fewer places', 'Evidence: count the places a change touches'] },
-reads: ['fowler', 'stripe', 'synstate'],
+viva: { q: `When may one implementation replace another, and how do you know a type’s invariant holds?`, points: [`When its specification is at least as strong: a weaker or equal precondition, and a stronger or equal postcondition wherever the old precondition held`, `An underdetermined specification allows several answers, and callers and tests may not rely on one`, `The rep invariant says which field values are legal; the abstraction function says what they mean`, `It holds if constructors establish it, operations keep it, and nothing outside can reach the fields`, `Rep exposure breaks the third: returning a mutable field, or keeping a caller’s object`, `Prefer an interface and composition to inheriting code, because a child class depends on its parent’s inside`] },
+reads: ['mit6005', 'fowler', 'stripe', 'synstate'],
 gate: 'All checks pass, the review is written before the reveal, and one ADR records a real design choice with its simplest alternative.'
 };
 
@@ -1172,7 +1210,10 @@ lesson: `
 <h3>Reading a design: the systems critique</h3>
 <p>6.033’s critiques (of DNS and of MapReduce in 2018) use a worksheet that is a good template for reading any design document. What is the system, and what earlier system or problem does it respond to? What are its modules and how do they interact? For each design goal (simplicity, scalability, fault tolerance, security, and any the system adds), is it relevant, is it met, and what in the text is the evidence? What are its limits? Which goals matter most for this system, and why?</p>
 <p>The grading rubric’s top column asks for more than a list: claims about priorities tied to the system’s main use cases, each property linked to the design choices that serve or cost it, trade-offs between properties evaluated, and limits explored with use cases beyond the primary one. Claims copied from the paper and presented as fact, or properties not connected to any use case, mark a developing critique.</p>`,
-example: `<p><b>A worked estimate: a leaderboard for a game with 2 million daily players.</b> Each plays 5 matches a day, each posts a score: 10 million writes a day ≈ 115 a second, peaks maybe 1,000. Each looks at the board 10 times: 20 million reads ≈ 230 a second, peaks 2,000. Storage: 2 million players × (8-byte id + 4-byte score) ≈ 24 MB. <b>All of it fits in memory on one machine.</b> That changes the design completely: one in-memory sorted structure, with a database behind it for durability. Sharding would be solving a problem you don’t have. Saying that out loud, with the numbers, is what interviewers are listening for.</p>`,
+example: `<p><b>A leaderboard for a game with 2 million daily players.</b> Assume each plays 5 matches a day, posts a score after each, and opens the board 10 times.</p>
+<ul><li><i>Writes:</i> 10 million a day ÷ 86,400 = 116 a second.</li><li><i>Reads:</i> 20 million a day = 231 a second.</li><li><i>Peak:</i> assume five times the average: about 580 writes and 1,160 reads a second.</li><li><i>Storage:</i> 2 million players × 12 bytes (an 8-byte id and a 4-byte score) = 24 MB.</li></ul>
+<p>The last number decides the design. The whole board fits in one machine’s memory many times over, and the rates are within reach of one process. So: one sorted structure in memory, and a database that records each score, from which the structure is rebuilt after a crash. At 24 MB and 100 MB/s the rebuild takes well under a second of reading.</p>
+<p>Shards aren’t needed. A second machine is, but for failures and not for load. Write that reason on the board, because it also says how the second machine should be used: as a replica, not as a share.</p>`,
 traps: ['Drawing boxes before agreeing requirements.', 'Microservices by reflex. A monolith with good modules is the right start for most teams; split when a real force (scale, team, deploy cadence) demands it.', 'Forgetting failure: every arrow can time out; every box can restart.', 'Exact numbers you can’t justify. Round, state assumptions, move on.', 'Choosing a topology before computing the data rates. In the 6.033 project, the camera traffic alone rules out most designs.', 'Mixing 1,000-byte and 1,024-byte kilobytes without saying which.', 'Forgetting protocol overhead. A 20-byte payload with an 8-byte header is 40% overhead on the wire.', 'Evaluating with numbers and no context. 4 seconds means nothing until it is compared with the 5-second requirement.', 'A critique that restates the paper’s claims instead of testing them against a use case.'],
 ex: [
 { id: 'Z1-1', title: 'Draw ClaimetApp’s export lane',
@@ -1245,28 +1286,41 @@ gate: "Defend one design out loud to a person or a recording, with real numbers,
 };
 
 RES.Z1b = {
-why: `Five classic designs, each chosen because it appears in interviews and because a game studio would recognise it. For each: what to clarify, the numbers, the design, where it breaks, and the trade-offs a strong answer names. Three come with code you can check. A problem set now adds the arithmetic behind all five, and the designs are marked against the evaluation questions MIT 6.033 asks of its design projects (see Z1).`,
+why: `Five designs, each small enough to finish in 45 minutes. For each one, work out the numbers, draw the simplest design that meets them, find what gives out first, and name the trade. Three have code you can check. The problem set does the arithmetic behind all five, and the designs are marked with the questions MIT 6.033 (Spring 2018) asks of its design projects.`,
 lesson: `
-<h3>How to practise these</h3>
-<p>Set a 45-minute timer. Use paper, or any whiteboard. Talk out loud, and record yourself. Only then open the rubric and mark yourself, as in D0: mechanism, example, trade-off, failure. Do each design twice, a week apart, with one requirement changed the second time.</p>
+<h3>How to work through a design</h3>
+<p>Set a timer for 45 minutes and work on paper, following the six steps in Z1. Record yourself explaining as you draw. Only then open the rubric and mark each line, with the sentence you actually said as evidence. A week later do the same design with one requirement changed, for example ten times the writes. If the change alters nothing in your design, either the design was too large to begin with, or you didn’t redo the numbers.</p>
 
-<h3>Rate limiting: the token bucket</h3>
-<p>A bucket holds up to <b>B</b> tokens and refills at <b>r</b> tokens a second. Each request takes one; if there are none, it’s refused. That allows short bursts of up to B, and an average of r. You don’t need a timer: when a request arrives, first add r × (time since last refill), capped at B. Per user, it’s two numbers in memory. Across many servers, keep them in a shared store such as Redis, and update them atomically.</p>
+<h3>A token bucket</h3>
+<p>6.033’s lecture on the inside of a switch controls how much each sender may use of a link. A token bucket does that for requests. It holds at most B tokens, and r arrive each second. A request takes one, or is refused.</p>
+<p><i>What it guarantees.</i> Over any interval of t seconds, at most B + rt requests pass: those saved at the start, plus those that arrived. So B sets the burst and r the long-run rate, separately.</p>
+<p><i>Without a timer.</i> Store the token count and the time of the last request. When a request comes at time now,</p>
+<div class="scroll eq"><span>tokens = min(B, tokens + r × (now − last))</span></div>
+<p>then take one if there is one. Two numbers for each user are enough. With B = 5 and r = 1, a user who has been away for a minute may send 5 at once. The sixth, 0.2 s later, finds 0.2 tokens and is refused.</p>
+<p>If several servers share the limit, reading, computing and writing back is the race from P2. Do it as one atomic operation where the numbers are stored.</p>
 
-<h3>Leaderboards: rank without sorting</h3>
-<p>“What rank am I?” means “how many players have a higher score?” Sorting a million players on every query is far too slow. If scores are whole numbers in a known range, keep a count of players at each score in a <b>Fenwick tree</b> (binary indexed tree): adding a player and counting everyone above a score both cost O(log range). Redis’s sorted sets do this kind of thing with a skip list, and are what many games use.</p>
-<p>A Fenwick tree in brief: an array where cell i holds the sum of a stretch of counts whose length is the lowest set bit of i. To add at i: <code>for (; i &lt;= n; i += i &amp; -i) t[i] += v</code>. To sum 1..i: <code>for (; i &gt; 0; i -= i &amp; -i) s += t[i]</code>.</p>
+<h3>Rank as a count</h3>
+<p>A player’s rank is one more than the number of players with a higher score. If scores are whole numbers from 1 to n, keep count[s], the number of players with score s. The rank is then a sum over a range, but adding up to n counts for each query is slow.</p>
+<p>A <b>Fenwick tree</b> stores partial sums. Cell i holds the sum of the i &amp; −i counts that end at i, where i &amp; −i is the lowest set bit of i.</p>
+<ul><li><i>Prefix sum up to i:</i> add t[i], then move to i − (i &amp; −i), until 0. Each step clears one bit, so there are at most log₂ n + 1 steps.</li><li><i>Add v at i:</i> add v to t[i], then move to i + (i &amp; −i), while i ≤ n. Those are exactly the cells whose stretch includes i.</li></ul>
+<p>For n = 8 and i = 6 (110 in binary), the prefix sum is t[6] + t[4]: counts 5 to 6, then 1 to 4. With a million possible scores, a query takes at most 20 steps.</p>
+<p>This is F4’s lesson about trees in another shape: store sums over blocks whose sizes are powers of two, and every range is a few blocks.</p>
 
 <h3>Matchmaking</h3>
-<p>Players wait in a pool. Match those close in skill, but widen the allowed gap the longer someone waits, so nobody waits for ever. Shard pools by region and game mode, since players in different ones never meet. The trade-off you must name: <b>match quality against waiting time</b>.</p>
+<p>Waiting players are in a pool. A good match pairs similar skills, and a strict limit makes some wait for ever. So let the allowed gap g grow with the time w a player has waited, for example g = 50 + 10w.</p>
+<p>Little’s law gives the size of the pool. If 200 players a second arrive and wait 10 s on average, 2,000 are waiting. Spread evenly over a skill range of 2,000 points, that is one for each point, so a gap of 50 always finds someone. For a rare mode with 2 players a second there are 20 waiting, one for each 100 points, and most must wait for the gap to widen.</p>
+<p>That calculation is the argument against splitting the pool. Every region, mode and party size you add divides the arrival rate, and waiting time grows by the same factor. Name the trade: quality of the match against time to find it.</p>
 
-<h3>Real-time game state</h3>
-<p>The <b>server is the authority</b>: clients send inputs, not results, so cheating means more than editing a number. The server simulates at a fixed tick (P2, case 39 of the C++ track), sends snapshots, and clients predict their own movement and correct when the snapshot disagrees. Bandwidth is the budget: send only what changed, and only what each player can see.</p>
+<h3>Real-time state</h3>
+<p>In 6.033’s terms this is a design under a bandwidth limit and a latency limit at once. The server owns the state. Clients send inputs, never results, so an altered client can lie about its buttons and not about its score.</p>
+<p><i>Bandwidth.</i> With 60 players, 20 updates a second and 30 bytes for each player’s state, sending everyone to everyone costs 60 × 30 × 20 = 36,000 bytes a second to each client, and 2.16 MB/s out of the server. It grows with the square of the number of players. Two remedies: send only what changed since the last state the client confirmed, and send only what that client could see.</p>
+<p><i>Latency.</i> A client 80 ms from the server would see its own movement 80 ms late. So it moves at once, by prediction, and corrects itself when the server’s answer differs. J4 covers the method.</p>
 
 <h3>Evaluating a design the way 6.033 does</h3>
 <p>Module Z1 describes 6.033’s design report. Its evaluation questions work for any of the five designs here, and they are a better self-check than “does it look right”. For each design, answer with a number and what it means for the people using the system: How much traffic does it send, and where? How long does an operation take, normally and at the worst moment? How much does it store, and when does that run out? What limits it as it grows, and at what size? What happens when each component fails, and how long until it recovers? What does it cost? A design whose evaluation has no numbers has not been evaluated.</p>
 <p>The problem set below works the numbers for each design before you draw anything: the token bucket’s burst, a Fenwick tree’s cost, how many keys move when a server is added, how many players wait in matchmaking (Little’s law, from Z1), and a game server’s bandwidth.</p>`,
-example: `<p><b>A different design, briefly: a URL shortener.</b> Clarify: how many new links a day, how long kept, custom names? Estimate: 100 million new a day ≈ 1,200 a second; reads 10× that. Key: a 7-character base-62 code gives 62⁷ ≈ 3.5 × 10¹² codes. Design: write path makes a code (a counter encoded in base 62, or random plus a uniqueness check) and stores code → URL; read path is a cache in front of a key-value store, answering with a redirect. Breaks: a hot link; abuse; expiry. Every design in this module has this shape.</p>`,
+example: `<p><b>A URL shortener.</b></p>
+<ul><li><i>Numbers.</i> 100 million new links a day is 1,157 a second. If each is opened 10 times, 11,570 reads a second. At 500 bytes a link and five years, 100 million × 1,825 days × 500 B = 91 TB.</li><li><i>Codes.</i> Base 62 has 62<sup>7</sup> = 3.52 × 10<sup>12</sup> codes of 7 characters. Five years use 1.83 × 10<sup>11</sup>, or 5%.</li><li><i>Making a code.</i> A counter written in base 62 never collides, and lets anyone read off how many links exist, and guess the next. A random code hides both and must be checked: near the end, one attempt in 20 finds the code taken, so a unique constraint and a retry are enough.</li><li><i>What gives out first?</i> Storage. 91 TB doesn’t fit on one ordinary machine, so shard by code. Every lookup names its code, so no query crosses shards.</li><li><i>Reads.</i> A cache in front helps in proportion to how skewed the traffic is. A link never changes, so the cache has no staleness problem unless links can be deleted.</li><li><i>What was left out?</i> Abuse. Anyone can hide a harmful address behind a short one, so the design needs a way to disable a code, and that one feature brings the staleness problem back.</li></ul>`,
 traps: ['Designing for a billion users when the numbers say ten thousand.', 'Ignoring time: “every 5 seconds” across a thousand servers means a thundering herd at :00, :05, :10.', 'Clocks: two servers never agree exactly. Don’t order events by wall clock across machines.', 'Forgetting abuse: anything public will be scripted against.', 'Evaluating a design without numbers. “Scales well” is a claim, not an evaluation.'],
 ex: [
 { id: 'Z1b-1', title: 'A token bucket',
@@ -1872,35 +1926,39 @@ gate: 'All in-browser checks pass, and the dashboard passes a keyboard walkthrou
 };
 
 RES.B5 = {
-why: `A passing test suite is evidence, not proof: it shows the program behaved on the inputs you tried. Strong engineers know what their tests do and don't establish, write tests that would actually fail if the code were wrong, and debug by narrowing a problem down rather than by guessing.`,
+why: `A test runs a program on some inputs, and there are always more. This module is about choosing inputs that would find a mistake, knowing what a passing suite does not show, and finding the cause of a failure by narrowing it down. It follows MIT 6.005 Software Construction (Spring 2016), readings 3 (testing), 6 and 7 (specifications) and 11 (debugging), with property-based testing from the paper that introduced it and bisection from Missing Semester 2026.`,
 lesson: `
-<h3>What a test proves</h3>
-<p>A test runs the code on some inputs and checks some outputs. It says nothing about inputs it didn't try. Dijkstra put it in one line in 1969: testing can show the presence of bugs, never their absence. So the questions to ask of any suite are: which mistakes would it catch, and which would get through?</p>
-
-<h3>Kinds of test</h3>
-<ul><li><b>Unit</b>: one function or class, in memory, in milliseconds. Precise when it fails; blind to how parts fit together.</li><li><b>Integration</b>: several parts with a real dependency (a real database, a real queue). Catches wrong SQL, wrong assumptions about a library, configuration mistakes.</li><li><b>End-to-end</b>: the whole system from the outside, through a browser or an API client. Closest to what users do; slowest, and hardest to tell why it failed.</li></ul>
-<p>Most of the suite should be fast tests that fail precisely, with a smaller number of slower ones that check the joins. Each kind should exist for a reason you can name.</p>
-
-<h3>Test doubles</h3>
-<p>A <b>fake</b> is a working, simpler implementation (an in-memory repository). A <b>stub</b> returns canned answers. A <b>spy</b> records how it was called. A <b>mock</b> is a spy with expectations that fail the test if the calls are wrong. Prefer fakes: tests that assert on exact calls break whenever the implementation changes, even when the behaviour hasn't.</p>
-
-<h3>Property-based testing</h3>
-<p>Instead of writing examples, state a property that must hold for every input, and let the tool generate hundreds of inputs. QuickCheck (Claessen and Hughes, 2000) introduced the idea; Hypothesis brings it to Python. Good properties:</p>
-<ul><li>Round trip: <code>decode(encode(x)) == x</code>.</li><li>Invariant: the output of <code>sort</code> is ordered and is a permutation of the input.</li><li>Oracle: the fast version agrees with a slow, obviously correct one.</li><li>Idempotence: doing it twice equals doing it once.</li></ul>
-<p>When a property fails, the tool <b>shrinks</b> the input: it tries smaller versions until it finds a minimal one that still fails. A failure on <code>[0, -1]</code> is much easier to understand than one on a 40-element list.</p>
-
-<h3>Do the tests have teeth?</h3>
-<p><b>Mutation testing</b> measures a suite by breaking the code on purpose: change a <code>&lt;</code> to <code>&lt;=</code>, a <code>+ 1</code> to <code>- 1</code>, delete a line. Each change is a mutant. If the tests still pass, the mutant survived, and the suite has a hole exactly there. The simplest version is manual: before trusting a new test, break the code it covers and watch it fail.</p>
-
-<h3>Flaky tests</h3>
-<p>A test that sometimes passes and sometimes fails on the same code teaches the team to ignore failures, which is worse than having no test. The usual causes are time (real clocks, sleeps), order (tests sharing state), concurrency (races), randomness without a fixed seed, and the network. Make time and randomness inputs (as in P2 and Z1b), isolate state, and fix or quarantine a flaky test the day it appears.</p>
-
-<h3>Debugging is a search</h3>
-<ol><li><b>Reproduce</b> it reliably. A bug you can't trigger on demand can't be confirmed fixed.</li><li><b>Minimise</b> the input until removing anything more makes it pass.</li><li><b>Locate</b> it by halving: in the data, in the code path, or in history. <code>git bisect</code> finds the commit that introduced a bug in about log₂(n) steps: mark a good commit and a bad one, test the middle, repeat.</li><li>Write the failing test first, then fix it, then watch the test pass. Keep it as a regression test.</li><li>Write down the <b>root cause</b>, not the symptom: “the cursor compared timestamps only”, not “page 3 showed a duplicate”.</li></ol>
-
-<h3>Evidence goes stale</h3>
-<p>A green result is only true for the code it ran against. Record what a result applies to (a hash of the source and the test inputs) and treat it as stale when that changes. A check that couldn't run, such as a browser test on a machine without a browser, is neither a pass nor a fail; say so explicitly.</p>`,
-example: `<p><b>A different problem: a save-file loader.</b> The property is a round trip: <code>load(save(state)) == state</code> for generated game states. Hypothesis finds a state with a player name containing a lone surrogate character that the writer emits and the reader rejects, and shrinks it to a one-character name. The fix gets a regression test with that exact input. Mutation check: deliberately drop the version field from the writer; the round-trip property fails at once, so the suite has teeth there.</p>`,
+<h3>Why testing is hard (6.005, reading 3)</h3>
+<p>Trying everything is impossible: multiplying two 32-bit floats has 2<sup>64</sup> input pairs. At a billion a second, that is 585 years. Trying a few at random isn’t enough either. A physical part that holds 100 kg holds 99. A program can be right for every input but one.</p>
+<p>So inputs must be <i>chosen</i>, and by someone trying to make the program fail. 6.005 recommends writing the specification first, then the tests, then the code. Tests written first are chosen from what the function should do, not from what you know the code does. They also find gaps in the specification.</p>
+<h3>Partitions and boundaries</h3>
+<p>Divide the inputs into groups on which the program should behave alike, and test one from each. The groups must cover all inputs. Then add the <b>boundaries</b> between groups, because that is where mistakes collect: 0, empty, one element, the first and last, the largest value. Off-by-one errors live there, and so does overflow.</p>
+<p>For <code>max(a, b)</code>: a &lt; b, a = b, a &gt; b in one dimension; and for each of a and b, negative, zero, positive, smallest and largest. All combinations would be 3 × 5 × 5 = 75, some of them impossible. Covering each part <i>at least once</i> takes about 5 tests. Choose between the two on purpose, and write the partitions in a comment, so that the next person can see what was left out.</p>
+<h3>Black box, glass box, and coverage</h3>
+<p><b>Black-box</b> tests come from the specification alone. <b>Glass-box</b> tests use the code: a special case for small inputs, or a cache, deserves a test. They must still test only what the specification promises.</p>
+<p><b>Coverage</b> measures which parts ran. Statement coverage asks for every line, branch coverage for both ways through every <code>if</code>, and path coverage for every combination, which grows exponentially. High coverage shows that a line was <i>run</i>, not that anyone checked its result. A test with no assertion can cover everything.</p>
+<h3>One module, or several</h3>
+<p>A <b>unit test</b> runs one module alone. If it fails, the mistake is there. An <b>integration test</b> runs several together. It finds mistakes in how they fit, and says less about where. To test a module that calls another, replace the other: with a <b>stub</b> that returns fixed answers, or a <b>fake</b>, a simple version that really works, such as a store kept in memory. A test that asserts <i>which calls were made</i> breaks when the code is reorganised, even if its results are the same.</p>
+<h3>Properties instead of examples</h3>
+<p>Rather than choose inputs, state something true of all of them, and let a program generate inputs. Claessen and Hughes introduced this with QuickCheck in 2000. Hypothesis does it for Python. Four kinds of property cover most cases:</p>
+<ul><li><b>Round trip:</b> <code>decode(encode(x)) == x</code>.</li><li><b>Invariant:</b> the output of a sort is ordered, and has the same items as the input.</li><li><b>Oracle:</b> the fast version agrees with a slow one that is easy to believe.</li><li><b>Repeating changes nothing:</b> <code>clean(clean(x)) == clean(x)</code>.</li></ul>
+<p>When a property fails on a list of 40 items, the tool <b>shrinks</b> it: it tries smaller lists for as long as they still fail. A failure on <code>[0, -1]</code> says more. B5-1 builds a tool that does this.</p>
+<p>Random inputs rarely hit a boundary by chance. A bug at exactly one value among 2<sup>32</sup> is found by a partition, not by 400 random draws.</p>
+<h3>Would the tests notice?</h3>
+<p>Break the code on purpose: change <code>&lt;</code> to <code>&lt;=</code>, drop a line, swap two arguments. Each broken version is a <b>mutant</b>. If all the tests still pass, no test looks at that behaviour. Not every survivor is a gap, since a mutant can be equivalent to the original. This is how the labs in this course are checked, and B5-3 asks you to write the tests that catch eight mutants you can’t see.</p>
+<h3>Tests that fail sometimes</h3>
+<p>A test that passes and fails on the same code has an input you don’t control: the clock, the order of tests that share state, the timing of threads, an unseeded random generator, the network. Pass the clock and the generator in as parameters. Give each test its own state. Wait for a condition, never for a fixed time. Print the seed when a random test fails, or the failure is lost.</p>
+<h3>Finding the cause (6.005, reading 11)</h3>
+<ol><li><b>Reproduce it.</b> Find a small input that fails every time. If half of the input still fails, keep that half. Repeat.</li><li><b>Study the data.</b> The wrong output and the stack trace, and also a similar input that works. The difference between the two is a clue.</li><li><b>State a hypothesis</b> that the data allows, about where the fault is or is not.</li><li><b>Do an experiment</b> that would show it wrong: a print, an assertion, a different input. Change one thing at a time.</li><li><b>Repeat</b> with what you learned.</li></ol>
+<p>Halving works on the program too. Data flows through a series of steps. Check it in the middle, and half of the steps are cleared. <code>git bisect</code> halves history: among 1,000 commits, 10 tests find the first bad one.</p>
+<p>Don’t try a fix to see whether it helps. Catching the exception, or adding 1, can hide the fault without your ever knowing what it was. Fix it when you can say why it happened. Ask then whether the same mistake exists elsewhere. Turn the failing input into a test first, and see it fail, before you change the code.</p>
+<h3>What a result applies to</h3>
+<p>A test result is a statement about one version of the code. After a change it says nothing until it runs again. B5-5 stores a hash of the source with each result, and reports a result as out of date when the hash no longer matches. A test that couldn’t run, because a browser or a database was missing, is a third outcome. Report it as that. It didn’t pass.</p>`,
+example: `<p>**Testing <code>median(xs)</code>.** Specification: xs is a non-empty list of numbers. Returns the middle value in sorted order, or the mean of the two middle values if the length is even. Doesn’t change xs.</p>
+<p><i>Partitions.</i> Length: 1, 2, odd, even. Order: sorted, reversed, mixed. Values: all different, repeated; negative, zero.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Test</th><th>Result</th><th>Covers</th><th>Catches</th></tr></thead><tbody><tr><td><code>[5]</code></td><td>5</td><td>length 1</td><td>reading past the end</td></tr><tr><td><code>[1, 2]</code></td><td>1.5</td><td>length 2, even</td><td>whole-number division; taking one of the two</td></tr><tr><td><code>[3, 1, 2]</code></td><td>2</td><td>odd, mixed</td><td>forgetting to sort</td></tr><tr><td><code>[10, 9, 2, 1]</code></td><td>5.5</td><td>even, reversed</td><td>the wrong pair</td></tr><tr><td><code>[-1, -1, 4]</code></td><td>−1</td><td>negative, repeated</td><td>removing duplicates first</td></tr></tbody></table></div>
+<p>Then one more, from the last line of the specification: <code>xs = [3, 1, 2]; median(xs)</code>, and check that <code>xs</code> is still <code>[3, 1, 2]</code>. An implementation that sorts in place passes all five tests above.</p>
+<p>And a missed one: sorting as text puts 10 before 9 and before 2. The fourth test catches that, since the order 1, 10, 2, 9 gives a median of 6. With only one-digit numbers, nothing would.</p>`,
 traps: ['A test that has never been seen failing.', 'Asserting on the implementation (which functions were called) instead of the behaviour.', 'Sleeping in a test to wait for something.', 'A random test without a recorded seed.', 'Fixing the symptom where it appeared instead of the cause where it began.'],
 ex: [
 { id: 'B5-1', title: 'A property-test runner that shrinks',
@@ -1981,9 +2039,8 @@ ex: [
   done: ['All checks pass.', 'A one-paragraph design: where would this run in CI, and what should block a merge?'],
   hints: ['FNV-1a: start at 0x811c9dc5; for each byte, xor then multiply by 16777619 with <code>Math.imul</code>; keep it unsigned with <code>&gt;&gt;&gt; 0</code>. Use UTF-8 bytes (<code>TextEncoder</code>).'] }
 ],
-viva: { q: 'What distinguishes unit, integration and end-to-end tests? Why do flaky tests matter, and how do you remove the flakiness?',
-  points: ['Unit: one piece in isolation, fast, precise when it fails', 'Integration: real dependencies such as a database; catches wrong assumptions at the joins', 'End-to-end: the whole system from outside; realistic, slow, hard to diagnose', 'Choose by the risk each covers; most tests fast, fewer slow ones at the joins', 'Flaky tests train people to ignore failures and hide real regressions', 'Causes: real time, shared state and order, concurrency, unseeded randomness, the network', 'Fixes: inject clocks and randomness, isolate state, wait on conditions rather than sleeping, quarantine and fix quickly'] },
-reads: ['missing', 'synstate', 'stripe'],
+viva: { q: `Your suite covers 100% of the lines and passes. What do you know, and what don’t you?`, points: [`Every line ran at least once without a failed assertion, on this version of the code`, `Coverage doesn’t show that results were checked, or that both ways through each branch were taken`, `Nothing is known about inputs in a group no test represents; choose groups and boundaries from the specification`, `Breaking the code on purpose shows whether the tests would notice`, `A unit test locates a mistake; an integration test finds mistakes in how the parts fit`, `A test that sometimes fails has an input you don’t control: time, order, threads, randomness or the network`] },
+reads: ['mit6005', 'missing', 'synstate'],
 gate: 'All in-browser checks pass, the Hypothesis checker gives 4 of 4, and you have one real bug reproduced, minimised, fixed with a regression test, and its root cause written down.'
 };
 
