@@ -4,6 +4,35 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0006 (2026-12-23, branch `cp-0006`, built on `cp-0005`)
+- curriculum phase: the remaining work is staged, and a hardware track has begun. Its first module, H1, is written.
+- changed in this block:
+  - **Stage map**: `RESPLAN.stages` in `relight/hardware.js`, shown at the top of the Residency list. Ten stages hold the 35 modules and 16 cases still to be rebuilt, plus the 12 new modules. `node tools/stages.mjs` checks that each appears exactly once.
+  - **H1, Memory on a phone-sized machine** (new level L11): nine lesson sections, three browser exercises (15 checks), a C lab in two exercises, a Rust lab, a 14-question problem set and a written defence.
+    - `lab/phonemem/` (C): a pool, a merging heap, and handles with compaction. 13 checks.
+    - `lab/phonepool/` (Rust, core only): a pool whose slots free themselves. 6 tests.
+  - **Planned, not written**: H2 to H7 (display, reading a board, bare processor, paging and flash, own board, motor start) and K1 to K5 (Petals & Peril: quests, ships, town timetable, buildings, labyrinth). The app labels them so.
+  - New modules carry no hour estimates. The audit found the old ones not credible.
+- sources read for H1:
+  - 6.172 lecture 11 slides (their code is garbled in extraction) and the fragmentation part of the lecture 12 transcript.
+  - 6.004 lecture 14 segments 2-01 to 2-04 (the hierarchy, SRAM, DRAM, flash) and lecture 16 segment 2-04 (page map size).
+  - Through a page-reading tool, not directly: the Neo 1973 GTA01 schematic and Huang's Fernvale article. From search extracts only: Nokia's 3310/3330/3410 parts list, the Openmoko wiki and the PCD8544 data sheet.
+- not confirmed: the SDRAM address split in H1 section 3 is worked out from the chip size and the schematic's line names; the S3C2410 manual would settle it. What H7 and K1 to K5 say about the bicycle and the modpack comes from the user's pasted notes. The modpack repository wasn't opened.
+- counts: exercises 285 → 293. Checked: 93 in the browser (426 tests), 56 by a local script or lab checker, 7 prediction drills, 18 problem sets. 25 written defences. 94 are still self-reported. Modules rebuilt on a read course: 17 of the original 52, unchanged. Cases rebuilt: 1/34.
+- artifact: version 1798013543-547f, private. index.html, resview.js and sdbkit.js changed; hardware.js added.
+- tests run this checkpoint:
+  - C lab: the starter passes 0 of 13; a private solution passes 40 seeds; 33 of 35 broken variants are caught, and the other two are valid designs. gcc 13 with address and undefined-behaviour sanitizers.
+  - Rust lab: the starter passes 2 of 6, because the given types already do that work; a private solution passes all 6; 10 of 10 broken variants are caught. rustc 1.97.
+  - Browser exercises: a solution passes 25 runs of each; 14 of 15 broken variants are caught, and the other is also a correct answer.
+  - `t2.py`: 66 of 66 stored solutions pass. All 14 problem-set answers are accepted through the page.
+  - H1, the 11 planned modules and four older ones at 390 px and 1280 px: no page errors and no horizontal overflow.
+- tests deferred: the C lab under clang with sanitizers (its runtime isn't installed here), on Termux, WSL or macOS, and on a 32-bit target. The Rust lab under Miri.
+- private solutions: the H1 solutions and mutation scripts are not in this repository, and only existed in the session that wrote them.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions), B2, B3, B4 and B6 as before. New, B7: no ARM manual, board-design text or control text in the library. H4, H6 and H7 wait for them.
+- next contract: H2 (the 84 × 48 screen), then H3, then case 28. H2 needs the PCD8544 data sheet read in full first.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0005 (2026-12-21, branch `cp-0005`, from main at b59e31a)
 - curriculum phase: the artifact now holds the merged app, and the rebuild of the cases has started. Case 4 is done; cases 20 to 35 remain.
 - corrects CP-0004:

@@ -3,10 +3,11 @@
 Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1797898985-14b3` at CP-0005; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798013543-547f` at CP-0006; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
+  - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
@@ -30,6 +31,8 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
+  - 6.004, added for H1: lecture 14 segments 2-01 to 2-04 (memory technologies) and lecture 16 segment 2-04 (page map size).
+  - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
   - 6.006 (in part): the lecture notes for lectures 2 to 5, 7 to 13, 15 and 16.
   - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
@@ -135,7 +138,7 @@ The 6.172 mapping row is done.
 ## Next steps
 1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
 2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The modules with no course in the library stay as they are.
-3. Fix cases 20 onward (sources, derivations), starting with case 28. Case 4 is done (CP-0005) and is the model to follow. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
+3. Follow the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it): H2, H3, then cases 20 onward (sources, derivations), starting with case 28. Case 4 is done (CP-0005) and is the model to follow. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)

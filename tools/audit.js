@@ -1,13 +1,15 @@
 global.window={};global.document={};
 require(require('path').join(__dirname,'../relight/resplan.js'));
-const src=require('fs').readFileSync(require('path').join(__dirname,'../relight/residency.js'),'utf8');
+const rd=f=>require('fs').readFileSync(require('path').join(__dirname,'../relight/'+f+'.js'),'utf8');
+// hardware.js adds modules to the plan, so both run in one context.
+const src=rd('resplan')+';'+rd('residency')+';'+rd('hardware');
 // evaluate residency in a sandbox without running tests
 const vm=require('vm');const ctx={window:{},console};vm.createContext(ctx);ctx.window=ctx;
 try{vm.runInContext(src+';this.RES=window.RES',ctx)}catch(e){console.log('eval err',e.message)}
-const R=ctx.RES,P=window.RESPLAN;
+const R=ctx.RES,P=ctx.RESPLAN;
 const strip=s=>(s||'').replace(/<[^>]+>/g,' ');
 const rows=[];
-for(const m of P.modules){const r=R[m.id];if(!r){rows.push([m.id,'MISSING']);continue}
+for(const m of P.modules){const r=R[m.id];if(!r){rows.push([m.id,m.staged?'planned':'MISSING']);continue}
  const ex=r.ex||[];const code=ex.filter(e=>e.code),tests=code.reduce((a,e)=>a+e.code.tests.length,0),rub=ex.filter(e=>e.rubric).length,scr=ex.filter(e=>e.script).length,pred=ex.filter(e=>e.predict).length,ps=ex.filter(e=>e.pset).length,none=ex.filter(e=>!e.code&&!e.rubric&&!e.script&&!e.predict&&!e.pset).length;
  const lw=strip(r.lesson).split(/\s+/).filter(Boolean).length;
  const nums=(strip(r.lesson+r.example).match(/\d+(\.\d+)?\s?(ms|MB|GB|KB|s|%|bytes|pages|ns|µs)/g)||[]).length;
