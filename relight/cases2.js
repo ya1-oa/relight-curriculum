@@ -3,7 +3,7 @@ window.CASES.push(...(()=>{
 const eq=(...a)=>`<div class="scroll eq">${a.map(x=>`<span>${x}</span>`).join('')}</div>`;
 return [
 {id:15,t:'Texture mapping',story:`A poster is a picture on a wall. When a ray hits the wall, the engine needs the matching place in the picture, called (u, v), and a colour read from there without blocks or sparkle. This follows Eberly’s section 2.6.3, pages 99 to 116.`,
-q:'This ray hit the wall here. Which spot of the poster is that?',
+q:`Which place of the poster belongs to this place on the wall?`,
 body:`<h3>15.1 Two numbers for a place in a picture</h3><p>u runs from 0 to 1 across the picture and v from 0 to 1 down it. The size in pixels doesn’t enter, so a sharper copy can replace the picture without a change to the wall.</p>
 <p>On a wall from z = 2 to z = 6, hit at z = 3: u = (3 − 2)/(6 − 2) = 0.25. For v the wall’s top is 0, while height grows upwards, so v = 1 − (y − min)/(max − min).</p>
 <h3>15.2 Which way is right?</h3><p>Face two opposite walls of a room in turn. Along one, x grows to your right, along the other to your left. If u = x on both, one poster is a mirror image.</p>
@@ -52,13 +52,13 @@ tests:[['u grows towards the viewer’s right on all four walls',()=>{const a=[0
 ['Texel middles come back exactly',()=>{const d=[];for(let i=0;i<12;i++)d.push(i*20,255-i*20,i,255);const t={w:4,h:3,d};for(let y=0;y<3;y++)for(let x=0;x<4;x++){const i=y*4+x;if(!_same(sample(t,(x+.5)/4,(y+.5)/3),[i*20/255,(255-i*20)/255,i/255]))return false}return true}],
 ['Half way between four texels is their average, and edges don’t read outside',()=>{const t={w:2,h:2,d:[0,0,0,255,100,0,0,255,200,0,0,255,40,0,0,255]};return _near(sample(t,.5,.5)[0],85/255)&&_near(sample(t,0,0)[0],0)&&_near(sample(t,1,1)[0],40/255)}],
 ['Tiles have grout on two sides and a shifted second row',()=>tiles(.01,.5,1,1,.1)===0&&tiles(.5,.02,1,1,.1)===0&&tiles(.5,.5,1,1,.1)===1&&tiles(.5,1.5,1,1,.1)===0&&tiles(.05,1.5,1,1,.1)===1&&tiles(-.5,.5,1,1,.1)===1]],
-clues:['Draw each wall from above with yourself in front of it. Mark your right hand. Which way is z or x growing there?','For sample, do one row only: two texels, one fraction. Then use that twice.','If texel middles are slightly off, what did you forget to subtract?'],
-ask:['What happens on the far side of a pillar if you forget to flip?','Why is the half subtracted in sample but added in cellToScreen?','Where on the platform will you notice missing mipmaps first?'],
+clues:[`Draw each of the four walls from above, and yourself in front of it. Does x or z grow towards your right hand?`,`Begin with one row: two texels and a fraction. Then use the same function for the upper row, the lower row and between them.`,`If the picture is shifted by half a texel, compare your formula with the place of a texel’s centre.`],
+ask:[`A pillar has a picture on each side. Which of the four are mirrored if you never turn u round?`,`<code>cellToScreen</code> adds a half, and <code>sample</code> subtracts one. Show that both express the same rule.`,`On which surface of a platform does a missing mipmap show first? Estimate the number of texels in a cell there.`],
 reads:[['p',99],['p',104],['p',108],['p',171],['s','11.1.2.5']],
 show:()=>{const w=32,h=32,d=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const r=Math.hypot(x-15.5,y-13),v=r<9?255:y>22?((x+y)%6<3?200:60):40+y*3;d.push(v,v*.6,v*.3,255)}const T={w,h,d},C=64,R=26,c=[];let s='';_each(C,R,(x,y)=>{const on=Math.abs(x)<.62&&Math.abs(y)<.7;let q;if(on)q=sample(T,(x+.62)/1.24,(.7-y)/1.4);else{const t=tiles(x+9,y+9,.34,.2,.03)?.34:.1;q=[t*.8,t,t*.9]}const m=Math.max(...q);s+=RAMP[Math.max(0,Math.min(9,Math.round(m*9)))];c.push(...q.map(v=>v/m*(.5+.5*m)))});return{cols:C,rows:R,chars:s,colors:c}}},
 
 {id:16,t:'Billboards',story:`The shadow people of TRIPLE BLACK are flat pictures that turn to face you. This case builds one: a rectangle that turns about a vertical axis, with parts that let the ray through. Eberly calls such rectangles billboards (section 7.1, p. 379), and Gregory treats animation from cels in 12.1.1.`,
-q:'How does something flat look alive from every side?',
+q:`How can a flat picture look right from every side?`,
 body:`<h3>16.1 Turning to face the eye</h3><p>The rectangle stands at C. Its normal points to the eye, ignoring height:</p>
 <div class="scroll eq"><span>N = unit(eyeₓ − Cₓ, 0, eye<sub>z</sub> − C<sub>z</sub>)</span></div>
 <p>It turns about the vertical only. If it also tipped back when you look down from a stair, figures would seem to fall over. By case 15, the viewer’s right is (−N<sub>z</sub>, 0, N<sub>x</sub>). Check: with the eye at z = −5 looking ahead and the card at 0, N = (0, 0, −1), and right = (1, 0, 0).</p>
@@ -104,13 +104,13 @@ tests:[['The card faces you from any side, and stays upright',()=>{for(const e o
 ['Holes let the ray through, and flip mirrors them',()=>{const s={x:0,y:0,z:5,w:2,h:2,spr:{w:2,h:1,a:[255,0]}},l=Math.hypot(.5,5),L=[-.5/l,0,5/l],R=[.5/l,0,5/l];return !!hitSprite([0,1,0],L,s)&&hitSprite([0,1,0],R,s)===null&&hitSprite([0,1,0],L,{...s,flip:true})===null&&!!hitSprite([0,1,0],R,{...s,flip:true})}],
 ['Walk pictures go round by time',()=>frameAt(0,8,4)===0&&frameAt(.3,10,8)===3&&frameAt(1.05,10,8)===2],
 ['A sign is built from the letters’ own ink',()=>{const t=signText('A\u00e9',G),i=G.chars.indexOf('A');if(t.w!==16||t.h!==12)return false;for(let y=0;y<12;y++)for(let x=0;x<16;x++){const v=x<8?G.ink[i][y*8+x]*255:0,k=(y*16+x)*4;if(Math.abs(t.d[k]-v)>1||t.d[k+3]!==255)return false}return true}]],
-clues:['Draw it from above: you, the card, its normal. Which arrow is the normal, and which way does it point?','Do the plane first and ignore the mask. Does the middle hit at the right distance?','For signText, which letter does column x belong to, and which column of that letter?'],
-ask:['Why mustn’t the card tip back when you look down?','Two people overlap. How does the nearer one win, and what if you test the mask too late?','Where would you use distance walked in place of time?'],
+clues:[`Draw the card, the eye and the line between them from above. Which end of it does the normal point to?`,`Ignore the mask at first. Is the middle of the card hit at the right distance?`,`Column x of the sign: which letter is it in, and which column of that letter is it?`],
+ask:[`What would you see from a balcony if the card also turned upwards towards you?`,`Two people stand one behind the other. What goes wrong if you find the nearest card first and look at its mask afterwards?`,`For which movements would you choose the picture by distance, and for which by time?`],
 reads:[['p',378],['s','12.1.1'],['s','12.4.1']],
 show:()=>{const w=20,h=40,a=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x-9.5,head=Math.hypot(u,y-5)<4.5,body=y>=10&&y<26&&Math.abs(u)<4+y*.1,legs=y>=26&&Math.abs(Math.abs(u)-2.6-(y-26)*.12)<1.8;a.push(head||body||legs?255:0)}const sp={w,h,a},S=[{x:-1.5,y:0,z:4.5,w:.9,h:1.8,spr:sp},{x:.2,y:0,z:6.5,w:.9,h:1.8,spr:sp},{x:1.5,y:0,z:3.8,w:.9,h:1.8,spr:sp}],T=signText('MIND THE GAP',G),C=72,R=28;let s='';const c=[];_each(C,R,(x,y)=>{const l=Math.hypot(x*.62,y*.62,1),d=[x*.62/l,y*.62/l,1/l],o=[0,1.35,0];let b=1e9,v=[.1,.12,.12],g=0;for(const q of S){const k=hitSprite(o,d,q);if(k&&k.t<b){b=k.t;g=1;const e=3/q.z;v=[.95*e,.6*e,.3*e]}}if(!g){const t=7/d[2],X=d[0]*t,Y=1.35+d[1]*t;if(X>-3&&X<3&&Y>2.7&&Y<3.7){const tx=Math.floor((X+3)/6*T.w),ty=Math.floor((3.7-Y)*T.h),q=T.d[(ty*T.w+tx)*4]/255;v=[.1+q*.9,.06+q*.7,.03+q*.2]}else if(Y<0){v=[.16,.17,.16]}}const m=Math.min(1,Math.max(...v));s+=RAMP[Math.round(m*9)];c.push(...v.map(q=>Math.min(1,q/m*(.4+.6*m))))});return{cols:C,rows:R,chars:s,colors:c}}},
 
 {id:17,t:'Fog',story:`Air absorbs some of the light from a surface and adds light of its own. This case derives fog from the share lost in each metre, computes the glow in the air around a lamp by an exact integral, and adds the glow that very bright things have in an eye or a lens. Eberly’s fog is in 2.6.5 (p. 123), and Gregory’s bloom in 11.3.2.`,
-q:'What happens to light on its way through dirty air?',
+q:`What happens to light on its way through dusty air?`,
 body:`<h3>17.1 Fog</h3><p>Suppose each metre lets through a share p of the light. After d metres p<sup>d</sup> is left. Write p = e<sup>−k</sup>:</p>
 <div class="scroll eq"><span>left = e<sup>−kd</sup>,   fog = 1 − e<sup>−kd</sup></span></div>
 <div class="scroll eq"><span>colour = surface × (1 − fog) + fog colour × fog</span></div>
@@ -170,13 +170,13 @@ tests:[['Fog starts at nothing, ends at everything, and never turns back',()=>_n
 ['bright keeps only the overflow',()=>_same(bright([.5,1.5,1],1),[0,.5,0])],
 ['Blur leaves flat areas flat, right up to the border',()=>{const b=blur(Array(5*4*3).fill(.7),5,4,2);return b.length===60&&Array.from(b).every(v=>_near(v,.7,1e-5))}],
 ['A dot spreads evenly and keeps its colours apart',()=>{const a=Array(7*7*3).fill(0);a[(3*7+3)*3+1]=9;const b=blur(a,7,7,1);return _near(b[(2*7+4)*3+1],1,1e-5)&&_near(b[(3*7+3)*3+1],1,1e-5)&&b[(3*7+5)*3+1]===0&&b[(3*7+3)*3]===0&&a[(3*7+3)*3+1]===9}]],
-clues:['For haze, find s first. It’s how far along your ray the lamp sits. Which product gives that?','Once you have s, Pythagoras gives h: you know the full distance to the lamp.','For blur, write the slow version: four loops. Pass the checks, then split it in two.'],
-ask:['Why is fog mixed but glow added?','Why does the haze of a lamp behind a pillar disappear in your version, and is that right?','Should glow come before or after tone mapping? What changes?'],
+clues:[`How far along the ray is the point nearest to the lamp? One product of case 3 gives it.`,`The distance to the lamp and s are two sides of a right triangle. Which one is missing?`,`Write the slow version with four loops. When it passes, divide it into two passes and compare.`],
+ask:[`Fog replaces light and glow adds light. What would be wrong with adding fog?`,`A pillar hides the lamp, and the glow in front of the pillar is still there. Which part of the integral is that?`,`Compare glow before and after tone mapping for a lamp of brightness 9. Which one is brighter at the edges?`],
 reads:[['p',123],['s','11.3.2'],['s','14.1.3.2']],
 show:()=>{const C=72,R=28,n=C*R,a=new Float32Array(n*3),L=[[-1.6,2.2,5,[1,.75,.4]],[1.5,2.2,9,[.5,.9,.8]]];_each(C,R,(x,y,k)=>{const l=Math.hypot(x*.6,y*.6,1),d=[x*.6/l,y*.6/l,1/l],o=[0,1.3,0];let D=20;if(d[1]<-.001)D=Math.min(D,-1.3/d[1]);if(d[1]>.001)D=Math.min(D,1.9/d[1]);const px=d[0]*6/d[2],pil=Math.abs(px-.55)<.35;if(pil)D=Math.min(D,6/d[2]);let v=pil?[.1,.1,.11]:[.2,.2,.19];v=mixColor(v,[.03,.04,.05],fog(D,.16));for(const q of L){const h=haze(o,d,D,q);for(let i=0;i<3;i++)v[i]+=q[3][i]*h*.07}for(let i=0;i<3;i++)a[k*3+i]=v[i]});const b=blur(bright(a,.7),C,R,3);for(let i=0;i<a.length;i++)a[i]+=b[i]*1.4;return _lit(C,R,a)}},
 
 {id:18,t:'Scenes as data',story:`TRIPLE BLACK’s places are lists of boxes. Writing each box by hand takes long and breaks easily. This case reads a place from a map made of characters, builds the boxes, and arranges them so that a ray tests only those nearby. Gregory describes the data side in 15.3 and 16.4. The box test is Eberly’s, from pages 686 to 693, and G1’s.`,
-q:'How do I draw a place once and let the engine build it?',
+q:`How do you describe a place once, so that the program builds it?`,
 body:`<h3>18.1 A map as text</h3><pre>#########
 #...T...#
 #.#####.#
@@ -236,13 +236,13 @@ tests:[['Head on, from all six sides, with the right face',()=>{for(let a=0;a<3;
 ['Walls in a row are joined, and things land in the right place',()=>{const w=readMap(['#####','#.T.#','#@###'],2,3);return w.boxes.length===5&&w.things.length===2&&w.things.some(t=>t.kind==='T'&&t.x===5&&t.z===3)&&w.things.some(t=>t.kind==='@'&&t.x===3&&t.z===1)}],
 ['Long boxes appear in every chunk they touch, and only those',()=>{const b=bucket([{min:[0,0,0],max:[1,1,25]},{min:[0,0,12],max:[1,1,13]},{min:[0,0,-4],max:[1,1,-2]}],10);return _same(b[0],[0])&&_same(b[1],[0,1])&&_same(b[2],[0])&&_same(b[-1],[2])&&!b[3]}],
 ['Easing starts still, ends still and stays in range',()=>ease(-1)===0&&ease(2)===1&&_near(ease(.5),.5)&&_near(ease(.25),.15625)&&ease(.01)<.001&&ease(.99)>.999]],
-clues:['For hitBox, do one axis on paper: a wall from 3 to 5, and you at 0. When do you enter, and when do you leave?','Which of the three entries tells you the face? Remember its axis as you go.','For readMap, how do you know a run of walls has ended? There are two ways it can end.'],
-ask:['Why the latest entry and not the earliest?','Could you join walls between rows too? What would it save on a TRIPLE BLACK platform?','What should happen to a chunk list when the train moves?'],
+clues:[`One axis on paper: a wall from 3 to 5, and you at 0. At which t do you enter, and at which do you leave?`,`The latest entry gives the distance. Remember which axis it came from.`,`A run of walls can end at another character. Where else can it end?`],
+ask:[`Draw a ray in two dimensions that is inside each pair of lines at some time but never inside both. What do the latest entry and the earliest exit say?`,`Walls could also be joined across rows. How many boxes would the map in this case need then?`,`A train moves from one section into the next. What has to change in the lists, and when?`],
 reads:[['p',686],['p',693],['s','13.3.6.2'],['s','15.3'],['s','16.4.2']],
 show:()=>{const M=['###########','#....#....#','#.##.#.##.#','#.#.....#.#','#...###...#','#.#.....#.#','#####.#####','    #.#    ','    #.#    '],w=readMap(M,1.5,2.2);return _art(72,28,(x,y)=>{const l=Math.hypot(x*.7,y*.7,1),d=[x*.7/l,y*.7/l,1/l],o=[5.5*1.5,1.2,.3],h=hitWorld(o,d,w.boxes);let t=h?h.t:1e9,v=h?(h.n[0]?.95:.62):0;if(d[1]<-.001&&-1.2/d[1]<t){t=-1.2/d[1];v=.3}if(d[1]>.001&&1/d[1]<t){t=1/d[1];v=.16}return v*Math.exp(-t*.11)})},showNote:'A room you can read in the page source as nine lines of text, seen from its doorway.'},
 
 {id:19,t:'Entities and state',story:`The people of TRIPLE BLACK talk, remember and change. This case keeps a list of things with ids that stay valid, updates them safely, runs conversations from data, and saves all of it. It follows Gregory’s chapter 16, sections 16.2, 16.5, 16.6 and 16.8.`,
-q:'How does a world keep track of who is in it, what they’re doing and what has changed?',
+q:`How does a world know who is in it, and what has changed?`,
 body:`<h3>19.1 Things and their ids</h3><p>To the engine a lamp, a guard and a ticket are alike: an <b>id</b>, a <b>kind</b>, some data, and perhaps a function <code>update</code> that runs every step.</p>
 <p>Why refer to a thing by its id? Suppose the guard remembers <i>the object</i> he is following, and it is removed. His reference still works: the object exists in memory for as long as he holds it, and he follows a ghost. An id has to be looked up each time, and the answer may be "no such thing". Gregory’s name for this is a <b>handle</b> (16.5).</p>
 <p>Give out ids in increasing order and never use one twice. Otherwise the guard’s number 7 may come to mean somebody else. H1 and X1 reuse slots and add a generation number for the same reason.</p>
@@ -312,12 +312,12 @@ tests:[['Only fresh presses count',()=>{const p=pressed({use:true,left:true,righ
 ['Newcomers wait for the next tick',()=>{const w=makeWorld();let n=0;const moth={update(s,W){n++;if(n<50)add(W,{...moth})}};add(w,{...moth});tick(w,1);if(n!==1)return false;tick(w,1);return n===3}],
 ['Conversation follows the map',()=>{const s={a:{say:'',choices:[['x','b'],['y','c']]},b:{say:'',choices:[]},c:{say:'',choices:[['z','a']]}};return nextLine(s,'a',1)==='c'&&nextLine(s,'c',0)==='a'&&nextLine(s,'b',0)===null&&nextLine(s,'a',7)===null}],
 ['A saved world comes back alive, with its ids',()=>{const K={cat:{update(s,W,dt){s.x+=dt}}},w=makeWorld();add(w,{kind:'cat',x:1,pos:[1,2,3],update:K.cat.update});const gone=add(w,{kind:'lamp'});remove(w,gone);const t=freeze(w);if(typeof t!=='string')return false;const v=thaw(t,K);tick(v,2);const n=add(v,{kind:'lamp'});return v.things[0].x===3&&_same(v.things[0].pos,[1,2,3])&&w.things[0].x===1&&n!==gone&&n!==v.things[0].id}]],
-clues:['Who was in the room when the tick began? Where do you keep that answer?','Before you update someone, how can you check they’re still here?','What does JSON.stringify do with a function? Try it on paper, then in the console.'],
-ask:['Why is an id safer than holding the thing itself?','What breaks, and how long after, if you forget to save the next id?','Draw the state machine of a train door. Which state did you forget?'],
+clues:[`Who was there when the step began? Where is that list while others are added?`,`Somebody on the list may have been removed by somebody before them. How do you find out?`,`What does <code>JSON.stringify</code> make of an object that contains a function? Try it.`],
+ask:[`A guard follows somebody who has been removed. What happens with a reference, and what with an id?`,`You forget to save the counter for ids. Write down the steps after which two things have the same one.`,`Draw the states of a train’s door. What happens if somebody presses the button while it is closing?`],
 reads:[['s','9.5.4.1'],['s','16.2.1'],['s','16.5.3'],['s','16.6.1'],['s','16.4.5'],['s','16.8']]},
 
 {id:20,t:'Performance',story:`A full scene has to be drawn many times a second on a phone. This case measures first, then leaves out work: what hasn’t changed, what can wait, and what can’t be seen. Gregory’s sections 8.5.2 and 10.8 cover the measuring, and X2 and R9 the reasons.`,
-q:'Where does the time go, and what can I stop doing?',
+q:`Where does the time of a frame go, and which part of it isn’t needed?`,
 body:`<h3>20.1 Measuring frames</h3><p>At 30 frames a second there are 33.3 ms for everything, and at 60, 16.7.</p>
 <p>Nineteen frames of 10 ms and one of 200 average 19.5 ms, which sounds good. The player sees the one. Report the worst frame and the <b>95th percentile</b>: sort the times and take the one at position ⌈0.95 × n⌉, counting from 1. For these 20 that is the 19th, 10 ms, and it hides the bad frame. That is why the worst is reported as well.</p>
 <p>Time the parts separately, as T1 does. Speeding up a part that takes a tenth of the frame can never gain more than a tenth.</p>
@@ -376,7 +376,7 @@ tests:[['Average, worst and 95th percentile',()=>{const t=Array.from({length:20}
 ['The parts cover every cell exactly once',()=>{for(const[t,p]of[[10,4],[64,8],[7,3],[5,1]]){const a=[];for(let f=7;f<7+p;f++)a.push(...share(t,f,p));a.sort((x,y)=>x-y);if(!_same(a,Array.from({length:t},(_,i)=>i)))return false}return true}],
 ['Too slow shrinks by the square root, with a floor',()=>chooseColumns(80,64,16)===40&&chooseColumns(120,40,33)===108&&chooseColumns(60,900,16)===40],
 ['Plenty of room grows gently, and the middle holds still',()=>chooseColumns(80,10,33)===88&&chooseColumns(80,25,33)===80&&chooseColumns(160,2,33)===160&&chooseColumns(156,2,33)===160]],
-clues:['JavaScript’s sort has a surprise with numbers. What does [9, 10, 8].sort() give?','For remember, how do you tell “no answer yet” from “the answer was undefined”?','For share, write out the cells for frames 0, 1, 2 and 3 with 4 parts. What’s the first cell each time?'],
-ask:['What belongs in the key for your station’s store? List everything.','Why must growing and shrinking use different limits?','Which single change saved you the most time on your phone? Give the numbers.'],
+clues:[`What does <code>[9, 10, 8].sort()</code> return, and why?`,`How do you distinguish "never computed" from "computed, and the result was undefined"?`,`Write down the cells for the frames 0 to 3 with four parts. What is the first one each time?`],
+ask:[`List everything your station’s buffer depends on. What would you see if one of them were missing from the key?`,`Let both thresholds be 33 ms, and follow the size over five frames.`,`Which change gained the most on your phone? Give the times before and after, and Amdahl’s limit for it.`],
 reads:[['s','10.8'],['s','8.5.2.4'],['s','11.2.7.1'],['s','13.3.6.1']]}
 ]})());
