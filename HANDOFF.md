@@ -140,7 +140,7 @@ The 6.172 mapping row is done.
 ## Next steps
 1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
 2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The rebuilt modules still held original text, and the rest are to be rewritten too: see step 3.
-3. The lessons, worked examples and cases are rewritten (CP-0008). Next are the exercise instructions (`task` and `teach` in residency.js), of which about two thirds are still original, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break.
+3. The lessons, worked examples, cases (CP-0008) and exercise instructions (CP-0009) are rewritten. Next is N2, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. PROGRESS.md lists the text not yet reviewed. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break. The first "done" item of an exercise with checks is ticked by the app, so it must stay the one about the checks.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)
