@@ -14,7 +14,7 @@ Word counts come from the text extraction, so they are approximate. Transcripts 
 | 6.830 Databases | B2, B3, R5 | all lectures, problem sets 1–3, quizzes 1–2, labs 1–5 | the assigned papers (not in the library) |
 | 6.033 Systems | C3, C4, R4, Z1, Z1b | lectures 1–26, design projects, critiques | the 2009 textbook (in `mit/6.033/resources/`, never opened); the assigned papers |
 | **6.006 Algorithms** | F3, F4 | **all 20 lectures and all 19 recitations** (66,500 words; finished at CP-0021) | problem sets, problem sessions, quizzes (about 100,000 words); transcripts |
-| 6.046J Algorithms | F3, F4 | lecture 12, recitation 3 | 23 lectures and 10 recitations (about 56,000 words), problem sets, quizzes |
+| **6.046J Algorithms** | F3, F4, F5 | **all 24 lectures and all 11 recitations** (about 56,000 words; CP-0028) | problem sets, quizzes, the final (about 50,000 words); transcripts |
 | 6.042J Mathematics | F2 | textbook 5.4, 8.2, 8.8–8.11, 16.4, 18.4, 19.1–19.5 | the rest of the textbook (284,000 words in all); 35 sessions |
 | 6.004 Computation | F1, H1 | 4 worksheets, parts of 2 more, 8 short transcripts | the other worksheets (most of 35,000 words), about 165 transcripts (181,000 words) |
 | 6.828 Operating systems | P2, C1 | xv6 book chapters 0, 2, 4, 5, 6; five assignments | xv6 book chapters 1 and 3 and appendices; lecture notes (20,000 words); JOS labs; quizzes |
@@ -62,7 +62,7 @@ Fetch a source with curl and read its text to the last line. A file that the rea
 
 ## 5. Order of work
 1. Done: E3, E4, N9, N5 and N8 on their sources.
-2. 6.046J (F3, F4), 6.006’s problem sets and quizzes, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), 6.004 (F1, H1), 6.042J (F2), the 6.033 textbook.
+2. 6.004 (F1, H1) and 6.042J (F2) first, because the learner starts there. Then the problem sets and quizzes of 6.046J and 6.006, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), the 6.033 textbook.
 3. The rest of table 3.
 4. New modules (E5 and on) only from sources read in full.
 
