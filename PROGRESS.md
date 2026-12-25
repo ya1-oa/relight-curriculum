@@ -4,6 +4,27 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0033 (2026-12-25, branch `cp-0037`, from main at f2c4577, the merge of PR #40)
+- curriculum phase: the beginning of the course. The user asked for the way CS50 and Code in Place teach, from the start, with links, many things to run, work for his GitHub, and practice in explaining to an interviewer. **73 of 95 modules are written (77%).**
+- read in full: CS50 lectures 0 and 1 (transcripts, fall 2025), the Karel reader (chapters 1 to 9), the Python Reader of Code in Place 2020 (16 pages; a few lines are cut off on the web pages), RFC 3629 sections 1 to 3. **Not read:** CS50 lectures 2 to 10 and its notes. They are linked and not cited as sources.
+- new: **S1, The beginning** (`relight/start.js`): information, algorithms, small parts. **S2, First programs** (`relight/first.js`): values to a finished command-line tool. Both before F1.
+- new lab `lab/startlab/`, three parts, 11 checks: bases, UTF-8 and a hex dump; three searches with counted looks; a robot.
+- new in the page: a program in a lesson can be changed and run where it stands (46 programs). Links open in their own tab.
+- `relight/deeper.js` adds to D0, F1, F1b, F2a, F2 and F2b: links beside the topic, 16 programs, 19 interview questions, and the projects F1-12 (memory speed), F2a-6 (samecond), F2-10 (nearest), F2b-6 (whatif). S1-5 (peek) and S2-4 (tally) are two more. S1 and S2 have 9 interview questions.
+- tests run this checkpoint:
+  - startlab: the solution passes 60 of 60 runs, the starter passes 0 of 11, the checker finds 36 of 36 planted faults. All three parts pass through the page.
+  - Every small program was run in the page, and its output compared with the text. This found that unittest and cProfile didn't see the program; fixed.
+  - The problem sets S1-4, S2-1, F2-9, F2a-4, F1b-5 and F2b-4 were answered through the page, all right. The printed answers of S2-1 come from running the code. Every module and case page at 390 and 1280 px: no page errors, no overflow of the page.
+  - 90 links were opened. Three (nand2tetris) and three (Wikipedia) refused at the last run because of many requests, and had opened before.
+  - The memory program of F1 was measured here: rows 0.04 s, columns 0.7 s.
+- not run: the hex dump against the real `hexdump` (not installed here; the learner does this in S1-5). `tools/res2`, mathlab, toollab, beta (unchanged). The six GitHub projects have no checker and no reference solution; the learner writes the tests.
+- **B10, open:** a lab for S2 (values, text, a tool; private solution, checker, planted faults) was drafted. The workspace's automatic permission check refused the command that would have built it, so it doesn't exist. It needs the user's decision. S2 has a checked problem set, six programs to repair, and two tasks with the learner's own tests.
+- artifact: version 1798243117-baa9, private.
+- blockers: B1, B9 and B10 open.
+- next contract: CS50 lecture 2 (arrays, strings, debugging) for S2 or an S3. Then F1b, F3, F4 and F5 to the same standard, with 6.042J chapters 9 to 15, 20 and 21 for F3 and F4.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0032 (2026-12-25, branch `cp-0036`, from main at c5d9f71, the merge of PR #39)
 - curriculum phase: depth. The user said that a learner must not have to look things up or be confused by the language. 71 of 93 modules are written, as before. **F1 and F2 were summaries of their courses. They now teach from the beginning.**
 - F1: rewritten, 18 sections, the page has about 8,900 words (was 3,600). New: processes and streams with real output, hashes, binary and hexadecimal, logarithms, entropy and Huffman by hand, two's complement by hand, gates and an adder column by column, one instruction encoded by hand, a program traced step by step, a stack frame built word by word, a cache trace.

@@ -17,6 +17,8 @@ Word counts come from the text extraction, so they are approximate. Transcripts 
 | **6.046J Algorithms** | F3, F4, F5 | **all 24 lectures and all 11 recitations** (about 56,000 words; CP-0028) | problem sets, quizzes, the final (about 50,000 words); transcripts |
 | 6.042J Mathematics | F2a, F2, F2b | textbook chapters 1–5, 8 and 16–19 with their problems (CP-0030, CP-0031) | chapters 6, 7, 9–15, 20, 21; the slides of 35 sessions (143,000 words) |
 | **6.004 Computation** | F1, F1b, H1 | **all 21 lectures (transcripts, 173,000 words) and all 17 worksheets with answers** (CP-0029) | the figures on the slides |
+| CS50 (Harvard, not in `mit/`) | S1, S2 | transcripts of lectures 0 and 1, fall 2025 (53,000 words, from cdn.cs50.net) (CP-0033) | lectures 2–10, the written notes, the problem sets |
+| Code in Place (Stanford, not in `mit/`) | S1, S2 | the Karel reader, chapters 1–9; the Python Reader of 2020, 16 pages (a few lines are cut off on the web pages) (CP-0033) | the videos and the current course site |
 | 6.828 Operating systems | P2, C1 | xv6 book chapters 0, 2, 4, 5, 6; five assignments | xv6 book chapters 1 and 3 and appendices; lecture notes (20,000 words); JOS labs; quizzes |
 | 6.858 Security | B6 | lectures 1, 6, 9, 13; lab 3. Lecture 17 is scrambled, so partial | 12 lectures (about 37,000 words), 5 labs, 19 reading questions, quizzes |
 | 6.172 Performance | R9, X2, H1 | slides 2, 3, 7, 10, 11, 14–17. Lecture 8 and the transcript of 12: partial | slides 1, 4–6, 9, 12, 13, 18–23 (about 70,000 words), homework, projects, quizzes |
