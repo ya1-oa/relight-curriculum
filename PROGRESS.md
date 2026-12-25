@@ -4,6 +4,26 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0020 (2026-12-25, branch `cp-0020`, from main at d9fcb48, the merge of PR #23)
+- curriculum phase: L14, Distributed data. E1 to E4 are written, E5 and E6 are planned. Over the whole curriculum, 67 of 89 modules are written (75%): all 52 original ones, and 15 of the 37 newer ones.
+- changed in this block:
+  - **E4, time, order, and what "consistent" means** (`relight/data.js`): twelve lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/timelab/` (Python, 16 checks in 4 parts: order without a clock; a checker for linearizable and sequential histories; sessions; leases, fencing and commit wait). Key `tm` in sdbkit.js. All parts run in the browser.
+  - Stage map: 22 planned modules in 6 stages.
+- sources read, all through a page-reading tool that answers questions, not in full: MIT 6.5840's notes on linearizability and on Spanner; Lamport 1978. Of Terry and others (1994) and Kleppmann (2016) only search extracts.
+- not read: Herlihy and Wing's paper, which the lesson names for the definition and for testing each key alone. The Spanner paper itself.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds. The starter fails 16 of 16. 69 of 70 broken variants are caught, and the other keeps the promise in another way.
+  - The solution's linearizability checker on the 102 etcd histories in Porcupine's repository: the same verdict on all of them, 23 yes and 79 no. The slowest took 2.1 s.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The table of steps and the worked example were run.
+  - Every module and case page at 390 and 1280 px: 246 pages, no page errors, no overflow. 66 of 66 stored browser solutions.
+- not run: the checker on a database that we ran ourselves.
+- artifact: version 1798226271-65b7, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: E5, a key-value store on Raft, in shards.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0019 (2026-12-25, branch `cp-0019`, from main at acda318, the merge of PR #22)
 - curriculum phase: L14, Distributed data. E1 to E3 are written, E4 to E6 are planned. Over the whole curriculum, 66 of 89 modules are written (74%): all 52 original ones, and 14 of the 37 newer ones.
 - changed in this block:
