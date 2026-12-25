@@ -4,6 +4,28 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0016 (2026-12-24, branch `cp-0016`, from main at f7c013a, the merge of PR #19)
+- curriculum phase: the Build your own track. N1 to N5, N8 and N9 are written. 12 of its 19 projects are still only staged. Over the whole curriculum, 63 of 83 modules are written: all 52 original ones, and 11 of the 31 newer ones.
+- changed in this block:
+  - **N9, a DNS server** (`relight/build.js`): nine lesson sections, a worked example, an 8-question problem set, a written plan for moving a site.
+  - `lab/dnslab/` (Python, 25 checks in 4 parts: bytes; a server that owns zones; a resolver over a simulated network and clock; sockets and a forwarder). Key `dn` in sdbkit.js. Parts 1 to 3 run in the browser. Part 4 uses 127.0.0.1 only.
+  - Stage map: 20 planned modules in 5 stages.
+- sources read, all RFCs through a page-reading tool that answers questions, not in full: RFC 1034 sections 4.3.2, 4.3.3 and 5.3.3; RFC 1035 on names, the message, record data and transport; RFC 2181 section 5; RFC 2308; RFC 5452; RFC 6891. CodeCrafters' stage texts for the DNS server, with a gap in the middle ones.
+- not confirmed from a source: the 1,280 bytes that IPv6 guarantees, the use of open resolvers for attacks on others, and the advice on moving a site. They rest on general knowledge.
+- tests run this checkpoint:
+  - A private solution passes 10 full runs after the checker's last change, which only touched part 4, and 22 before it. The starter fails 25 of 25. 149 of 155 broken variants are caught. The other six were read one by one: five behave the same, and one keeps addresses inside a server's own zone that weren't asked for.
+  - The solution's part 2 against BIND 9.18: 30,000 random questions over 200 random zones, no difference except two that are named in the lesson. Its bytes against dnspython 2.9: 4,000 random messages, no difference.
+  - The solution's resolver over four BIND views (root, test, one.test, two.test), and `dig` through its server and forwarder, with a retry over TCP.
+  - Parts 1 to 3 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted.
+  - Every module and case page at 390 and 1280 px, no page errors, no overflow. 66 of 66 stored browser solutions. Both before three wording changes and the last change to part 4 of the checker.
+- not run: CodeCrafters' own tests; the resolver against the real internet; part 4 on macOS, WSL or Termux.
+- known gap: replication without a leader, quorums, conflict merging, linearizability, LSM trees, column storage, schema evolution, and batch and stream processing have no module. MIT 6.5840's public site (2026) could be the source.
+- artifact: version 1798178345-8ddd, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N6, the next in the stage map.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0015 (2026-12-24, branch `cp-0015`, from main at 503f0df, the merge of PR #18)
 - curriculum phase: the Build your own track. N1 to N5 and N8 are written. 13 of its 19 projects are still only staged.
 - changed in this block:
