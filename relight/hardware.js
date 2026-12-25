@@ -58,7 +58,7 @@ P.rebuilt = P.modules.filter(m => !m.own).map(m => m.id);
 P.half = [];
 // The order of work: every planned module appears exactly once; tools/stages.mjs checks that.
 P.stages = [
-  { t: 'Build your own: servers and protocols', items: ['N5', 'N9', 'N6', 'N7', 'N10', 'N11', 'N15'], why: 'Each adds one difficulty to the last: requests, binary packets, state, files, peers, a log, an attacker.' },
+  { t: 'Build your own: servers and protocols', items: ['N9', 'N6', 'N7', 'N10', 'N11', 'N15'], why: 'Each adds one difficulty to the last: binary packets, state, files, peers, a log, an attacker.' },
   { t: 'A machine you can know completely', items: ['H3', 'H4', 'H5', 'N16', 'N17', 'N18'], why: 'A board, a bare processor, flash, then emulating and building whole machines. H4 waits for an ARM manual.' },
   { t: 'Petals & Peril', items: ['K3', 'K5', 'K2'], why: 'K1 and K4 are written. The town and the labyrinth rest on algorithms from F3 and F4; the ship needs a source on sailing forces.' },
   { t: 'Models from the inside', items: ['N12', 'N13', 'N14', 'N19'], why: 'A tokenizer, an inference engine and an agent, then breaking weak ciphers.' },

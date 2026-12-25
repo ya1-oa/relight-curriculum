@@ -4,6 +4,28 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0015 (2026-12-24, branch `cp-0015`, from main at 503f0df, the merge of PR #18)
+- curriculum phase: the Build your own track. N1 to N5 and N8 are written. 13 of its 19 projects are still only staged.
+- changed in this block:
+  - **N5, an HTTP server** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/httplab/` (Python, 26 checks in 4 parts: the request reader; files; the connection; sockets). Key `ht` in sdbkit.js. Parts 1 to 3 have no sockets and run in the browser. Part 4 starts the learner's server on 127.0.0.1.
+  - **N8**: Russ Cox's articles are now cited and listed. The lesson's method agreed with them. Added: Thompson 1968, that matching with references is NP-complete, and how RE2 is tested.
+  - Stage map: 21 planned modules in 5 stages.
+- corrects CP-0014: Cox's articles could be opened this time.
+- sources read, all through a page-reading tool that answers questions, not in full: Cox's articles 1 to 3; RFC 9112 sections 2.2, 3, 3.2, 5.1, 5.2, 6, 7.1, 9.3 to 9.6, 11.1 and 11.2; RFC 9110 sections 8.8.3, 9.1, 9.3.2, 9.3.4, 10.1.1, 10.2.1, 12.4.2, 12.5.3, 12.5.5, 13.1.2, 13.2.2, 14.1.2, 14.2, 14.4, 15.5, 15.6 and 17.3. CodeCrafters' stage texts for the HTTP server, directly and nearly complete.
+- not confirmed from a source: the name Slowloris, 431 (it comes from RFC 6585) and If-Match's details, which rest on general knowledge.
+- tests run this checkpoint:
+  - A private solution passes 12 full runs after the checker's last change, and before it 40 seeds of parts 1 to 3 and 10 full runs. The starter fails 26 of 26. 98 of 101 broken variants are caught. The other three make no difference that a client can see on Linux.
+  - Python's `http.client` and curl 8.5 against the solution, as part of the checks.
+  - Parts 1 to 3 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The table of times and the sizes after compression were measured.
+  - Every module and case page at 390 and 1280 px: 234 pages, no page errors, no overflow. 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests; part 4 on macOS, WSL or Termux; a real browser against the solution.
+- artifact: version 1798176835-fb56, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N9, a DNS server.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0014 (2026-12-24, branch `cp-0014`, from main at 3203ab2, the merge of PR #17)
 - curriculum phase: the Build your own track. N1 to N4 and N8 are written. 14 of its 19 projects are still only staged.
 - changed in this block:
