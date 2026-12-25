@@ -4,6 +4,22 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0025 (2026-12-25, branch `cp-0025`, from main at c1055ee, the merge of PR #28)
+- curriculum phase: reading audit. **N9's sources are all read in full**, after E3's and E4's.
+- read in full this checkpoint: RFC 1034, 1035, 2181, 2308, 5452, 6891 and 8020.
+- corrected in N9 (`relight/build.js`): when "tc" is set, and that nothing of such a response is kept; records of one set with different TTLs; what "aa" covers after an alias; who may pass on an OPT record.
+- added to N9: how secondary servers copy a zone; aliases stand alone; names for addresses; the chance of a forgery, and the attack with ever new names; upper limits for "no"; four rules of RFC 1035 that no longer hold; six places where the lab does less than the standards. Two traps. The problem set has 12 questions (was 8). The lab is unchanged.
+- tests run this checkpoint (private scripts `dn/src.py`, `dn/forge.py`):
+  - RFC 5452's formula gives its figures of 10% after a day and 50% after a week. Its section 8.1 (50% in 7 seconds, 116 hours) only comes out with one server and not 2.5. The lesson says so.
+  - Two forgeries against the private solution of the lab: a false referral is refused; a false alias within the zone is believed and replaces the remembered address. The first draft of the text had claimed the referral.
+  - The lab's checker with the private solution: all checks pass. N9's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- artifact: version 1798231040-4314, private.
+- blockers: B1 and B9 open.
+- open question for later: whether the lab should demand RFC 2181's order of trust, which would stop the replacement. It would need a new check, and solutions that pass today would fail.
+- next contract: N5 on RFC 9110, 9112 and 6585 (about 86,000 words), then N8 (Cox 1 to 3, Kernighan, Thompson 1968), then 6.046J.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0024 (2026-12-25, branch `cp-0024`, from main at e6eb099, the merge of PR #27)
 - curriculum phase: reading audit. **E4's sources are all read in full**, as E3's are.
 - read in full this checkpoint: Lamport 1978 with its appendix; Herlihy and Wing 1990 with its appendices; Terry and others 1994; the Spanner paper 2012 with its appendix; Kleppmann 2016; MIT 6.5840 lectures 8 and 12, and their questions and answers. The text of the two older papers comes from scans, so some formulas and all drawings are damaged there.
