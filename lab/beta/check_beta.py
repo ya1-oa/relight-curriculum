@@ -221,6 +221,11 @@ if want(3):
         a.CMOVE(9, 4).HALT()
         m = machine(a); m.run()
         if m.get(2) != 8 or m.get(4) != 9 or m.get(3) != 0: return 'JMP(Ra, Rc) must set Rc to PC + 4 and jump to Reg[Ra]'
+        a = X.Asm(); a.CMOVE(0x20, 1).JMP(1, 1).HALT()
+        while a.here() < 0x20: a.word(0)
+        a.CMOVE(9, 4).HALT()
+        m = machine(a); m.run()
+        if m.get(4) != 9 or m.get(1) != 8: return 'JMP(R1, R1) must read the target before it writes the link'
         a = X.Asm(); a.CMOVE(0x23, 1).JMP(1, 31).HALT()
         while a.here() < 0x20: a.word(0)
         a.CMOVE(5, 4).HALT()
@@ -258,15 +263,15 @@ if want(3):
             for r in range(1, 27): a.label(f'j{r}').word(junk[r])
             X.fib_procedure(a)
             trace = []
-            m = machine(a, hook=lambda k, ad, w: trace.append((k, ad, w)) if k == 'd' else None)
+            m = machine(a, hook=lambda k, ad, w: trace.append((k, ad)))
             m.run(2 * 10 ** 6)
             if m.get(0) != fibs[n]: return f'fib({n}) returned {m.get(0)} in R0, expected {fibs[n]}'
             if m.get(X.SP) != 0x2000: return f'after fib({n}) and DEALLOCATE(1), SP should be back at 0x2000, got {m.get(X.SP):#x}'
             if m.get(X.BP) != 0x1234: return f'fib must restore BP; got {m.get(X.BP):#x}'
             for r in range(1, 27):
                 if m.get(r) != junk[r]: return f'fib({n}) changed R{r}; the convention saves and restores every register but R0'
-            pushes = [ad for k, ad, w in trace if w and 0x2000 <= ad < 0x3000]
-            if n >= 2 and max(pushes) < 0x2000 + 4 * 4 * 2: return 'fib must recurse, building a frame on the stack for each call'
+            calls = trace.count(('i', a.labels['fib']))
+            if calls < n: return f'fib({n}) entered fib {calls} times; it must call itself for n - 1 and n - 2'
         return True
     check(3, 'fib in Beta assembly: recursive, argument read from the stack, every register but R0 preserved', t_fib)
 

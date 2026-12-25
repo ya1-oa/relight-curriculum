@@ -3,22 +3,21 @@
 Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Start here (state on 2026-12-25)
-- Everything up to CP-0028 is merged into `main` and is in the field book. 68 of 90 modules are written (76%). Pull requests 33 and 34 only tidied files.
+- Everything up to CP-0029 is merged into `main` and is in the field book. 69 of 91 modules are written (76%). Pull requests 33 and 34 only tidied files.
 - Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).
-- **Next work:** the unread 6.004 worksheets, for F1; then 6.042J, for F2. The learner is starting at D0, F1, F2, so these come first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
-- **Not tested:** F1's processor lab (F1-5, F1-6), because its reference solution is missing.
+- **Next work:** 6.042J, for F2 (6.004 is done, see CP-0029). The learner is starting at D0, F1, F2, so this comes first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
 - **Standing rules from the user:** read every source in full before writing from it, no partial work, say plainly what is unfinished. The user answered "Always and yes proceed" to merging finished curriculum pull requests of this repository once their tests pass; tell them what was merged. Write lessons as plain textbook prose, without the persona in the Project instructions.
 - **Private solutions, source checks and test scripts** are in the claude.ai Project under `relight-private/`, not here. In a new workspace, download them into `private/` and list that folder in `.git/info/exclude`.
 - **Open problem (B1):** this repository is public and `tools/res2/*.json` holds exercise solutions. Only the user can change the visibility (GitHub: Settings, General, Danger Zone).
 - A new workspace has none of the downloaded papers. Course texts are in `mit/`; papers must be fetched again.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798238083-21c3` at CP-0028; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798239984-9812` at CP-0029; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
   - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
-  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J.
+  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
@@ -43,8 +42,7 @@ READING_AUDIT.md is the full list, module by module, with the order of work. Kee
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
-  - 6.004 (in part): the worksheets on information, the instruction set, procedures and stacks, and caches (problems 1 and 2); the concept lists of the combinational-logic and FSM worksheets; the lecture transcripts on adder delay and the carry-select adder (8.2.2), assembly language (10.2.1), direct-mapped caches (14.2.7) and two’s complement arithmetic. Several worksheet answer files in the extraction are images only, so the problem set’s answers were worked out and, for the cache problems, checked by running the lab’s reference.
-  - 6.004, added for H1: lecture 14 segments 2-01 to 2-04 (memory technologies) and lecture 16 segment 2-04 (page map size).
+  - 6.004: the transcripts of all 21 lectures and all 17 worksheets with their answers (CP-0029). Not the figures on the slides.
   - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
   - 6.006: all 20 lecture notes and all 19 recitations. Not the problem sets, problem sessions, quizzes and transcripts.
@@ -53,7 +51,7 @@ READING_AUDIT.md is the full list, module by module, with the order of work. Kee
   - 18.06 (in part, for F2): the notebooks on projections, matrix multiplication perspectives and linear transformations, from `mitmath/1806` on GitHub.
   - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
   - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
-- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.858 and 6.172 (READING_AUDIT.md has the exact state). The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
+- **Not read:** everything else, including the rest of 6.828, 6.042J, 6.858 and 6.172 (READING_AUDIT.md has the exact state). The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
 - **Missing from the library:** 6.005/6.031 (its Spring 2016 readings can be read on OCW), 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work

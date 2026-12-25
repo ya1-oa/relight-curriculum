@@ -4,6 +4,28 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0029 (2026-12-25, branch `cp-0032`, from main at 02658ad, the merge of PR #35)
+- curriculum phase: reading audit, and one new module from a course that is now read. **69 of 91 modules are written (76%).**
+- read in full this checkpoint: MIT 6.004 (Spring 2017): the transcripts of all 21 lectures (about 173,000 words) and all 17 worksheets with their answers. The answers of 15 are handwritten scans and were read as images. Not read: the figures on the lecture slides, and the course notes that some lectures mention, which aren't in the library. An interview about the course and a podcast are not course content.
+- new: **F1b, The machine: gates, clocks, pipelines and shared memory** (`relight/machine.js`, after F1). A worked example, a 22-question problem set, a written defence.
+- new lab `lab/machlab/`, four parts, 14 checks: delays and sums of products; clocks, states and pipelines; a compiler and the pipelined Beta; virtual memory, strong priorities, MESI.
+- added to F1: codes for pairs of symbols; why arguments are pushed last first and why PUSH moves SP first; what a conflict and a block size cost; reading a stack; four questions. F1 had no statement that contradicts 6.004.
+- corrected in the beta lab's checker: it rejected a correct `fib` that saves only one register. It now counts the calls. It also tests a JMP whose link register is its target.
+- slips in the transcripts are listed in F1b.
+- `tools/stages.mjs` and `tools/audit.js` now load `algo3.js` and `machine.js` too.
+- tests run this checkpoint (private scripts in `bt/` and `mc/`):
+  - beta has a solution again. It passes the checker ten times in a row. 39 deliberate faults: 38 caught, the other is equivalent.
+  - machlab: the solution passes 100 times in a row; the starter fails all 14. 53 deliberate faults: 52 caught, the other is equivalent.
+  - Both labs also pass in browser Python (Pyodide 0.27.5), and through the page, except beta's parts 2 and 4, which ran in the harness in Node only.
+  - The numbers in F1b and in F1's additions are computed by script. The problem sets of F1 (21) and F1b (22) were answered through the page, all right.
+  - Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- not run: the stored exercise solutions in `tools/res2`, and the other labs, which didn't change.
+- artifact: version 1798239984-9812, private.
+- blockers: B1 and B9 open.
+- next contract: 6.042J for F2: the rest of the textbook and the 35 sessions. Then the problem sets of 6.046J and 6.006.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0028 (2026-12-25, branch `cp-0028`, from main at ed1768a, the merge of PR #31)
 - curriculum phase: reading audit, and one new module from a course that is now read. **68 of 90 modules are written (76%).**
 - read in full this checkpoint: MIT 6.046J, all 24 typed lectures and all 11 recitations (about 56,000 words, from the text layer; figures aren't in it). The handwritten versions of the lectures have no text and weren't read. The problem sets, quizzes and the final (about 50,000 words) aren't read.
