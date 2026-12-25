@@ -4,6 +4,26 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0028 (2026-12-25, branch `cp-0028`, from main at ed1768a, the merge of PR #31)
+- curriculum phase: reading audit, and one new module from a course that is now read. **68 of 90 modules are written (76%).**
+- read in full this checkpoint: MIT 6.046J, all 24 typed lectures and all 11 recitations (about 56,000 words, from the text layer; figures aren't in it). The handwritten versions of the lectures have no text and weren't read. The problem sets, quizzes and the final (about 50,000 words) aren't read.
+- new: **F5, Algorithms III: proofs, coins, flows and hard problems** (`relight/algo3.js`, after F4). Eighteen lesson sections, a worked example, a 12-question problem set, a written defence.
+- new lab `lab/hardlab/`, four parts, 18 checks: meetings, selection, Freivalds; skip list, perfect hashing; flow, cut, matching, elimination; vertex cover twice and exact, round trip, partition scheme, a reduction.
+- added to F4: schedules as difference constraints (lecture 11). F3 and F4 had no statement that contradicts 6.046J.
+- six mistakes in the notes are listed in F5.
+- tests run this checkpoint (private scripts `hr/src.py`, `hr/pset.py`, `hr/mut.py`):
+  - The solution passes the checker ten times in a row, and all four parts in browser Python (Pyodide 0.27.5 with the app's own harness, in Node).
+  - 41 deliberate faults: 37 caught. The other four are equivalent or valid other ways.
+  - The numbers in the lesson are measured, the problem set's answers computed.
+  - mathlab, dslab, graphlab, treelab and httplab parts 1 to 3 also pass in browser Python.
+  - The 66 stored exercise solutions pass. The seven problem sets of F1 to F5 were answered through the page, all right. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- not tested: the beta lab in F1, since no solution of it is at hand.
+- artifact: version 1798238083-21c3, private.
+- blockers: B1 and B9 open.
+- next contract: 6.004's worksheets for F1, then 6.042J for F2, because the learner starts there. Then 6.046J's and 6.006's problem sets.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0027 (2026-12-25, branch `cp-0027`, from main at ab1748a, the merge of PR #30)
 - curriculum phase: reading audit. **N8's articles are all read in full.** With E3, E4, N9 and N5 that makes five modules.
 - read in full this checkpoint: Russ Cox's articles 1 to 3 (2007, 2009, 2010); Kernighan's text on Pike's matcher; Thompson 1968 (from the scan's text layer; its small drawings and some machine code are damaged there). The graphs in Cox's articles can't be read from the text, only the numbers in it. Of the sources of Go and RE2, only the cited parts are read. Cox's fourth article, on the trigram index, isn't used and wasn't read.
