@@ -4,6 +4,25 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0032 (2026-12-25, branch `cp-0036`, from main at c5d9f71, the merge of PR #39)
+- curriculum phase: depth. The user said that a learner must not have to look things up or be confused by the language. 71 of 93 modules are written, as before. **F1 and F2 were summaries of their courses. They now teach from the beginning.**
+- F1: rewritten, 18 sections, the page has about 8,900 words (was 3,600). New: processes and streams with real output, hashes, binary and hexadecimal, logarithms, entropy and Huffman by hand, two's complement by hand, gates and an adder column by column, one instruction encoded by hand, a program traced step by step, a stack frame built word by word, a cache trace.
+- F2: rewritten, 14 sections, about 9,000 words (was 4,500). New: vectors, lengths and the dot product; matrices; a line fitted by hand; induction with a first example; binary search and fast powers traced; congruence; Euclid and the Pulverizer line by line; why inverses exist; proofs of Fermat's theorem and of phi(pq); RSA with numbers that can be checked by hand; probability from the start.
+- F2a: how the words are written in mathematics and in code, tables for the examples, clauses worked out, quantifier signs, sets and relations with a small example, joins. F2b: six slogans replaced by plain statements.
+- the hour estimates of F1 and F2 are removed. They came from the first outline and were never measured.
+- new tool `tools/terms.mjs`: words that a lesson uses before it explains them. 58 of 293 are listed for F1 to F2b. They were read one by one: headings, everyday words, or a pointer to the section that explains them. One real gap (probability in F1) is closed.
+- sources: nothing new was read. The sections on binary numbers, vectors and matrices use standard definitions. The rest rests on the sources already recorded.
+- tests run this checkpoint:
+  - The traces (shell output, Beta program and its words, cache, Euclid, binary search, fast powers, RSA) come from running them. Simple sums were done by hand.
+  - All problem sets were answered through the page, all right. The labs beta (two starters), prooflab and oddslab pass through the page. Every module and case page at 390 and 1280 px, no page errors, no overflow of the page. Four boxes of real output in F1 and two tables in F2a scroll sideways on a phone.
+- not run: `tools/res2`, mathlab, toollab. The exercises and labs didn't change.
+- **still written as summaries:** F1b, F3, F4 and F5 are dense. The modules after them haven't been checked for this.
+- artifact: version 1798242017-1145, private.
+- blockers: B1 and B9 open.
+- next contract: F1b to the same standard. Then 6.042J chapters 9 to 15, 20 and 21, and F3, F4 and F5.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0031 (2026-12-25, branch `cp-0035`, from main at 24f7823, the merge of PR #38)
 - curriculum phase: reading audit, and one new module. **71 of 93 modules are written (76%).**
 - read in full this checkpoint, of the 6.042J textbook: the problems of chapters 5, 8 and 16 to 19, and chapters 1 to 4 with their problems (about 73,000 words, from the text layer; figures aren't in it, and some overbars and exponents are lost there). With CP-0030, chapters 1 to 5, 8 and 16 to 19 are done. The problems were read as sources of ideas; not every one was worked out.

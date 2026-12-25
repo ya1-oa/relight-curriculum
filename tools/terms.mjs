@@ -1,0 +1,18 @@
+// Which technical words does a lesson use before it explains them? node tools/terms.mjs [MODULES in reading order]
+// A word counts as explained where it first stands in <b>…</b>. This lists earlier uses, for a person to judge.
+import fs from 'fs'; import vm from 'vm';
+const c = {}; c.window = c; vm.createContext(c);
+for (const f of ['resplan', 'residency', 'hardware', 'projects', 'build', 'data', 'algo3', 'machine', 'chance', 'proof']) vm.runInContext(fs.readFileSync(`relight/${f}.js`, 'utf8'), c);
+const mods = process.argv.length > 2 ? process.argv.slice(2) : ['F1', 'F1b', 'F2a', 'F2', 'F2b'];
+const all = mods.map(m => [m, String(c.RES[m].lesson).replace(/<pre>[\s\S]*?<\/pre>/g, ' ')]);
+const seen = new Set(); let before = '', n = 0;
+for (const [m, t] of all) {
+  for (const x of t.matchAll(/<b>([^<]{3,40})<\/b>/g)) {
+    const w = x[1].replace(/[.:,?]+$/, '').toLowerCase(); if (seen.has(w) || /[.?!]| (is|are|do|does|the|a) /.test(w)) continue; seen.add(w);
+    const text = (before + ' ' + t.slice(0, x.index)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const i = text.search(new RegExp('(^|[^\\p{L}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?([^\\p{L}]|$)', 'iu'));
+    if (i >= 0) { n++; console.log(`${m}  ${w}: …${text.slice(Math.max(0, i - 50), i + w.length + 30)}…`); }
+  }
+  before += ' ' + t;
+}
+console.log(`${seen.size} terms, ${n} used before they are explained`);
