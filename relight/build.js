@@ -1,4 +1,4 @@
-// Level L13, Build your own: the written modules N1 to N4 and the staged projects, from CodeCrafters and build-your-own-x. Loaded after projects.js.
+// Level L13, Build your own: the written modules N1 to N4 and N8 and the staged projects, from CodeCrafters and build-your-own-x. Loaded after projects.js.
 {
 const P = window.RESPLAN, R = window.RES;
 const ref = (id, title, url, kind, assignment) => { P.refs[id] = { id, title, url, kind, assignment }; };
@@ -7,6 +7,9 @@ ref('wasmspec', 'WebAssembly Core Specification', 'https://webassembly.github.io
 ref('byox', 'CodeCrafters · build-your-own-x, a list of guides', 'https://github.com/codecrafters-io/build-your-own-x', 'List', 'Choose by the thing you want to build, then by language. The quality varies.');
 ref('xv6book', 'xv6: a simple, Unix-like teaching operating system (MIT), source of the book', 'https://github.com/mit-pdos/xv6-riscv-book', 'Book', 'Chapter 1: processes, descriptors, pipes. The chapter is unix.tex in the repository.');
 ref('gitformats', 'Git’s documentation of its formats: loose objects, packs, and the pack and HTTP protocols', 'https://git-scm.com/docs/gitformat-pack', 'Documentation', 'The pages gitformat-loose, gitformat-pack, gitprotocol-common, gitprotocol-pack and gitprotocol-http.');
+ref('pikematcher', 'A Regular Expression Matcher, code by Rob Pike, explained by Brian Kernighan (from Beautiful Code)', 'https://www.cs.princeton.edu/courses/archive/spr10/cos333/beautiful.html', 'Article', 'The short backtracker, and what makes it slow.');
+ref('goregexp', 'The regexp package of Go, by Russ Cox: exec.go and syntax/compile.go', 'https://github.com/golang/go/tree/master/src/regexp', 'Source code', 'Read it after your part 3 works. Its comments link to Cox’s articles, which explain the method at length.');
+ref('re2src', 'RE2, source of the stored automaton: dfa.cc', 'https://github.com/google/re2/blob/main/re2/dfa.cc', 'Source code', 'The comments at the beginning, and ResetCache.');
 ref('codecrafters', 'CodeCrafters · Build your own…', 'https://codecrafters.io', 'Practice', 'Tests your program stage by stage, in your own editor. See the site for what is free.');
 P.levels.push(['L13', 'Build your own', 'Programs you use every day, written again from nothing. The staged ones follow the stages that CodeCrafters publishes, each tied to the modules that explain it.', 'The modules each project names.']);
 P.modules.push({ id: 'N1', level: 'L13', title: 'A compiler to WebAssembly', track: 'Build your own', hours: null, project: 'Build your own', own: true, refs: [] });
@@ -23,9 +26,7 @@ staged('N6', 'Redis', 'Build your own', `C4, F3, R5`, `CodeCrafters, <i>Build yo
 staged('N7', 'A reader for SQLite files', 'Build your own', `B2, B3`, `CodeCrafters, <i>Build your own SQLite</i>: https://codecrafters.io/challenges/sqlite . SQLite’s description of its file format: https://www.sqlite.org/fileformat2.html`,
   [`Read the header and the table of tables.`, `Count and print rows from one page.`, `WHERE, then tables that take many pages.`, `Search with an index instead of reading everything.`],
   `Its tests, and the page reads counted against the costs you predict with B2’s formulas.`);
-staged('N8', 'grep, and a regular expression engine', 'Build your own', `X3, F4`, `CodeCrafters, <i>Build your own grep</i>: https://codecrafters.io/challenges/grep . MIT 6.005, reading 17, on regular languages.`,
-  [`Characters, classes and anchors.`, `One or more, zero or one, alternation.`, `Backreferences, which no regular grammar can express.`, `Files, folders and highlighting.`],
-  `Its tests. Then the same patterns without backreferences on an automaton, and a pattern that takes the first version exponential time and the second linear.`);
+P.modules.push({ id: 'N8', level: 'L13', title: 'grep, and a regular expression engine', track: 'Build your own', hours: null, project: 'Build your own', own: true, refs: [] });
 staged('N9', 'A DNS server', 'Build your own', `C4`, `CodeCrafters, <i>Build your own DNS server</i>: https://codecrafters.io/challenges/dns-server . RFC 1035.`,
   [`Write a header, a question and an answer as bytes.`, `Parse the same three.`, `Parse names that are compressed by pointing at earlier bytes.`, `Forward a question to another server.`],
   `Its tests, <code>dig</code> as the client, and a hostile packet whose compressed name points at itself.`);
@@ -437,5 +438,111 @@ ex: [
 viva: { q: `Why does Git name objects by their hash, and what does it gain and not gain from that when it clones a repository from a stranger?`, points: [`Equal contents have one id, so they are stored and sent once`, `A changed bit is noticed, because the hash is computed again`, `An id stands for everything it leads to, so a few <code>have</code> lines describe a whole history`, `References are the only part that changes, and changing one is a small step at the end`, `The hash is computed over the header and the uncompressed content, so storage can change from loose to packed without changing ids`, `A correct hash doesn’t make content harmless: names in trees must be checked before files are written`, `The checks don’t cover two programs writing at once, or the index`] },
 reads: ['gitformats', 'codecrafters', 'byox'],
 gate: `All 26 checks pass three times with new seeds, you have cloned a repository of your own from GitHub, the problem set is done, and you can take a delta apart byte by byte.`
+};
+
+R.N8 = {
+why: `In X3 you saw that a regular grammar is one whose rules fit into a single expression, and in N1 and N2 you wrote parsers. Here you build the engine that runs a pattern, twice. The first version tries one possibility after another, and some short patterns keep it busy for hours. The second follows all possibilities at once and never needs more than the length of the pattern times the length of the text. Around it you build a small <code>grep</code>, in the order of CodeCrafters’ stages.`,
+lesson: `
+<h3>A pattern is a small language</h3>
+<p>The pattern <code>ab*|c</code> has an order of its own. Repetition binds most tightly, then one-after-the-other, then <code>|</code>. So it means <code>(a(b*))|c</code>. As a grammar, with one rule for each level:</p>
+<pre>alt    = cat ( "|" cat )*
+cat    = rep*
+rep    = atom ( "*" | "+" | "?" | "{" numbers "}" )?  "?"?
+atom   = character | class | "(" alt ")" | "^" | "$" | reference</pre>
+<p>This is recursive descent, as in N1: one function for each rule. The result is a tree. Two details are easy to miss. A <code>cat</code> may be empty, because <code>a|</code> and <code>()</code> are allowed. And groups are numbered by their <i>opening</i> bracket, so take the number before you parse what is inside.</p>
+<h3>Trying one way after another</h3>
+<p>The direct way to match follows the tree. To match <code>xy</code>, match x, and then y where x ended. But x may be able to end in several places. In <code>a*ab</code> on the text <code>aaab</code>, <code>a*</code> can take three, two, one or no characters, and only the choice of two leads to a match.</p>
+<p>So a function that returns one end isn’t enough. Give each function a second argument instead: <i>what has to come afterwards</i>.</p>
+<pre>match(node, i, rest):   true if node matches at i, up to some e, and rest(e) is true</pre>
+<p>For a character: test it, and call <code>rest(i + 1)</code>. For <code>x|y</code>: try x with the same rest, and if that fails, y. For <code>x*</code>: try x with the rest “the same repetition again”, and if that fails, call the rest right away. Such an argument is called a <b>continuation</b>. This method is called <b>backtracking</b>, since a failure leads back to the last choice.</p>
+<p>Rob Pike’s matcher, which Brian Kernighan explains in <i>Beautiful Code</i>, does this in about 30 lines of C for a smaller language. It has only single characters before <code>*</code>, so a loop is enough there.</p>
+<h3>Which match?</h3>
+<p><code>grep</code> could be content with yes or no. To show the match, one has to be chosen, and there are two traditions.</p>
+<ul><li><b>First by order.</b> Perl, Python, JavaScript and Go take the match that a backtracker would find first. In <code>a|ab</code>, the left side comes first, so on the text <code>ab</code> the match is <code>a</code>.</li><li><b>Longest.</b> POSIX tools such as <code>grep</code> take the longest of those that begin furthest left: <code>ab</code>.</li></ul>
+<p>This lab uses the first rule. A greedy <code>x*</code> prefers one more round to stopping. The reluctant <code>x*?</code> prefers stopping. This order is a part of the result. It isn’t only a matter of speed.</p>
+<h3>Two traps of repetition</h3>
+<p><b>Rounds without characters.</b> In <code>(a*)*</code> on the text <code>b</code>, the inner part matches nothing, successfully. The outer star could repeat that for ever. So a further round counts only if it has used up at least one character.</p>
+<p><b>Groups that must be forgotten.</b> A group stores where it matched. If the attempt fails later, the stored place has to go back to what it was before. Otherwise a group shows a text from an attempt that was given up.</p>
+<h3>How slow can it get?</h3>
+<p>Take n times <code>a?</code> and then n times <code>a</code>, on a text of n letters a. For n = 3 the pattern is <code>a?a?a?aaa</code> and the text <code>aaa</code>. The only match lets every <code>a?</code> take nothing. But each of them prefers to take a letter, so the backtracker tries that first.</p>
+<p>We counted the comparisons of a pattern character with a text character in a correct solution:</p>
+<div class="scroll"><table class="tb"><thead><tr><th>n</th><th>Trying one after another</th><th>All at once</th></tr></thead><tbody><tr><td>5</td><td>111</td><td>40</td></tr><tr><td>10</td><td>6,143</td><td>155</td></tr><tr><td>15</td><td>278,527</td><td>345</td></tr><tr><td>20</td><td>11,534,335</td><td>610</td></tr></tbody></table></div>
+<p>The first column is (n + 2) × 2^(n − 1) − 1, and the second n(3n + 1)/2. Python’s <code>re</code> is a backtracker too, much faster in each step, but with the same growth. On the machine where this was written it needed 0.57 s for n = 24 and 2.4 s for n = 26. Two more letters cost four times the time.</p>
+<p>This matters when a pattern meets texts from strangers. <code>(a+)+b</code> looks harmless, and a text of 30 letters a without a b keeps a backtracker busy for a very long time. That is an attack with its own name, <b>ReDoS</b>. A server can be stopped by one line of input.</p>
+<h3>All ways at once</h3>
+<p>The backtracker does the same work many times. At position 7, in the same place of the pattern, the future doesn’t depend on how it came there. So there are only (places in the pattern) × (positions in the text) different situations.</p>
+<p>Translate the tree into a program. Four kinds of instructions are enough for matching:</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Instruction</th><th>Meaning</th></tr></thead><tbody><tr><td><code>char c</code></td><td>if the present character is c, go on with the next instruction at the next position</td></tr><tr><td><code>jmp x</code></td><td>go on at x</td></tr><tr><td><code>split x, y</code></td><td>go on at x <i>and</i> at y, and prefer x</td></tr><tr><td><code>match</code></td><td>the pattern has matched</td></tr></tbody></table></div>
+<p>Repetition and choice become:</p>
+<pre>x*     L1: split L2, L3
+       L2: (x)
+           jmp L1
+       L3:
+
+x|y    L1: split L2, L3
+       L2: (x)
+           jmp L4
+       L3: (y)
+       L4:</pre>
+<p>For the reluctant forms, exchange the two targets of the split. <code>x+</code> is x followed by <code>x*</code>, and <code>x{2,4}</code> is <code>xx</code> followed by two optional copies. This is a <b>nondeterministic automaton</b> in the form of a program. The construction goes back to Ken Thompson, and Go’s <code>regexp</code> package and RE2, which Russ Cox wrote, use it.</p>
+<p>Run it with a list of places, called <b>threads</b>. For each character of the text:</p>
+<ol><li>Follow every <code>jmp</code> and <code>split</code> at once, until only <code>char</code> and <code>match</code> are left in the list.</li><li>Compare each <code>char</code> in the list with the character. Those that fit put their next instruction into the list for the next position.</li></ol>
+<p><b>Each place stands in a list at most once.</b> If a second thread arrives at the same place, drop it. That single test makes the method fast: a list is never longer than the program, so the work is at most length of the program × length of the text. It also stops the rounds without characters, because they return to a place that is already in the list.</p>
+<h3>Keeping the order</h3>
+<p>Yes or no is easy now. To get the <i>same match</i> as the backtracker, the list must have an order: the thread that the backtracker would try first stands first.</p>
+<ul><li><code>split x, y</code> adds everything that x leads to, and then everything that y leads to.</li><li>If two threads meet in one place, the first stays. It is the preferred one.</li><li>If <code>match</code> is reached in the list, note the result, and <b>drop all threads after it</b>. They are less preferred. The threads before it go on, since they may still find a match that is preferred.</li><li>To search anywhere in the text, add a new thread at the beginning of the program at every position, <i>at the end</i> of the list, as long as no match has been found. Earlier beginnings stay ahead.</li></ul>
+<p>For groups, each thread carries its own positions, and an instruction <code>save k</code> stores the present position there. When a thread splits, both continue with the same values. A change must not reach the other thread, so copy before you store.</p>
+<h3>Looking up instead of computing</h3>
+<p>If only yes or no is asked, the order doesn’t matter, and the list is a <i>set</i> of places. The next set depends only on the present set and on the character. So it can be computed once and stored: sets are the states, and the stored steps form a <b>deterministic automaton</b>. After that, each character costs one look-up.</p>
+<p>How many states can there be? For <code>(a|b)*a(a|b)(a|b)…</code> with k characters after the a, the automaton has to remember for each of the last k + 1 characters whether it was an a. We counted 8 states for k = 2 and 512 for k = 8, which is 2^(k + 1). Computing all of them in advance can fail.</p>
+<p>So compute them <b>when they are needed</b>. A text of n characters needs at most n of them, and ordinary patterns need a few. If the memory is full, throw all of them away and go on from the present state. RE2 does this. It also watches how often that happens, and changes to the list method if the store doesn’t pay any more.</p>
+<h3>What no automaton can do</h3>
+<p><code>^(a*)b\\1$</code> matches a text with the same number of letters a on both sides of the b. Suppose that an automaton with a fixed number of states could do that. After <code>a</code>, <code>aa</code>, <code>aaa</code> and so on, it must be in a different state each time, because different continuations are right. With more such texts than states, two of them lead to the same state. Then it treats both alike, and one of the answers is wrong.</p>
+<p>So references are outside of what these automata can recognise, although their notation is usually called “regular expression”. Go and RE2 leave them out for that reason. The lab’s <code>grep</code> looks at the pattern first, and takes the slow method only if a reference is there.</p>
+<h3>How you know it is right</h3>
+<p>The checks make thousands of random patterns, and compare the match and all groups with Python’s <code>re</code>. For parts 2 and 3 that is a strong test, since the two were written in quite different ways. For the speed, the texts count how often they are read.</p>
+<p>The comparison avoids captured groups in rounds without characters. Engines differ there, and Go’s own source has a special case for the order of such rounds. The lab also leaves out letters without regard to case, <code>\\b</code>, look-ahead, and characters that consist of several code points.</p>`,
+example: `<p><b>By hand: a list of threads.</b> The pattern is <code>(?:a|ab)b?</code> and the text <code>ab</code>. The program:</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Place</th><th>Instruction</th></tr></thead><tbody><tr><td>0</td><td>split 1, 3</td></tr><tr><td>1</td><td>char a</td></tr><tr><td>2</td><td>jmp 5</td></tr><tr><td>3</td><td>char a</td></tr><tr><td>4</td><td>char b</td></tr><tr><td>5</td><td>split 6, 7</td></tr><tr><td>6</td><td>char b</td></tr><tr><td>7</td><td>match</td></tr></tbody></table></div>
+<p><i>Position 0, character a.</i> Begin at 0. The split leads to 1 and then to 3. The list is <b>1, 3</b>.</p>
+<ul><li>Thread 1 fits. Next is 2, which jumps to 5, which splits into 6 and 7.</li><li>Thread 3 fits. Next is 4.</li></ul>
+<p><i>Position 1, character b.</i> The list is <b>6, 7, 4</b>, in this order. (No thread for a new beginning is added behind them, or it would be 1, 3 again. We leave them out here, since they can’t win.)</p>
+<ul><li>Thread 6 fits. Next is 7.</li><li>Thread 7 is a match, from 0 to 1. Note it, and drop thread 4.</li></ul>
+<p><i>Position 2, the end.</i> The list is <b>7</b>. It is a match from 0 to 2. It came from a thread that stood before the first match, so it replaces that.</p>
+<p>The result is <code>ab</code>, found with the left side, <code>a</code>, and then <code>b?</code>. The right side, <code>ab</code>, would give the same text. But thread 4 was dropped, as the backtracker would never have come to it.</p>
+<p><b>The same with a reluctant repetition.</b> The pattern is now <code>(?:a|ab)b??</code>. Instruction 5 becomes <code>split 7, 6</code>. At position 1 the list is <b>7, 6, 4</b>. Thread 7 comes first: a match from 0 to 1, and both others are dropped. The list for position 2 is empty, so the search is over. The result is <code>a</code>.</p>
+<p>One exchanged pair of numbers has changed the result. That is all the difference between greedy and reluctant.</p>`,
+traps: [`Returning a single end from the matcher. A part can end in several places, and the first may be the wrong one.`, `Not undoing a group when an attempt fails.`, `Repeating a round that used no characters.`, `Taking the number of a group after its content was parsed.`, `Allowing the same place twice in a list. The result stays right, and the time grows exponentially again.`, `Stopping at the first match in the list method. Threads before it may still win.`, `Letting threads share one list of group positions.`, `Starting the whole search again at each position. <code>a*b</code> on a long row of a’s then takes the square of the length.`, `Testing <code>^</code> against the start of the search and not of the text. <code>grep -o '^a'</code> would then find every a in <code>aaa</code>.`, `Computing all states of the automaton in advance.`],
+ex: [
+ { id: 'N8-1', title: `relab part 1: the parser`, task: `Turn a pattern into a tree, and refuse what makes no sense.`,
+   script: { file: 'check_relab.py', key: 're_check', starter: 're_starter', yours: 'relab.py', needs: 'Python 3.8 or later', web: true, run: 'python3 check_relab.py 1' },
+   done: [`5 of 5 for part 1.`, `On paper: the tree of <code>a|b(c|)*?d</code>.`], hints: [`Write the grammar first, with one function for each rule. Where does each function stop?`, `<code>show(parse(...))</code> prints a tree.`, `What does <code>cat</code> return if there is only one part? And if there is none?`, `In brackets, read one item, and then look whether a <code>-</code> follows that isn’t the last character.`] },
+ { id: 'N8-2', title: `relab part 2: trying one way after another`, task: `Write the backtracker, with groups and references.`,
+   script: { file: 'check_relab.py', key: 're_check', starter: 're_starter', yours: 'relab.py', needs: 'Python 3.8 or later', web: true, run: 'python3 check_relab.py 2' },
+   done: [`6 of 6 for part 2.`, `The number of comparisons for <code>a?a?aa</code> on <code>aa</code>, counted by hand and by your program.`], hints: [`Begin with characters, <code>cat</code> and <code>alt</code>. Which function does the last part of a <code>cat</code> receive as its rest?`, `What must the rest of a group do before it calls the rest that it was given, and what if that one fails?`, `For a repetition, count the rounds. When may it stop, and when may it go on?`] },
+ { id: 'N8-3', title: `relab part 3: all ways at once`, task: `Get the same matches in one pass over the text.`,
+   script: { file: 'check_relab.py', key: 're_check', starter: 're_starter', yours: 'relab.py', needs: 'Python 3.8 or later', web: true, run: 'python3 check_relab.py 3' },
+   done: [`5 of 5 for part 3.`, `The lists for <code>a+?b?</code> on <code>aab</code>, written out position by position.`], hints: [`Print the program of a small pattern, and run it on paper before you write the loop.`, `In which order do the two targets of a split go onto a stack, if the preferred one is to come out first?`, `If the match is right and a group is wrong: which two threads share something?`, `When exactly is a new beginning added, and at which end of the list?`] },
+ { id: 'N8-4', title: `relab part 4: a stored automaton, and grep`, task: `Compute states when they are needed, and build the program around the engine.`,
+   script: { file: 'check_relab.py', key: 're_check', starter: 're_starter', yours: 'relab.py', needs: 'Python 3.8 or later', web: true, run: 'python3 check_relab.py 4' },
+   done: [`6 of 6 for part 4.`, `Your <code>grep -c</code> on a real file agrees with the installed <code>grep -c -E</code> for three patterns.`], hints: [`What makes two states equal? Choose a form of the set that can be a key in a dictionary.`, `<code>$</code> can only be decided at the end. What has to stay in the set until then?`, `If you empty the store, the present state must be put back. What about the step that you were just storing?`, `Which part of <code>grep</code> needs only yes or no, and which needs the places?`] },
+ { id: 'N8-5', title: `Problem set: order, programs and growth`, task: `Work these on paper, then check.`,
+   pset: { items: [
+     { q: `How many characters long is the match of <code>a|ab|abc</code> on the text <code>abc</code>, by the rule of this lab?`, ans: 1, tol: 0, sol: `The first alternative matches, so the others aren’t tried. POSIX <code>grep</code> would show 3.` },
+     { q: `And the match of <code>(?:a|ab|abc)$</code> on the same text?`, ans: 3, tol: 0, sol: `<code>a</code> and <code>ab</code> aren’t followed by the end. Only the third alternative leads to the end of the pattern.` },
+     { q: `How many groups does <code>((a)(?:b)(c(d)))</code> have?`, ans: 4, tol: 0, sol: `Count the opening brackets that aren’t followed by <code>?:</code>.` },
+     { q: `Translate <code>ab?c*</code> with the instructions of the lesson. How many instructions does the program have, with <code>match</code>?`, ans: 7, tol: 0, sol: `char a; split and char b; split, char c and jmp; match.` },
+     { q: `And <code>a{2,5}</code>, with one split for each optional copy?`, ans: 9, tol: 0, sol: `Two copies that must be there, three times split and char, and match: 2 + 6 + 1.` },
+     { q: `By the formula in the lesson, how many comparisons does the backtracker make for n = 12?`, ans: 28671, tol: 0, sol: `14 × 2^11 − 1 = 28,671.` },
+     { q: `A program has 50 instructions and the text 2,000 characters. The lists never hold more than one thread for each instruction. How many threads are processed at most, for the 2,000 characters?`, ans: 100000, tol: 0, sol: `50 × 2,000. How the threads came there doesn’t matter.` },
+     { q: `How many states does the automaton for <code>(a|b)*a(a|b)(a|b)(a|b)(a|b)(a|b)c</code> need for texts of a and b, by the count in the lesson?`, ans: 64, tol: 0, sol: `k = 5 characters follow the a before the c: 2^6 = 64.` }] },
+   done: [`8 of 8, with a line of explanation for each miss.`], hints: [`Write the program with numbered lines before you count anything.`] },
+ { id: 'N8-6', title: `Written defence: patterns from customers`, task: `Your web shop lets customers filter their orders with regular expressions of their own. The patterns run on your server. Write a page on how you keep it safe, before any code.`,
+   rubric: { prompt: `What exactly the danger is, which measures you choose, what each one costs the customers or you, and how you would test it.`,
+     points: [`The danger is named: with a backtracker, a short pattern and a short text can take exponential time, and one request blocks a worker.`, `The first choice is an engine with a guaranteed bound, such as RE2 or your part 3, and it is said what is lost: references and look-ahead.`, `The bound still depends on the pattern: <code>(a{1000}){1000}</code> makes a huge program. So the length of the pattern and the size of the program are limited too.`, `The length of the text is limited, or the work is cut into pieces.`, `A time limit is only a second line of defence: it needs a process or thread that can really be stopped, and Python’s <code>re</code> can’t be interrupted from another thread in the same process.`, `Checking patterns for dangerous shapes is mentioned with its weakness: such lists have gaps, and they reject harmless patterns.`, `The test: known bad patterns such as <code>(a+)+$</code> and the pattern from the lesson, with growing length. The time must grow in a straight line.`] },
+   done: [`Written before any code, then marked against the rubric.`], hints: [`What can a customer choose: the pattern, the text, or both?`, `Is a guaranteed bound of pattern × text always small enough?`] }],
+viva: { q: `Why does the list method never take exponential time, and how can it still find the same match as a backtracker?`, points: [`What happens later depends only on the place in the program and the position in the text, not on the way there`, `Each place stands in a list at most once, so the work is bounded by program × text`, `The list is ordered by preference, and the first thread that reaches a place keeps it`, `At a match, the threads behind it are dropped and those before it go on`, `Each thread carries its own group positions`, `References break the first point, because the future then depends on what a group has matched`, `The random comparison with another engine is strong evidence, and it leaves out cases in which engines differ`] },
+reads: ['pikematcher', 'goregexp', 're2src', 'mit6005', 'codecrafters', 'byox'],
+gate: `All 22 checks pass three times with new seeds, the problem set is done, and you can run a pattern of your own choice through the list method on paper, with the order of the threads.`
 };
 }
