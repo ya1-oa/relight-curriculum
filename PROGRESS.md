@@ -4,6 +4,27 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0018 (2026-12-25, branch `cp-0018`, from main at 91ddb2b, the merge of PR #21)
+- curriculum phase: L14, Distributed data. E1 and E2 are written, E3 to E6 are planned. Over the whole curriculum, 65 of 89 modules are written (73%): all 52 original ones, and 13 of the 37 newer ones.
+- changed in this block:
+  - **E2, columns, and formats that can change** (`relight/data.js`): eleven lesson sections, a worked example, an 8-question problem set, a written plan for changing a price.
+  - `lab/fmtlab/` (Python, 17 checks in 4 parts: fields with numbers, after Protocol Buffers; two schemas, after Avro; one column, after Parquet; a table with groups). Key `fm` in sdbkit.js. All parts run in the browser.
+  - Stage map: 24 planned modules in 6 stages.
+- sources read: Protocol Buffers' encoding guide (its last part only in extracts) and the sections of the proto3 guide on updating a message and on unknown fields; Parquet's Encodings.md on dictionaries and runs, and extracts of README.md and PageIndex.md, all directly from their repositories. Avro 1.12.0: the section on schema resolution directly, the rest through a page-reading tool. Avro's Java Resolver for unions.
+- a finding: Avro's specification takes the first matching schema of a union, and its Java code an exact match first. The lab follows the specification, and the lesson says so.
+- not confirmed from a source: the comparison of rows and columns at the end of the lesson, and SQL's rule about missing values, rest on general knowledge.
+- tests run this checkpoint:
+  - A private solution passes 15 seeds after the checker's last change, and 25 before it. The starter fails 17 of 17. All 84 broken variants are caught.
+  - The solution against Google's protobuf 7.36: 1,500 random messages with the same bytes, and 9,000 damaged ones with the same result, except for invalid UTF-8 and numbers of more than 64 bits, which the lab refuses. Against fastavro 1.14: about 54,000 pairs of schemas, no difference except for empty lists and maps whose elements couldn't be read.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The bytes in the worked example come from the solution.
+  - Every module and case page at 390 and 1280 px: 246 pages, no page errors, no overflow. 66 of 66 stored browser solutions.
+- not run: a comparison of part 3 with a real Parquet file, beyond the example in its documentation.
+- artifact: version 1798197905-a8af, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: E3, copies that disagree.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0017 (2026-12-25, branch `cp-0017`, from main at addb07c, the merge of PR #20)
 - curriculum phase: a new level, L14 Distributed data, asked for by the user. E1 is written, E2 to E6 are planned. Over the whole curriculum, 64 of 89 modules are written: all 52 original ones, and 12 of the 37 newer ones. The share fell from 76% to 72% because six modules were added.
 - changed in this block:
