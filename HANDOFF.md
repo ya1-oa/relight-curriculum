@@ -44,7 +44,7 @@ READING_AUDIT.md is the full list, module by module, with the order of work. Kee
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004: the transcripts of all 21 lectures and all 17 worksheets with their answers (CP-0029). Not the figures on the slides.
   - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
-  - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
+  - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015), the text of chapters 5, 8 and 16 to 19 without the problems at the end of their sections (CP-0030).
   - 6.006: all 20 lecture notes and all 19 recitations. Not the problem sets, problem sessions, quizzes and transcripts.
   - 6.046J: all 24 typed lectures and all 11 recitations (CP-0028). Not the problem sets, quizzes, final or transcripts.
   - Missing Semester 2026 (in part, for F1): the shell, version control and debugging lectures. CC BY-NC-SA; paraphrased. Source: GitHub, not `mit/`.
