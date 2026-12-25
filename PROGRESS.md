@@ -4,6 +4,25 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0030 (2026-12-25, branch `cp-0033`, from main at d4c0c84, the merge of PR #36)
+- curriculum phase: reading audit, and one new module. **70 of 92 modules are written (76%).**
+- read in full this checkpoint, of the 6.042J textbook: the text of chapters 5, 8, 16, 17, 18 and 19 (about 57,000 words, from the text layer; figures aren't in it).
+- **not read:** the problems at the end of the sections of these chapters (about 38,000 words), chapters 1 to 4, 6, 7, 9 to 15, 20 and 21, and the slides of the 35 sessions (about 143,000 words). So 6.042J isn't finished.
+- new: **F2b, Probability: conditions, averages and rare events** (`relight/chance.js`, after F2). A worked example, a 16-question problem set, a written defence.
+- new lab `lab/oddslab/`, three parts, 15 checks.
+- added to F2: induction, strong induction and stronger claims; an order that isn't a number; remainders of negative numbers and exponents; which amounts the jugs can reach; where primes come from, and moduli that share one; why RSA gives the message back. Two traps, four questions. F2 had no statement that contradicts these chapters.
+- slips in the textbook are listed in F2b.
+- tests run this checkpoint (private scripts in `od/`):
+  - oddslab: the solution passes 100 times in a row and in browser Python through the page; the starter fails all 15. 39 deliberate faults, all caught.
+  - The numbers in F2b and in F2's additions are computed by script, except simple sums.
+  - All problem sets of all modules were answered through the page, all right. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- not run: the stored exercise solutions in `tools/res2`, mathlab and the other labs, which didn't change.
+- artifact: version 1798240412-dbed, private.
+- blockers: B1 and B9 open.
+- next contract: the rest of 6.042J. For F2: the problems of chapters 5, 8 and 16 to 19, and chapters 1 to 4. For F3 and F4: chapters 9 to 15, 20 and 21. Then the sessions, and then the problem sets of 6.046J and 6.006.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0029 (2026-12-25, branch `cp-0032`, from main at 02658ad, the merge of PR #35)
 - curriculum phase: reading audit, and one new module from a course that is now read. **69 of 91 modules are written (76%).**
 - read in full this checkpoint: MIT 6.004 (Spring 2017): the transcripts of all 21 lectures (about 173,000 words) and all 17 worksheets with their answers. The answers of 15 are handwritten scans and were read as images. Not read: the figures on the lecture slides, and the course notes that some lectures mention, which aren't in the library. An interview about the course and a podcast are not course content.
