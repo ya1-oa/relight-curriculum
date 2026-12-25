@@ -4,6 +4,27 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0019 (2026-12-25, branch `cp-0019`, from main at acda318, the merge of PR #22)
+- curriculum phase: L14, Distributed data. E1 to E3 are written, E4 to E6 are planned. Over the whole curriculum, 66 of 89 modules are written (74%): all 52 original ones, and 14 of the 37 newer ones.
+- changed in this block:
+  - **E3, copies that disagree** (`relight/data.js`): twelve lesson sections, a worked example, an 8-question problem set, a written defence of four kinds of data.
+  - `lab/mergelab/` (Python, 20 checks in 4 parts: versions with dots; a counter, a latest value, a set and a stock; hash trees; a store with quorums, hints, repair and background comparison). Key `mg` in sdbkit.js. All parts run in the browser, over a simulated network.
+  - Stage map: 23 planned modules in 6 stages.
+- sources read, all through a page-reading tool that answers questions, not in full: Dynamo (2007), sections 4.3 to 4.8, 6 and 6.3; Preguiça, Baquero and Shapiro on CRDTs (2018); Bieniusa and others on sets (2012); Preguiça and others on dotted version vectors (2010). Of Bailis and others (2012) only search extracts.
+- not read: the INRIA report of 2011 that the outline named. Its site refused automated reading, so the later papers by the same authors are used instead.
+- not confirmed from a source: the three cases that the overlap of quorums doesn't cover, and the advice on servers that lost their disk, rest on general knowledge.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds after the checker's last change, and 60 before it. The starter fails 20 of 20. 79 of 81 broken variants are caught. Of the other two, one only makes the copies agree later. The other can drop a newer hint too early, which is a real fault, hidden here because the background comparison repairs it.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The worked example and the tables come from the solution or from the formula.
+  - The page test found an endless loop in the checker when the starter ran. Fixed before release.
+  - Every module and case page at 390 and 1280 px: 246 pages, no page errors, no overflow. 66 of 66 stored browser solutions.
+- not run: anything over a real network; a comparison with Cassandra, Riak or another real store.
+- artifact: version 1798222434-06ad, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: E4, time, order and linearizability.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0018 (2026-12-25, branch `cp-0018`, from main at 91ddb2b, the merge of PR #21)
 - curriculum phase: L14, Distributed data. E1 and E2 are written, E3 to E6 are planned. Over the whole curriculum, 65 of 89 modules are written (73%): all 52 original ones, and 13 of the 37 newer ones.
 - changed in this block:
