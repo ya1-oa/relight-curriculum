@@ -2,7 +2,7 @@ global.window={};global.document={};
 require(require('path').join(__dirname,'../relight/resplan.js'));
 const rd=f=>require('fs').readFileSync(require('path').join(__dirname,'../relight/'+f+'.js'),'utf8');
 // hardware.js adds modules to the plan, so both run in one context.
-const src=rd('resplan')+';'+rd('residency')+';'+rd('hardware')+';'+rd('projects')+';'+rd('build');
+const src=rd('resplan')+';'+rd('residency')+';'+rd('hardware')+';'+rd('projects')+';'+rd('build')+';'+rd('data');
 // evaluate residency in a sandbox without running tests
 const vm=require('vm');const ctx={window:{},console};vm.createContext(ctx);ctx.window=ctx;
 try{vm.runInContext(src+';this.RES=window.RES',ctx)}catch(e){console.log('eval err',e.message)}

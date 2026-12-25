@@ -26,6 +26,7 @@ textarea,input[type=text],select{font:16px/1.5 var(--pen);width:100%;padding:10p
 label{display:block;font-weight:500;margin:16px 0 5px}
 canvas{display:block;max-width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#respage a{overflow-wrap:anywhere}
 </style><style id="shell">
 /* Quiet console: the breach lab's structure (HUD, dock, flat panels), without glow or scanlines.
    Green marks state, cyan marks code and links, amber marks what's due. Reading text is a book face. */
@@ -385,7 +386,7 @@ python3 -m http.server 8000
 <style>#resv{background:#0d0b14}.resl{list-style:none;padding:0}.resl li{padding:7px 0;border-bottom:1px solid var(--line)}#respage{border-top:1px solid var(--line);margin-top:24px;scroll-margin-top:60px}.resex{border-left:3px solid var(--line);padding-left:14px;margin:26px 0;scroll-margin-top:60px}.resex textarea{width:100%}.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400}.tick input{width:22px;height:22px;flex:none;accent-color:var(--green)}.warn{border:1px solid var(--amber);padding:10px 14px;border-radius:6px}.resrun .contract{margin:10px 0}</style>
 <section class="band" id="resv" hidden><div class="in">
 <h2>The Residency</h2>
-<p>Your curriculum of 52 modules, with a hardware track, your game projects and the Build your own track after it. A finished module has a lesson with worked numbers, an example on a different problem, the usual mistakes, and exercises. Where the exercise is code, checks test it.</p>
+<p>Your curriculum of 52 modules, with a hardware track, your game projects, the Build your own track and a Distributed data track after it. A finished module has a lesson with worked numbers, an example on a different problem, the usual mistakes, and exercises. Where the exercise is code, checks test it.</p>
 <p class="src" id="resstat"></p>
 <p><b>Begin with D0.</b> It shows what you can do without help, and so where to go next. Do it before you read further.</p>
 <details id="resstages"></details>
@@ -821,7 +822,7 @@ fill();drawLamp(new Array(48*18*2).fill(0));
 <script src="resplan.js"></script>
 <script src="residency.js"></script>
 <script src="hardware.js"></script>
-<script src="projects.js"></script><script src="build.js"></script>
+<script src="projects.js"></script><script src="build.js"></script><script src="data.js"></script>
 <script src="rescheck.js"></script>
 <script src="sdbkit.js"></script>
 <script src="sandbox.js"></script>

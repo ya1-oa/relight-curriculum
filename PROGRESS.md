@@ -4,6 +4,29 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0017 (2026-12-25, branch `cp-0017`, from main at addb07c, the merge of PR #20)
+- curriculum phase: a new level, L14 Distributed data, asked for by the user. E1 is written, E2 to E6 are planned. Over the whole curriculum, 64 of 89 modules are written: all 52 original ones, and 12 of the 37 newer ones. The share fell from 76% to 72% because six modules were added.
+- changed in this block:
+  - `relight/data.js`, new: the level, the module E1 and five outlines (formats and columns; copies that disagree; time and linearizability; Raft with shards; batch and streams).
+  - **E1, a storage engine of sorted tables**: ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/lsmlab/` (Python, 25 checks in 4 parts: a sorted table; merging; a store that survives power cuts; two merge policies and their costs). Key `ls` in sdbkit.js. All parts run in the browser, over a simulated disk.
+  - Stage map: 25 planned modules in 6 stages, Distributed data first. `tools/stages.mjs` and `tools/audit.js` load data.js.
+  - Long links wrap on module pages.
+- sources read: LevelDB's impl.md, log_format.md and table_format.md, the opening comment of block_builder.cc, and bloom.cc, directly. The RocksDB Tuning Guide and Dong and others (CIDR 2016) through a page-reading tool, not in full. The schedule of MIT 6.5840 (2026).
+- not read: the sources of E2 to E6, and each outline says so. The Bigtable paper couldn't be opened at MIT. *Designing Data-Intensive Applications* isn't in the library, and nothing is taken from it.
+- not confirmed from a source: the formula for a Bloom filter's errors is standard, but was not looked up. It agrees with the measured rate. The table comparing LSM trees and B-trees rests partly on general knowledge.
+- tests run this checkpoint:
+  - A private solution passes 25 seeds. The starter fails 25 of 25. 75 of 81 broken variants are caught, and the other six behave the same.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted.
+  - The numbers in the lesson's tables were measured with the private solution.
+  - Every module and case page at 390 and 1280 px, no page errors, no overflow. 66 of 66 stored browser solutions.
+- not run: a comparison with LevelDB or RocksDB; anything on a real disk.
+- artifact: version 1798196195-2d16, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open. B2 is eased: 6.5840's notes, papers and lab texts are online.
+- next contract: E2.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0016 (2026-12-24, branch `cp-0016`, from main at f7c013a, the merge of PR #19)
 - curriculum phase: the Build your own track. N1 to N5, N8 and N9 are written. 12 of its 19 projects are still only staged. Over the whole curriculum, 63 of 83 modules are written: all 52 original ones, and 11 of the 31 newer ones.
 - changed in this block:
