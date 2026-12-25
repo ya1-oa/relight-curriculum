@@ -1,0 +1,70 @@
+# Reading audit
+
+What each part of the curriculum rests on, and how much of that was really read. Started 2026-12-25 (CP-0021), because the user asked for everything to be read in full.
+
+**The rule from now on.** A module counts as *complete* only when every source that its lesson rests on has been read in full from the text itself. An answer from a page-reading tool, or an extract from a search, is not reading. Such a source is marked *partial*, and the module stays on the list below. Statements that rest on general knowledge are looked up or removed.
+
+Status words: **full** = every page read from the text. **partial** = some sections, or through a tool that answers questions. **no** = named but not read.
+
+## 1. The MIT courses in `mit/`
+Word counts come from the text extraction, so they are approximate. Transcripts are the spoken lectures, which mostly repeat the notes.
+
+| Course | Modules | Read in full | Not read yet |
+|---|---|---|---|
+| 6.830 Databases | B2, B3, R5 | all lectures, problem sets 1–3, quizzes 1–2, labs 1–5 | the assigned papers (not in the library) |
+| 6.033 Systems | C3, C4, R4, Z1, Z1b | lectures 1–26, design projects, critiques | the 2009 textbook (in `mit/6.033/resources/`, never opened); the assigned papers |
+| **6.006 Algorithms** | F3, F4 | **all 20 lectures and all 19 recitations** (66,500 words; finished at CP-0021) | problem sets, problem sessions, quizzes (about 100,000 words); transcripts |
+| 6.046J Algorithms | F3, F4 | lecture 12, recitation 3 | 23 lectures and 10 recitations (about 56,000 words), problem sets, quizzes |
+| 6.042J Mathematics | F2 | textbook 5.4, 8.2, 8.8–8.11, 16.4, 18.4, 19.1–19.5 | the rest of the textbook (284,000 words in all); 35 sessions |
+| 6.004 Computation | F1, H1 | 4 worksheets, parts of 2 more, 8 short transcripts | the other worksheets (most of 35,000 words), about 165 transcripts (181,000 words) |
+| 6.828 Operating systems | P2, C1 | xv6 book chapters 0, 2, 4, 5, 6; five assignments | xv6 book chapters 1 and 3 and appendices; lecture notes (20,000 words); JOS labs; quizzes |
+| 6.858 Security | B6 | lectures 1, 6, 9, 13; lab 3. Lecture 17 is scrambled, so partial | 12 lectures (about 37,000 words), 5 labs, 19 reading questions, quizzes |
+| 6.172 Performance | R9, X2, H1 | slides 2, 3, 7, 10, 11, 14–17. Lecture 8 and the transcript of 12: partial | slides 1, 4–6, 9, 12, 13, 18–23 (about 70,000 words), homework, projects, quizzes |
+
+## 2. What the missing pages did to the lessons
+Found by comparing F3 and F4 with the whole of 6.006. All are fixed at CP-0021.
+
+- F3’s table sent the reader to F4 for balanced trees. F4 had none.
+- Nothing on recurrences, all-pairs shortest paths, larger subproblems, pseudopolynomial time, or P and NP.
+- F3 cited lecture 1, which the ledger did not list as read.
+- Case text called something “F4’s prefix sum”. F4 had no prefix sum. (It has one now, in the sequence tree, but the text meant an array.)
+- Five slips in the course’s own notes, confirmed by running them where they are programs. Four are in F4’s lesson. The fifth: recitation 2’s formula for the growth of a Python list no longer describes Python 3.13.
+
+The same comparison is still to be made for every other row of table 1.
+
+## 3. The newer modules
+| Module | Full | Partial or no |
+|---|---|---|
+| N1 WebAssembly compiler | none recorded in the receipts | to be checked against the specification (its repository is in reach) |
+| N2 Lox | *Crafting Interpreters* appendix I | chapters 4–13: half of one, extracts of three, the rest by headings only |
+| N3 Shell | CodeCrafters stages for what the lab covers | xv6 book chapter 1: sections; the POSIX shell standard: no |
+| N4 Git | gitformat-loose, gitformat-pack, gitprotocol-common | gitprotocol-pack and -http: the parts on fetching |
+| N5 HTTP | CodeCrafters stages, nearly all | RFC 9110 and 9112: named sections, through a tool; RFC 6585: no |
+| N8 Regular expressions | CodeCrafters stages; the parts of Go’s regexp that are cited | Cox’s articles 1–3 and Kernighan’s text: through a tool; Thompson 1968: no |
+| N9 DNS | none | RFC 1034, 1035, 2181, 2308, 5452, 6891: through a tool |
+| E1 LSM storage | LevelDB’s impl, log and table format, bloom.cc | RocksDB tuning guide, CIDR 2016: through a tool |
+| E2 Formats | Avro’s section on resolution | Protocol Buffers guide: nearly full; Parquet: parts; the rest of Avro: through a tool |
+| E3 Copies that disagree | none | Dynamo and three papers on merging: through a tool; Bailis 2012: extracts |
+| E4 Time and order | none | Lamport 1978 and two sets of 6.5840 notes: through a tool; Terry 1994, Kleppmann 2016: extracts; Herlihy and Wing, Spanner: no |
+| H1, H2 hardware | none | Neo 1973 schematic, PCD8544 data sheet, Fernvale: partial |
+| K1, K4 | — | rest on the user’s notes; the modpack repository was not opened |
+
+The labs of these modules were tested against real programs (BIND, git, bash, protobuf, etcd histories), so what they *do* is checked. What is missing is the reading behind the explanations.
+
+The other original modules (B1, B4, B5, C2, C5, A1–A3, P1, P3, P4, the R, X, G and J modules, Z2) rest on official documentation that was read by section and not in full. Their exact sections were not recorded, so each counts as partial until it is read again.
+
+## 4. What blocks the reading
+The session’s shell reaches GitHub and package registries only. The sources in table 3 sit on these hosts:
+
+`www.rfc-editor.org`, `pdos.csail.mit.edu`, `arxiv.org`, `swtch.com`, `lamport.azurewebsites.net`, `www.allthingsdistributed.com`, `research.google`, `www.vldb.org`, `martin.kleppmann.com`
+
+The user can allow them on claude.ai under Settings > Capabilities. Until then, use the authors’ or publishers’ own copies on GitHub where they exist, for instance `raft/raft.github.io` for the Raft paper. Don’t replace a refused host by a mirror.
+
+## 5. Order of work
+1. 6.046J (F3, F4), then 6.006’s problem sets and quizzes.
+2. 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), 6.004 (F1, H1), 6.042J (F2), the 6.033 textbook.
+3. Table 3, from E4 back to N1, once the hosts are open. N2, N3, E1 and E2 don’t need them.
+4. New modules (E5 and on) only from sources read in full.
+
+## 6. Private solutions
+Saved in the claude.ai Project under `relight-private/`: treelab, the solutions and broken variants of all labs written since CP-0006, and second solutions for dslab, graphlab, mathlab, perflab and seclab. HANDOFF.md says that the first solutions of the nine labs from 2026-12-20 are there too, but the Project doesn’t list them. For simpledb, netlab, txlab, pbkv, xvthreads, xvkernel and beta no solution is at hand, so their checkers can’t be tested again until one is written.

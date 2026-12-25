@@ -3,7 +3,7 @@
 Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798226271-65b7` at CP-0020; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798227121-1f4f` at CP-0021; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
@@ -28,6 +28,7 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
 - Read-only: the user's site repo `ya1-oa/ya1-oa.github.io` and the Syntara repo `ya1-oa/syntara`.
 
 ## Reading ledger (MIT)
+READING_AUDIT.md is the full list, module by module, with the order of work. Keep it up to date.
 - **Read in full:**
   - 6.033: all course content, meaning lectures 1–26, both design projects with rubrics and the two exemplary reports, and the critiques.
   - 6.830: all lectures, problem sets 1–3, quizzes 1–2 with solutions, and labs 1–5.
@@ -36,13 +37,13 @@ Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-
   - 6.004, added for H1: lecture 14 segments 2-01 to 2-04 (memory technologies) and lecture 16 segment 2-04 (page map size).
   - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
-  - 6.006 (in part): the lecture notes for lectures 2 to 5, 7 to 13, 15 and 16.
+  - 6.006: all 20 lecture notes and all 19 recitations. Not the problem sets, problem sessions, quizzes and transcripts.
   - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
   - Missing Semester 2026 (in part, for F1): the shell, version control and debugging lectures. CC BY-NC-SA; paraphrased. Source: GitHub, not `mit/`.
   - 18.06 (in part, for F2): the notebooks on projections, matrix multiplication perspectives and linear transformations, from `mitmath/1806` on GitHub.
   - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
   - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
-- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.006, 6.046J, 6.858 and 6.172. The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
+- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.046J, 6.858 and 6.172. The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
 - **Missing from the library:** 6.005/6.031 (its Spring 2016 readings can be read on OCW), 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
@@ -140,7 +141,7 @@ The 6.172 mapping row is done.
 ## Next steps
 1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
 2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The rebuilt modules still held original text, and the rest are to be rewritten too: see step 3.
-3. The lessons, worked examples, cases (CP-0008) and exercise instructions (CP-0009) are rewritten, and the clues, C++ notes, interview questions and index.html (CP-0011). N1 to N5, N8 and N9 are written, and E1 to E4 of the Distributed data track (`relight/data.js`). Next is E5, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break. The first "done" item of an exercise with checks is ticked by the app, so it must stay the one about the checks.
+3. The lessons, worked examples, cases (CP-0008) and exercise instructions (CP-0009) are rewritten, and the clues, C++ notes, interview questions and index.html (CP-0011). N1 to N5, N8 and N9 are written, and E1 to E4 of the Distributed data track (`relight/data.js`). **First comes the reading in READING_AUDIT.md** (the user asked for it on 2026-12-25). After it E5, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break. The first "done" item of an exercise with checks is ticked by the app, so it must stay the one about the checks.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)

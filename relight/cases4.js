@@ -19,7 +19,7 @@ body:`<h3>22.1 From drawing to screen</h3><ol><li><b>Draw.</b> <code>paint()</co
 <h3>22.7 Reading an area</h3><p>A cell at a distance covers many texels. At 10 m a figure is 8 cells tall and 112 texels, so each cell is 14 texels tall. Reading the one in the middle is what makes it sparkle. We want the average.</p>
 <p>Case 15’s smaller copies give averages of squares. A <b>summed-area table</b> gives the average of any rectangle in four reads. Let S(x, y) be the sum of all texels to the left of x and above y. Then</p>
 <div class="scroll eq"><span>sum = S(x₁, y₁) − S(x₀, y₁) − S(x₁, y₀) + S(x₀, y₀)</span></div>
-<p>The left strip and the top strip are subtracted, and the corner they share was subtracted twice, so it is added once. This is F4’s prefix sum in two directions. Build it in one pass:</p>
+<p>The left strip and the top strip are subtracted, and the corner they share was subtracted twice, so it is added once. This is a prefix sum in two directions. Build it in one pass:</p>
 <div class="scroll eq"><span>S(x+1, y+1) = a(x, y) + S(x, y+1) + S(x+1, y) − S(x, y)</span></div>
 <p>A row and a column of zeros at the start remove the special cases. The totals need more bits than the mask: 1024 × 1024 × 255 is just under 2<sup>28</sup>.</p>
 <p>The average of a mask isn’t yes or no. In characters, 0.3 can be shown as a lighter one.</p>
