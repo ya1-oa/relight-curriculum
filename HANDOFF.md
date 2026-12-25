@@ -3,7 +3,7 @@
 Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798178345-8ddd` at CP-0016; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798196195-2d16` at CP-0017; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
@@ -140,7 +140,7 @@ The 6.172 mapping row is done.
 ## Next steps
 1. Done at CP-0005: the artifact holds the merged app, including PR #6. How to publish is in `relight/README.md`.
 2. Every row of the mapping table in CURRICULUM_AUDIT.md whose course is in the library is done, and all rebuild branches are merged into main (see PROGRESS.md, CP-0004). The rebuilt modules still held original text, and the rest are to be rewritten too: see step 3.
-3. The lessons, worked examples, cases (CP-0008) and exercise instructions (CP-0009) are rewritten, and the clues, C++ notes, interview questions and index.html (CP-0011). N1 to N5, N8 and N9 are written. Next is N6, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break. The first "done" item of an exercise with checks is ticked by the app, so it must stay the one about the checks.
+3. The lessons, worked examples, cases (CP-0008) and exercise instructions (CP-0009) are rewritten, and the clues, C++ notes, interview questions and index.html (CP-0011). N1 to N5, N8 and N9 are written, and E1 of the Distributed data track (`relight/data.js`). Next is E2, then the planned modules in the order of the stage map in `relight/hardware.js` (`node tools/stages.mjs` checks it). `relight/build.js` holds the Build your own level. Don't add functions to a case's stub: later cases read its exports from there, so saved solutions would break. The first "done" item of an exercise with checks is ticked by the app, so it must stay the one about the checks.
 4. Make the repository private, or remove `tools/res2/` from it and from its history.
 
 ## Earlier proposal (now done)
