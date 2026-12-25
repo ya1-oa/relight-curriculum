@@ -1,6 +1,16 @@
 # Handoff: Relight field book, Residency and MIT library
 
-Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
+Written 2026-12-18; last updated 2026-12-25. Read this first.
+
+## Start here (state on 2026-12-25)
+- Everything up to CP-0028 is merged into `main` and is in the field book. 68 of 90 modules are written (76%). Pull requests 33 and 34 only tidied files.
+- Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).
+- **Next work:** the unread 6.004 worksheets, for F1; then 6.042J, for F2. The learner is starting at D0, F1, F2, so these come first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
+- **Not tested:** F1's processor lab (F1-5, F1-6), because its reference solution is missing.
+- **Standing rules from the user:** read every source in full before writing from it, no partial work, say plainly what is unfinished. The user answered "Always and yes proceed" to merging finished curriculum pull requests of this repository once their tests pass; tell them what was merged. Write lessons as plain textbook prose, without the persona in the Project instructions.
+- **Private solutions, source checks and test scripts** are in the claude.ai Project under `relight-private/`, not here. In a new workspace, download them into `private/` and list that folder in `.git/info/exclude`.
+- **Open problem (B1):** this repository is public and `tools/res2/*.json` holds exercise solutions. Only the user can change the visibility (GitHub: Settings, General, Danger Zone).
+- A new workspace has none of the downloaded papers. Course texts are in `mit/`; papers must be fetched again.
 
 ## What is here
 - `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798238083-21c3` at CP-0028; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
