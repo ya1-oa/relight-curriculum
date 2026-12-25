@@ -3,21 +3,21 @@
 Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Start here (state on 2026-12-25)
-- Everything up to CP-0029 is merged into `main` and is in the field book. 69 of 91 modules are written (76%). Pull requests 33 and 34 only tidied files.
+- Everything up to CP-0030 is merged into `main` and is in the field book. 70 of 92 modules are written (76%). Pull requests 33 and 34 only tidied files.
 - Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).
-- **Next work:** 6.042J, for F2 (6.004 is done, see CP-0029). The learner is starting at D0, F1, F2, so this comes first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
+- **Next work:** the rest of 6.042J. The text of chapters 5, 8 and 16 to 19 is read (F2, F2b); the receipt CP-0030 lists what isn't. 6.004 is done. The learner is starting at D0, F1, F2, so this comes first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
 - **Standing rules from the user:** read every source in full before writing from it, no partial work, say plainly what is unfinished. The user answered "Always and yes proceed" to merging finished curriculum pull requests of this repository once their tests pass; tell them what was merged. Write lessons as plain textbook prose, without the persona in the Project instructions.
 - **Private solutions, source checks and test scripts** are in the claude.ai Project under `relight-private/`, not here. In a new workspace, download them into `private/` and list that folder in `.git/info/exclude`.
 - **Open problem (B1):** this repository is public and `tools/res2/*.json` holds exercise solutions. Only the user can change the visibility (GitHub: Settings, General, Danger Zone).
 - A new workspace has none of the downloaded papers. Course texts are in `mit/`; papers must be fetched again.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798239984-9812` at CP-0029; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798240412-dbed` at CP-0030; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
   - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
-  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004.
+  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004. `chance.js`: F2b, after 6.042J.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
