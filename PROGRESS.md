@@ -4,6 +4,23 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0027 (2026-12-25, branch `cp-0027`, from main at ab1748a, the merge of PR #30)
+- curriculum phase: reading audit. **N8's articles are all read in full.** With E3, E4, N9 and N5 that makes five modules.
+- read in full this checkpoint: Russ Cox's articles 1 to 3 (2007, 2009, 2010); Kernighan's text on Pike's matcher; Thompson 1968 (from the scan's text layer; its small drawings and some machine code are damaged there). The graphs in Cox's articles can't be read from the text, only the numbers in it. Of the sources of Go and RE2, only the cited parts are read. Cox's fourth article, on the trigram index, isn't used and wasn't read.
+- corrected in N8: the time without the test for doubles *can* grow exponentially, it needn't; the number of stored states (one more than was said).
+- added to N8: a backtracker with a memory; shortest and longest in Pike's matcher; milder slow patterns; what copies cost, and `x+` without one; what Thompson's article really says about doubles and `a**`; which engine RE2 uses for which question, with the backward search for the beginning; what the guarantee costs; how GNU grep treats references. Two traps, one reference. The problem set has 12 questions (was 8). The lab is unchanged.
+- tests run this checkpoint (private script `re/src.py`, a small engine written apart from the lab):
+  - Backtracker with memory: 240 comparisons for n = 15 where the plain one needs 278,527. Same yes or no as Python's `re` for 20,000 random patterns.
+  - `a*` six times without the test for doubles: 4,368 threads after ten letters; with it 6.
+  - Beginning found by a backward search: 2,773 random cases, none wrong.
+  - The lab's checker accepts `x+` with a split that leads back (three runs).
+  - N8's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- artifact: version 1798235725-2ba6, private.
+- blockers: B1 and B9 open.
+- next contract: 6.046J (F3, F4), then the rest of the order in READING_AUDIT.md.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0026 (2026-12-25, branch `cp-0026`, from main at 0fb609d, the merge of PR #29)
 - curriculum phase: reading audit. **N5's three standards are read in full**, after the sources of E3, E4 and N9.
 - read in full this checkpoint: RFC 9110, 9112 and 6585, with their appendices.
