@@ -4,6 +4,22 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0023 (2026-12-25, branch `cp-0023`, from main at 63d1e58, the merge of PR #26)
+- curriculum phase: reading audit. All source hosts that were tried are open now (READING_AUDIT.md, section 4). **E3 is the first of the newer modules whose sources are all read in full.**
+- read in full this checkpoint: DeCandia and others, Dynamo (2007); Bailis and others (2012). The curves in their figures can't be read from the text, only the numbers printed beside them.
+- corrected in E3: the lesson said that a read misses the last write "much less" often in practice than by chance. Right after the write that is false for one of the systems measured (56% against 67%). It now gives the measured numbers and says that the chance falls with time.
+- added to E3: how the homes of a key are found (consistent hashing, virtual nodes, fixed pieces); when a sloppy quorum still overlaps; what the choices of N, W and R buy; how Dynamo shortens its vectors; missing the last k writes; where conflicts came from. The problem set has 13 questions (was 11). The lab is unchanged.
+- tests run this checkpoint:
+  - The model of Bailis and others, written from section 4.1 and 5.1 of the paper, with 200,000 runs for each case: 94.3% and 99.9% against the paper's 94% and 99.9%; 42.0% and 99.9% against 41% and 99.9%.
+  - Consistent hashing with 100,000 keys, going from 10 to 11 servers: 8.5% move with 200 places each, all to the new server; 91% with hash mod n.
+  - E3's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- downloaded for the next steps, not read: the RFCs behind N5 and N9, Cox's articles, Lamport 1978, Herlihy and Wing, Spanner, Kleppmann 2016, MapReduce, Raft, the Dataflow paper, and notes, questions and labs of MIT 6.5840.
+- artifact: version 1798228708-291c, private.
+- blockers: B1 and B9 open. B8 closed.
+- next contract: E4 on its sources in full (Lamport, Herlihy and Wing, Spanner, Terry, Kleppmann, two sets of 6.5840 notes). Then N9 and N5 on their RFCs, and 6.046J for F3 and F4.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0022 (2026-12-25, branch `cp-0022`, from main at 2b8a8fe, the merge of PR #25)
 - curriculum phase: reading audit. `arxiv.org` became reachable, so E3's three papers there were read in full.
 - read in full this checkpoint: Preguiça, Baquero and Shapiro (2018); Bieniusa and others (2012), except its figure 1, whose text is lost in the extraction; Preguiça and others (2010).
