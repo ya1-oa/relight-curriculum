@@ -7,7 +7,7 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 - checkpoint: CP-0015 (2026-12-24, branch `cp-0015`, from main at 503f0df, the merge of PR #18)
 - curriculum phase: the Build your own track. N1 to N5 and N8 are written. 13 of its 19 projects are still only staged.
 - changed in this block:
-  - **N5, an HTTP server** (`relight/build.js`): eleven lesson sections, a worked example, an 8-question problem set, a written defence.
+  - **N5, an HTTP server** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
   - `lab/httplab/` (Python, 26 checks in 4 parts: the request reader; files; the connection; sockets). Key `ht` in sdbkit.js. Parts 1 to 3 have no sockets and run in the browser. Part 4 starts the learner's server on 127.0.0.1.
   - **N8**: Russ Cox's articles are now cited and listed. The lesson's method agreed with them. Added: Thompson 1968, that matching with references is NP-complete, and how RE2 is tested.
   - Stage map: 21 planned modules in 5 stages.
