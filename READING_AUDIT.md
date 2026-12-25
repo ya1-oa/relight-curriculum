@@ -15,7 +15,7 @@ Word counts come from the text extraction, so they are approximate. Transcripts 
 | 6.033 Systems | C3, C4, R4, Z1, Z1b | lectures 1–26, design projects, critiques | the 2009 textbook (in `mit/6.033/resources/`, never opened); the assigned papers |
 | **6.006 Algorithms** | F3, F4 | **all 20 lectures and all 19 recitations** (66,500 words; finished at CP-0021) | problem sets, problem sessions, quizzes (about 100,000 words); transcripts |
 | **6.046J Algorithms** | F3, F4, F5 | **all 24 lectures and all 11 recitations** (about 56,000 words; CP-0028) | problem sets, quizzes, the final (about 50,000 words); transcripts |
-| 6.042J Mathematics | F2, F2b | the text of textbook chapters 5, 8 and 16–19 (57,000 words; CP-0030) | the problems of these chapters; chapters 1–4, 6, 7, 9–15, 20, 21 (284,000 words in all); the slides of 35 sessions (143,000 words) |
+| 6.042J Mathematics | F2a, F2, F2b | textbook chapters 1–5, 8 and 16–19 with their problems (CP-0030, CP-0031) | chapters 6, 7, 9–15, 20, 21; the slides of 35 sessions (143,000 words) |
 | **6.004 Computation** | F1, F1b, H1 | **all 21 lectures (transcripts, 173,000 words) and all 17 worksheets with answers** (CP-0029) | the figures on the slides |
 | 6.828 Operating systems | P2, C1 | xv6 book chapters 0, 2, 4, 5, 6; five assignments | xv6 book chapters 1 and 3 and appendices; lecture notes (20,000 words); JOS labs; quizzes |
 | 6.858 Security | B6 | lectures 1, 6, 9, 13; lab 3. Lecture 17 is scrambled, so partial | 12 lectures (about 37,000 words), 5 labs, 19 reading questions, quizzes |
@@ -62,7 +62,7 @@ Fetch a source with curl and read its text to the last line. A file that the rea
 
 ## 5. Order of work
 1. Done: E3, E4, N9, N5 and N8 on their sources.
-2. The rest of 6.042J first, because the learner starts with F1 and F2. 6.004 is done for F1; H1 hasn’t been compared with it again. Then the problem sets and quizzes of 6.046J and 6.006, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), the 6.033 textbook.
+2. The rest of 6.042J: chapters 9–15, 20 and 21 for F3 and F4, then 6 and 7, then the sessions. What F2 needs is read. 6.004 is done for F1; H1 hasn’t been compared with it again. Then the problem sets and quizzes of 6.046J and 6.006, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), the 6.033 textbook.
 3. The rest of table 3.
 4. New modules (E5 and on) only from sources read in full.
 
