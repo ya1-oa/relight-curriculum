@@ -130,11 +130,12 @@ function plan(x) {
   const cmds = [...String(s.run || '').matchAll(/check_\w+\.(?:py|mjs)((?:[ \t]+[\w-]+)*)/g)].map(m => m[1].trim().split(/\s+/).filter(Boolean));
   const base = { file: s.file, yours: s.yours, starter: s.starter && window.RESCHECK[s.starter] || '', check: chk, cmds: cmds.length ? cmds : [[]] };
   if (!chk) return { no: 'its checker isn’t in this version of the app' };
+  if (s.local) return { no: s.local };
   if (/\.mjs$/.test(s.file)) return { ...base, lang: 'js', label: 'JavaScript, in a worker' };
   if (/\.py$/.test(s.file)) {
     if (/pip install/.test(needs)) return { no: 'it needs packages from pip (' + needs.replace(/.*pip install/, '').trim() + ')' };
-    if (/^\s*(import threading|from threading)|threading\.Thread|Thread\(/m.test(chk)) return { no: 'its checker starts threads, and Python in the browser can’t' };
-    if (/start_server|open_connection|import socket|subprocess/.test(chk)) return { no: 'its checker opens network sockets, which the browser doesn’t allow' };
+    if (!s.web && /^\s*(import threading|from threading)|threading\.Thread|Thread\(/m.test(chk)) return { no: 'its checker starts threads, and Python in the browser can’t' };
+    if (!s.web && /start_server|open_connection|import socket|subprocess/.test(chk)) return { no: 'its checker opens network sockets, which the browser doesn’t allow' };
     return { ...base, lang: 'py', label: 'Python 3.12, in your browser (Pyodide)', pkgs: PKGS.filter(([re]) => re.test(chk)).map(([, n]) => n) };
   }
   return { no: 'it needs ' + needs + ', which can’t run in a browser' };

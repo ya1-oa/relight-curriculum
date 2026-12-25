@@ -4,6 +4,60 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0013 (2026-12-23, branch `cp-0013`, built on `cp-0011`, which is PR #16)
+- curriculum phase: the Build your own track. N1 to N4 are written. 15 of its 19 projects are still only staged.
+- changed in this block:
+  - **N4, Git's object store** (`relight/build.js`): nine lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/vcslab/` (Python, 26 checks in 4 parts: objects; folders, history and checkout; packs and deltas; clone). Key `vc` in sdbkit.js. Parts 1 to 3 run in the browser. Part 4 needs git: it serves repositories on the local machine and asks `git fsck` and `git status` about the copy.
+  - `sandbox.js`: `web: true` now also covers a checker that contains threads for a part that doesn't run in the browser.
+  - Stage map: 23 planned modules in 6 stages.
+- sources read: Git's documentation, gitformat-loose, gitformat-pack, gitprotocol-common, and the parts of gitprotocol-pack and gitprotocol-http on fetching; CodeCrafters' stage texts 1 to 4 and 7, and most of 5. Stage 6 (creating a commit) was not read; the commit format was checked against git.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds, and 12 more after the checker's last change. The starter fails 26 of 26. All 60 broken variants are caught.
+  - The private solution cloned `ya1-oa/ya1-oa.github.io` from GitHub: 85 commits, `git fsck` silent, `git status` clean.
+  - Parts 1 to 3 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The page of N4 at 390 and 1280 px. 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests; the lab on macOS, WSL or Termux; the other pages at both widths since CP-0011.
+- artifact: version 1798041878-7a40, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N8, a regular-expression matcher.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
+- checkpoint: CP-0012 (2026-12-23, branch `cp-0011`, after CP-0011)
+- curriculum phase: the Build your own track. N1, N2 and N3 are written. 16 of its 19 projects are still only staged.
+- changed in this block:
+  - **N3, a shell** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/shlab/` (Python, 25 checks in 4 parts: words; variables; programs, redirections and built-in commands; pipelines, conditions and jobs). Key `sh` in sdbkit.js. Parts 1 and 2 run in the browser. Parts 3 and 4 start real processes and run the same scripts in the learner's shell and in bash, so they need Linux, macOS, WSL or Termux.
+  - `sandbox.js`: a lab part can say `local: 'reason'` (not in the browser) or `web: true` (runs there although its checker contains `subprocess`).
+  - Stage map: 24 planned modules in 6 stages.
+- sources read: the xv6 book (RISC-V edition), chapter 1, sections on processes, descriptors and pipes; CodeCrafters' stage texts for the base, quoting, redirection, pipeline, background-job and variable stages. The completion and history stages were not read and are not in the lab.
+- tests run this checkpoint:
+  - A private solution passes 12 seeds in a row. The starter fails 25 of 25. All 43 broken variants are caught.
+  - Parts 1 and 2 through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted; the numbers were checked in bash or Python where they can be.
+  - The page of N3 at 390 and 1280 px; 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests (they need an account); the lab on macOS, WSL or Termux.
+- artifact: version 1798027267-7332, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N4, Git's object store.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
+- checkpoint: CP-0011 (2026-12-23, branch `cp-0011`, from main at 44a0ffb)
+- curriculum phase: the parts listed as not reviewed in CP-0009 are rewritten.
+- changed in this block:
+  - Questions and clues of cases 2 to 35 (case 4 was done before).
+  - `index.html`: case 1, the ten study notes, and the introductions and build sheets of every section.
+  - The notes of all 52 C++ cases (`cpp.js`, `cppgame.js`), the 71 interview questions (`defence.js`; ids and number of points unchanged, so saved marks still fit), and the figure's labels.
+- correction: a note on case 1 gave right = forward × up and said that case 3 needs it. Case 3 is left-handed and has right = up × forward. The note now says both.
+- kept on purpose: contracts, traces, stubs, tests, code samples, exercise and case titles, interface labels, and the notes on the source readings.
+- artifact: version 1798025927-f7c4, private.
+- tests run this checkpoint: 66 of 66 stored browser solutions; every module and case page at 390 and 1280 px; all sections and the 52 C++ pages at both widths; case 1 solved through its page; the page buttons compared before and after (identical).
+- not run: the C++ code of the C++ track was not compiled again, since only its notes changed.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N3, a shell.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0010 (2026-12-23, branch `cp-0010`, from main at ecef4be)
 - curriculum phase: the Build your own track. N2 is written. 17 of its 19 projects are still only staged.
 - changed in this block:
