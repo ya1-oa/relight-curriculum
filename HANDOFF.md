@@ -3,7 +3,7 @@
 Written 2026-12-18, when the previous session ran out of usage; updated 2026-12-20 after the 6.830 rebuild of B2, B3 and R5 (see "Done on 2026-12-20" below). Read this first.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798231040-4314` at CP-0025; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798235516-cc9d` at CP-0026; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.

@@ -44,7 +44,8 @@ class Reader:
     Then, all with status 400 if nothing else is said:
     - Empty lines before a request are skipped, and don't count. Every line ends in \r\n. A \r or \n alone is wrong.
     - Request line: method, one space, target, one space, version. A method is a token: letters, digits and
-      !#$%&'*+-.^_`|~   A version that looks like HTTP/x.y but isn't 1.0 or 1.1: 505.
+      !#$%&'*+-.^_`|~   HTTP/1.2 to 1.9 count as HTTP/1.1, and version
+      then says HTTP/1.1. Any other HTTP/x.y except 1.0: 505.
     - The target has only visible ASCII characters. It is a path that begins with /, or * for OPTIONS, or http://host/path.
       Of the last form, only the path stays in target ("/" if it is empty), and its host replaces the field Host.
     - Field: a token, a colon directly after it, and a value. Spaces and tabs around the value are removed. Control
@@ -100,9 +101,10 @@ def handle(request, folder):
 
     Validators. 200, 206 and 304 carry an ETag: the first 32 hex digits of the content's SHA-256, in double quotes.
     If-None-Match with the present tag, or * for a file that exists: 304 for GET and HEAD, 412 for PUT and DELETE.
-    If-Match without the present tag, or for a file that doesn't exist: 412, for all four methods.
+    If-Match without the present tag: 412, for all four methods. For a file that doesn't exist: 412 for PUT. For the
+    others 404, since a server ignores conditions if the answer would be an error without them (RFC 9110, 13.2.1).
     Both fields hold * or a list with commas. For If-None-Match, a W/ before a tag is ignored. In If-Match, such a tag
-    never fits. If-Match is looked at first. (For GET, HEAD and DELETE, a missing file without If-Match is 404.)
+    never fits. If-Match is looked at first.
 
     Compression. For the types text/..., application/json and image/svg+xml, always send Vary: Accept-Encoding. If the
     client accepts gzip, the file has at least 200 bytes, and there is no Range: compress it, add Content-Encoding: gzip,

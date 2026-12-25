@@ -41,7 +41,7 @@ E3, compared with its three papers at CP-0022, had missed the condition that mak
 | N2 Lox | *Crafting Interpreters* appendix I | chapters 4–13: half of one, extracts of three, the rest by headings only |
 | N3 Shell | CodeCrafters stages for what the lab covers | xv6 book chapter 1: sections; the POSIX shell standard: no |
 | N4 Git | gitformat-loose, gitformat-pack, gitprotocol-common | gitprotocol-pack and -http: the parts on fetching |
-| N5 HTTP | CodeCrafters stages, nearly all | RFC 9110 and 9112: named sections, through a tool; RFC 6585: no |
+| N5 HTTP | RFC 9110, 9112 and 6585 in full (CP-0026); CodeCrafters stages, nearly all | nothing of its standards |
 | N8 Regular expressions | CodeCrafters stages; the parts of Go’s regexp that are cited | Cox’s articles 1–3 and Kernighan’s text: through a tool; Thompson 1968: no |
 | **N9 DNS: complete** | all six, RFC 1034, 1035, 2181, 2308, 5452, 6891, and also 8020 (CP-0025) | none |
 | E1 LSM storage | LevelDB’s impl, log and table format, bloom.cc | RocksDB tuning guide, CIDR 2016: through a tool |
@@ -61,7 +61,7 @@ Since CP-0023 the user's settings allow these hosts, and downloads from the shel
 Fetch a source with curl and read its text to the last line. A file that the reading tool cuts off is not read. If a new host is refused, ask the user to add it, and don't replace it by a mirror.
 
 ## 5. Order of work
-1. N5 (RFC 9110, 9112, 6585) and N8 on their sources. (E4 and N9 are done.)
+1. N8 on its sources. (E3, E4, N9 and N5 are done.)
 2. 6.046J (F3, F4), 6.006’s problem sets and quizzes, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), 6.004 (F1, H1), 6.042J (F2), the 6.033 textbook.
 3. The rest of table 3.
 4. New modules (E5 and on) only from sources read in full.

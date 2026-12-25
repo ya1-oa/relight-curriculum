@@ -79,7 +79,8 @@ def _(d):
     H = b" HTTP/1.1\r\nHost: h\r\n\r\n"
     return rows([(x, [400]) for x in (b"GET /\r\nHost: h\r\n\r\n", b"GET  /" + H, b"GET /  HTTP/1.1\r\nHost: h\r\n\r\n", b" GET /" + H, b"GET /" + H[:-2] + b" X: 1\r\n\r\n", b"GET\t/" + H, b"GET /a b" + H, b"G(T /" + H, b"GET a" + H, b"GET *" + H, b"GET /\xe9" + H, b"GET / http/1.1\r\nHost: h\r\n\r\n", b"GET / HTTP/1.1 \r\nHost: h\r\n\r\n", b"GET / HTTP/11\r\nHost: h\r\n\r\n", b"GET / HTTP/1.1\r\n\r\n", G + b"Host: h\r\n\r\n",
                  b"GET / HTTP/1.0\r\nHost: a\r\nHost: b\r\n\r\n", b"GET / HTTP/1.1\r\nHost: a b\r\n\r\n", b"GET / HTTP/1.1\r\nHost: a, b\r\n\r\n", b"GET / HTTP/1.1\r\nHost: a/b\r\n\r\n", b"GET / HTTP/1.1\r\nHost: u@h\r\n\r\n", G + b"A : 1\r\n\r\n", G + b"A\r\n\r\n", G + b": 1\r\n\r\n", G + b"A b: 1\r\n\r\n", G + b"A: 1\r\n b\r\n\r\n", G + b"A: 1\nB: 2\r\n\r\n", G + b"A: 1\rB: 2\r\n\r\n", G + b"A: \x00\r\n\r\n", G + b"A: \x7f\r\n\r\n", b"GET / HTTP/1.1\nHost: h\n\r\n\r\n", b"CONNECT h:1" + H, b"GET ftp://h/" + H, b"GET http://" + H)]
-                + [(b"GET / HTTP/2.0\r\nHost: h\r\n\r\n", [505]), (b"GET / HTTP/1.2\r\nHost: h\r\n\r\n", [505]), (G + b"\r\n" + b"nonsense\r\n\r\n" + G + b"\r\n", [get(), 400])])
+                + [(b"GET / HTTP/2.0\r\nHost: h\r\n\r\n", [505]), (G + b"\r\n" + b"nonsense\r\n\r\n" + G + b"\r\n", [get(), 400])]) or \
+        (None if requests([b"GET / HTTP/1.2\r\nHost: h\r\n\r\n"]) in ([get()], [505]) else "HTTP/1.2 should be read as HTTP/1.1")  # 505 was the lab's rule until 2026-12-25
 
 
 @check(1, "limits: the longest line and head that fit, and one byte more")
@@ -200,7 +201,7 @@ def _(d):
 def _(d):
     F = folder(d); t = tag(F["a.txt"]); no = '"' + "0" * 32 + '"'; g = lambda v, **k: ("/a.txt", dict(if_none_match=v, **k)); m = lambda v, **k: ("/a.txt", dict(if_match=v, **k))
     return every(d, [(g(t), 304, b"", dict(etag=t, vary="Accept-Encoding")), (g("W/" + t), 304), (g("*"), 304), (g(no), 200), (g(f'{no}, W/"x" ,{t}'), 304), (g(t, method="HEAD"), 304), (g(t[1:-1]), 200), (g("*", method="PUT", body=b"x"), 412), (g(t, method="DELETE"), 412), (("/a.txt",), 200, F["a.txt"]), (("/made.txt", dict(if_none_match="*", method="PUT", body=b"x")), 201), (("/none", dict(if_none_match="*")), 404),
-                     (m(t), 200), (m("*"), 200), (m(no), 412), (m("W/" + t), 412), (("/none", dict(if_match="*")), 412), (("/none.txt", dict(if_match="*", method="PUT")), 412), (("/none.txt",), 404), (m(no, method="PUT", body=b"lost"), 412), (m(no, method="DELETE"), 412), (m(no, if_none_match=t), 412), (m(t, if_none_match=t), 304), (m(f"{no}, {t}", method="PUT", body=b"second"), 204), (m(t, method="PUT", body=b"third"), 412), (("/a.txt",), 200, b"second")])
+                     (m(t), 200), (m("*"), 200), (m(no), 412), (m("W/" + t), 412), *((("/none", dict(if_match="*", method=x)), 404) for x in ("GET", "HEAD", "DELETE") if ask(d, "/none", if_match="*", method=x)[0] != 412), (("/none.txt", dict(if_match="*", method="PUT")), 412), (("/none.txt",), 404), (m(no, method="PUT", body=b"lost"), 412), (m(no, method="DELETE"), 412), (m(no, if_none_match=t), 412), (m(t, if_none_match=t), 304), (m(f"{no}, {t}", method="PUT", body=b"second"), 204), (m(t, method="PUT", body=b"third"), 412), (("/a.txt",), 200, b"second")])
 
 
 @check(2, "compression: when, how, and with which tag")
