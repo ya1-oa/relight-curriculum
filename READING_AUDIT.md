@@ -32,6 +32,8 @@ Found by comparing F3 and F4 with the whole of 6.006. All are fixed at CP-0021.
 
 The same comparison is still to be made for every other row of table 1.
 
+E3, compared with its three papers at CP-0022, had missed the condition that makes a vector enough as a context, and with it a way to lose data. It had not said that the lab stores versions differently from the paper, and had not credited escrow.
+
 ## 3. The newer modules
 | Module | Full | Partial or no |
 |---|---|---|
@@ -44,7 +46,7 @@ The same comparison is still to be made for every other row of table 1.
 | N9 DNS | none | RFC 1034, 1035, 2181, 2308, 5452, 6891: through a tool |
 | E1 LSM storage | LevelDB’s impl, log and table format, bloom.cc | RocksDB tuning guide, CIDR 2016: through a tool |
 | E2 Formats | Avro’s section on resolution | Protocol Buffers guide: nearly full; Parquet: parts; the rest of Avro: through a tool |
-| E3 Copies that disagree | none | Dynamo and three papers on merging: through a tool; Bailis 2012: extracts |
+| E3 Copies that disagree | the three papers on merging: Preguiça 2018, Bieniusa 2012, Preguiça 2010 (CP-0022) | Dynamo: through a tool; Bailis 2012: extracts |
 | E4 Time and order | none | Lamport 1978 and two sets of 6.5840 notes: through a tool; Terry 1994, Kleppmann 2016: extracts; Herlihy and Wing, Spanner: no |
 | H1, H2 hardware | none | Neo 1973 schematic, PCD8544 data sheet, Fernvale: partial |
 | K1, K4 | — | rest on the user’s notes; the modpack repository was not opened |
@@ -56,7 +58,9 @@ The other original modules (B1, B4, B5, C2, C5, A1–A3, P1, P3, P4, the R, X, G
 ## 4. What blocks the reading
 The session’s shell reaches GitHub and package registries only. The sources in table 3 sit on these hosts:
 
-`www.rfc-editor.org`, `pdos.csail.mit.edu`, `arxiv.org`, `swtch.com`, `lamport.azurewebsites.net`, `www.allthingsdistributed.com`, `research.google`, `www.vldb.org`, `martin.kleppmann.com`
+`www.rfc-editor.org`, `pdos.csail.mit.edu`, `swtch.com`, `lamport.azurewebsites.net`, `www.allthingsdistributed.com`, `research.google`, `www.vldb.org`, `martin.kleppmann.com`
+
+`arxiv.org` is open since 2026-12-25, after the user changed the settings. The others were still refused in the same session.
 
 The user can allow them on claude.ai under Settings > Capabilities. Until then, use the authors’ or publishers’ own copies on GitHub where they exist, for instance `raft/raft.github.io` for the Raft paper. Don’t replace a refused host by a mirror.
 

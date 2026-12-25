@@ -4,6 +4,24 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0022 (2026-12-25, branch `cp-0022`, from main at 2b8a8fe, the merge of PR #25)
+- curriculum phase: reading audit. `arxiv.org` became reachable, so E3's three papers there were read in full.
+- read in full this checkpoint: Preguiça, Baquero and Shapiro (2018); Bieniusa and others (2012), except its figure 1, whose text is lost in the extraction; Preguiça and others (2010).
+- changed in this block (`relight/data.js`, E3):
+  - New section on why a plain vector is enough as a context, and how sending one value of several loses data.
+  - Added: how the lab's cells differ from the paper's clocks; Dynamo's own weakness here; a client that writes twice without reading; operations in place of states; removing wins and the last one wins; a state that no order explains; the source of escrow. One trap. The problem set has 11 questions (was 8).
+  - The lab is unchanged.
+- tests run this checkpoint:
+  - The paper's algorithm of 2010, written separately, against the lab's private solution and explicit histories: 20,000 random runs, no difference. Its rule for ordering clocks against sets of events: no difference.
+  - The new questions and examples were run with the lab's private solution, except the one on a set where removing wins, which was worked out from the paper's definition.
+  - E3's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- still partial in E3: Dynamo (its host is refused), Bailis and others.
+- artifact: version 1798227547-d409, private.
+- blockers: B1 open. B8 eased: arxiv.org works; the other hosts in READING_AUDIT.md, section 4, are still refused. B9 open.
+- next contract: 6.046J in full, and F3 and F4 compared with it.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0021 (2026-12-25, branch `cp-0021`, from main at a20a8fa, the merge of PR #24)
 - curriculum phase: reading audit. The user asked for every source to be read in full. READING_AUDIT.md lists what was read, module by module, and the order of work.
 - **what "written" means:** 67 of 89 modules are written (75%). By the audit's stricter rule, most of them still rest on partly read sources. F3 and F4 now rest on all of 6.006's lectures and recitations, and still on parts of 6.046J.
