@@ -4,6 +4,23 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0026 (2026-12-25, branch `cp-0026`, from main at 0fb609d, the merge of PR #29)
+- curriculum phase: reading audit. **N5's three standards are read in full**, after the sources of E3, E4 and N9.
+- read in full this checkpoint: RFC 9110, 9112 and 6585, with their appendices.
+- corrected in N5's lab (`lab/httplab/`): two rules contradicted RFC 9110. HTTP/1.2 to 1.9 now count as HTTP/1.1 (section 6.2; the lab demanded 505). GET, HEAD and DELETE with If-Match for a missing file now give 404 (section 13.2.1; the lab demanded 412). The checker accepts the old answers too, so solutions that passed still pass.
+- corrected in N5's lesson: what the standard says about both kinds of length together.
+- added to N5: safe and idempotent methods, and what may be repeated; strong and weak tags, dates, the order of conditions; a lost answer to a careful PUT; If-Range; many ranges; 428 and 429; when to refuse after Expect; five kinds of places where the lab does less than the standards. Three traps, two points for the proxy exercise, one reference. The problem set has 12 questions (was 8).
+- tests run this checkpoint (private script `ht/src.py`):
+  - Every statement about the lab's behaviour was tried on the private solution.
+  - The new checker: the corrected solution passes 6 times in a row, the solution for the old rules passes 3 times. Of 42 deliberate faults in part 1, and in the conditions and ranges of part 2, 41 are caught. The missed one was missed before too: a second test in the solution catches the same input.
+  - Found on the way: a Range with 5,000 digits made the private solution answer 500. Corrected there. The checker doesn't test it.
+  - N5's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- artifact: version 1798235516-cc9d, private.
+- blockers: B1 and B9 open.
+- next contract: N8 (Cox 1 to 3, Kernighan, Thompson 1968), then 6.046J.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0025 (2026-12-25, branch `cp-0025`, from main at c1055ee, the merge of PR #28)
 - curriculum phase: reading audit. **N9's sources are all read in full**, after E3's and E4's.
 - read in full this checkpoint: RFC 1034, 1035, 2181, 2308, 5452, 6891 and 8020.
