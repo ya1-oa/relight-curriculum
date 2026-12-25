@@ -3,21 +3,21 @@
 Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Start here (state on 2026-12-25)
-- Everything up to CP-0030 is merged into `main` and is in the field book. 70 of 92 modules are written (76%). Pull requests 33 and 34 only tidied files.
+- Everything up to CP-0031 is merged into `main` and is in the field book. 71 of 93 modules are written (76%). Pull requests 33 and 34 only tidied files.
 - Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).
-- **Next work:** the rest of 6.042J. The text of chapters 5, 8 and 16 to 19 is read (F2, F2b); the receipt CP-0030 lists what isn't. 6.004 is done. The learner is starting at D0, F1, F2, so this comes first. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
+- **Next work:** the rest of 6.042J. Chapters 1 to 5, 8 and 16 to 19 are read with their problems (F2a, F2, F2b). Next come chapters 9 to 15, 20 and 21, to compare with F3 and F4, then 6 and 7, then the slides of the 35 sessions. 6.004 is done. The learner is starting at D0, F1, F2a, F2. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
 - **Standing rules from the user:** read every source in full before writing from it, no partial work, say plainly what is unfinished. The user answered "Always and yes proceed" to merging finished curriculum pull requests of this repository once their tests pass; tell them what was merged. Write lessons as plain textbook prose, without the persona in the Project instructions.
 - **Private solutions, source checks and test scripts** are in the claude.ai Project under `relight-private/`, not here. In a new workspace, download them into `private/` and list that folder in `.git/info/exclude`.
 - **Open problem (B1):** this repository is public and `tools/res2/*.json` holds exercise solutions. Only the user can change the visibility (GitHub: Settings, General, Danger Zone).
 - A new workspace has none of the downloaded papers. Course texts are in `mit/`; papers must be fetched again.
 
 ## What is here
-- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version `1798240412-dbed` at CP-0030; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
+- `relight/`: the field book web app, published as a claude.ai artifact (slug `d024d0a5-433b-4494-919a-4fed9f00b64c`, version given in the newest receipt; check the live version before publishing). It is plain HTML/JS: serve it with `python3 -m http.server 8123 -d relight` and open index.html.
   - `cases*.js`: field book cases 2–35. `cppkit.js`, `cpp*.js`: the C++ kit.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
   - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
-  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004. `chance.js`: F2b, after 6.042J.
+  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004. `chance.js`: F2b, and `proof.js`: F2a, after 6.042J.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
@@ -44,7 +44,7 @@ READING_AUDIT.md is the full list, module by module, with the order of work. Kee
   - 6.828 (in part): the xv6 book chapters 0, 2, 4, 5 and 6; the in-class assignments on locking, barriers, user-level threads and bigger files; the ticket-lock homework.
   - 6.004: the transcripts of all 21 lectures and all 17 worksheets with their answers (CP-0029). Not the figures on the slides.
   - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
-  - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015), the text of chapters 5, 8 and 16 to 19 without the problems at the end of their sections (CP-0030).
+  - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015), chapters 1 to 5, 8 and 16 to 19 with the problems at the end of their sections (CP-0030, CP-0031). Figures aren't in the text layer.
   - 6.006: all 20 lecture notes and all 19 recitations. Not the problem sets, problem sessions, quizzes and transcripts.
   - 6.046J: all 24 typed lectures and all 11 recitations (CP-0028). Not the problem sets, quizzes, final or transcripts.
   - Missing Semester 2026 (in part, for F1): the shell, version control and debugging lectures. CC BY-NC-SA; paraphrased. Source: GitHub, not `mit/`.

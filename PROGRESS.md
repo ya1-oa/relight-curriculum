@@ -4,6 +4,26 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0031 (2026-12-25, branch `cp-0035`, from main at 24f7823, the merge of PR #38)
+- curriculum phase: reading audit, and one new module. **71 of 93 modules are written (76%).**
+- read in full this checkpoint, of the 6.042J textbook: the problems of chapters 5, 8 and 16 to 19, and chapters 1 to 4 with their problems (about 73,000 words, from the text layer; figures aren't in it, and some overbars and exponents are lost there). With CP-0030, chapters 1 to 5, 8 and 16 to 19 are done. The problems were read as sources of ideas; not every one was worked out.
+- **not read:** chapters 6, 7, 9 to 15, 20 and 21, and the slides of the 35 sessions (about 143,000 words). So 6.042J isn't finished, but what F2 needs from the textbook is.
+- new: **F2a, Statements and proofs: logic, quantifiers, relations** (`relight/proof.js`, before F2). A worked example, a 16-question problem set, a written defence.
+- new lab `lab/prooflab/`, three parts, 15 checks: formulas up to a small SAT solver; quantifiers, counter models, relations; proofs as programs, with a shrinker for failing inputs.
+- added to F2: safe but stuck (the toll bridge); a quantity that can't grow; check digits; the Chinese Remainder Theorem; what an RSA private key gives away. One trap, five questions.
+- added to F2b: tests in groups; one sender out of n; waiting times for patterns; proving that something exists by an average; selected results in journals. Five questions, two more slips of the book. F2 and F2b had no statement that contradicts what was read.
+- tests run this checkpoint (private scripts in `pf/`, `mc/` and `od/`):
+  - prooflab: the solution passes 100 times in a row and in browser Python through the page; the starter fails all 15. 50 deliberate faults: 49 caught, the other is equivalent.
+  - oddslab passes again through the page.
+  - The numbers in F2a and in the additions are computed by script, except simple sums.
+  - All problem sets of all modules were answered through the page, all right. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- not run: the stored exercise solutions in `tools/res2`, mathlab and the other labs, which didn't change.
+- artifact: version 1798241102-c411, private.
+- blockers: B1 and B9 open.
+- next contract: 6.042J chapters 9 to 15, 20 and 21 against F3 and F4, then 6 and 7, then the sessions. Then the problem sets of 6.046J and 6.006.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0030 (2026-12-25, branch `cp-0033`, from main at d4c0c84, the merge of PR #36)
 - curriculum phase: reading audit, and one new module. **70 of 92 modules are written (76%).**
 - read in full this checkpoint, of the 6.042J textbook: the text of chapters 5, 8, 16, 17, 18 and 19 (about 57,000 words, from the text layer; figures aren't in it).
