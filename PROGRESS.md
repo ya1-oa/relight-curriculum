@@ -4,6 +4,22 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0024 (2026-12-25, branch `cp-0024`, from main at e6eb099, the merge of PR #27)
+- curriculum phase: reading audit. **E4's sources are all read in full**, as E3's are.
+- read in full this checkpoint: Lamport 1978 with its appendix; Herlihy and Wing 1990 with its appendices; Terry and others 1994; the Spanner paper 2012 with its appendix; Kleppmann 2016; MIT 6.5840 lectures 8 and 12, and their questions and answers. The text of the two older papers comes from scans, so some formulas and all drawings are damaged there.
+- corrected in E4: the lesson said that Spanner's clock interval is mostly below a millisecond wide. It took that from MIT's notes, which rest on a figure measured just after asking the time servers. The paper gives half the width as 1 to 7 ms, about 4 ms most of the time.
+- added to E4: why one server that grants requests in order of arrival is not enough; state machines; locality, no forced waiting, and the difference to serializability; what read your writes doesn't promise; sessions with vectors when every server takes writes; clocks that only count forward; writes delayed in the network, and Redlock; Lamport's bound for real clocks. Two traps, two references. The problem set has 12 questions (was 8). The lab is unchanged.
+- tests run this checkpoint (private script, `tm/src2.py`):
+  - Lamport's rule for real clocks, six processes in a ring, 20 runs: largest difference 19 ms, bound 30 ms.
+  - Herlihy and Wing's history with two queues: an order exists for each queue alone, none for both.
+  - Terry's vectors, four servers, 150 runs for each case: with no test all four promises are broken in every run; with all four, none.
+  - E4's problem set through the page in Chrome. Every module and case page at 390 and 1280 px, no page errors, no overflow.
+- artifact: version 1798230808-74a6, private.
+- blockers: B1 and B9 open.
+- next contract: N9 on RFC 1034, 1035, 2181, 2308, 5452 and 6891, then N5 on RFC 9110, 9112 and 6585, then N8.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0023 (2026-12-25, branch `cp-0023`, from main at 63d1e58, the merge of PR #26)
 - curriculum phase: reading audit. All source hosts that were tried are open now (READING_AUDIT.md, section 4). **E3 is the first of the newer modules whose sources are all read in full.**
 - read in full this checkpoint: DeCandia and others, Dynamo (2007); Bailis and others (2012). The curves in their figures can't be read from the text, only the numbers printed beside them.

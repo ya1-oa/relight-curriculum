@@ -47,7 +47,7 @@ E3, compared with its three papers at CP-0022, had missed the condition that mak
 | E1 LSM storage | LevelDB’s impl, log and table format, bloom.cc | RocksDB tuning guide, CIDR 2016: through a tool |
 | E2 Formats | Avro’s section on resolution | Protocol Buffers guide: nearly full; Parquet: parts; the rest of Avro: through a tool |
 | **E3 Copies that disagree: complete** | all five: Preguiça 2018, Bieniusa 2012, Preguiça 2010 (CP-0022), Dynamo 2007, Bailis 2012 (CP-0023) | none |
-| E4 Time and order | none | Lamport 1978 and two sets of 6.5840 notes: through a tool; Terry 1994, Kleppmann 2016: extracts; Herlihy and Wing, Spanner: no |
+| **E4 Time and order: complete** | all seven (CP-0024): Lamport 1978, Herlihy and Wing 1990, Terry 1994, Spanner 2012, Kleppmann 2016, 6.5840 lectures 8 and 12 with their questions and answers | none |
 | H1, H2 hardware | none | Neo 1973 schematic, PCD8544 data sheet, Fernvale: partial |
 | K1, K4 | — | rest on the user’s notes; the modpack repository was not opened |
 
@@ -56,12 +56,12 @@ The labs of these modules were tested against real programs (BIND, git, bash, pr
 The other original modules (B1, B4, B5, C2, C5, A1–A3, P1, P3, P4, the R, X, G and J modules, Z2) rest on official documentation that was read by section and not in full. Their exact sections were not recorded, so each counts as partial until it is read again.
 
 ## 4. Reaching the sources
-Since CP-0023 the user's settings allow these hosts, and downloads from the shell worked: `www.rfc-editor.org`, `pdos.csail.mit.edu`, `arxiv.org`, `swtch.com`, `lamport.azurewebsites.net`, `www.allthingsdistributed.com`, `www.vldb.org`, `martin.kleppmann.com`. `research.google` was asked for and not tried. MIT 6.5840's pages also hold Herlihy and Wing (`papers/p463-herlihy.pdf`), Spanner, MapReduce and the Raft paper.
+Since CP-0023 the user's settings allow these hosts, and downloads from the shell worked: `www.rfc-editor.org`, `pdos.csail.mit.edu`, `arxiv.org`, `swtch.com`, `lamport.azurewebsites.net`, `www.allthingsdistributed.com`, `www.vldb.org`, `martin.kleppmann.com`, `www.cs.cornell.edu`. `research.google` was asked for and not tried. MIT 6.5840's pages also hold Herlihy and Wing (`papers/p463-herlihy.pdf`), Spanner, MapReduce and the Raft paper.
 
 Fetch a source with curl and read its text to the last line. A file that the reading tool cuts off is not read. If a new host is refused, ask the user to add it, and don't replace it by a mirror.
 
 ## 5. Order of work
-1. E4 on its sources, then N9, N5 and N8 on theirs.
+1. N9, N5 and N8 on their sources. (E4 is done.)
 2. 6.046J (F3, F4), 6.006’s problem sets and quizzes, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), 6.004 (F1, H1), 6.042J (F2), the 6.033 textbook.
 3. The rest of table 3.
 4. New modules (E5 and on) only from sources read in full.
