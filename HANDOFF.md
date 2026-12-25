@@ -3,9 +3,9 @@
 Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Start here (state on 2026-12-25)
-- Everything up to CP-0032 is merged into `main` and is in the field book. 71 of 93 modules are written (76%). Pull requests 33 and 34 only tidied files.
+- Everything up to CP-0033 is merged into `main` and is in the field book. 73 of 95 modules are written (77%). The course now starts at S1 and S2 (after CS50 and Code in Place). Pull requests 33 and 34 only tidied files.
 - Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).
-- **Next work:** bring F1b, F3, F4 and F5 to the teaching standard below, in this order, as was done for F1 and F2 at CP-0032. Read 6.042J chapters 9 to 15, 20 and 21 for F3 and F4 first. Then its chapters 6 and 7, and the slides of the 35 sessions. 6.004 is done. The learner is starting at D0, F1, F2a, F2. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
+- **Next work:** bring F1b, F3, F4 and F5 to the teaching standard below, in this order, as was done for F1 and F2 at CP-0032. Read 6.042J chapters 9 to 15, 20 and 21 for F3 and F4 first. Then its chapters 6 and 7, and the slides of the 35 sessions. 6.004 is done. The learner is starting at D0, S1, S2, F1, F2a, F2. S2 has no checked lab yet (see CP-0033, B10). CS50 lectures 2 to 10 are the next source for it. Then the problem sets of 6.046J and 6.006, then the order in READING_AUDIT.md. E5 and E6 come later.
 - **Standing rules from the user:** read every source in full before writing from it, no partial work, say plainly what is unfinished. The user answered "Always and yes proceed" to merging finished curriculum pull requests of this repository once their tests pass; tell them what was merged. Write lessons as plain textbook prose, without the persona in the Project instructions.
 - **Private solutions, source checks and test scripts** are in the claude.ai Project under `relight-private/`, not here. In a new workspace, download them into `private/` and list that folder in `.git/info/exclude`.
 - **Open problem (B1):** this repository is public and `tools/res2/*.json` holds exercise solutions. Only the user can change the visibility (GitHub: Settings, General, Danger Zone).
@@ -17,7 +17,7 @@ Written 2026-12-18; last updated 2026-12-25. Read this first.
   - `resplan.js`: the 52-module outline (originally from a ChatGPT curriculum), plus references.
   - `residency.js`: the lessons, as `RES.<id> = {why, lesson, example, traps, ex[], viva, reads, gate}`.
   - `hardware.js`: the hardware and original-project levels (L11, L12), their references, and the stage map. A module with `staged` is a plan with no lesson.
-  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004. `chance.js`: F2b, and `proof.js`: F2a, after 6.042J.
+  - `projects.js`: the lessons of H2, K1 and K4. `algo3.js`: F5, after 6.046J. `machine.js`: F1b, after 6.004. `chance.js`: F2b, and `proof.js`: F2a, after 6.042J. `start.js`: S1 and `first.js`: S2, after CS50 and Code in Place. `deeper.js`: adds links, small programs, interview questions and GitHub projects to D0, F1, F1b, F2a, F2 and F2b, by the beginning of a section's heading; a heading that isn't found is an error.
   - `rescheck.js`: local checker scripts. `resview.js`: the renderer.
 - `hall-cpp/`: the C++ terminal engine.
 - `mit/`: text extractions of nine MIT OCW courses that the user emailed (6.004, 6.006, 6.033, 6.042J, 6.046J, 6.172, 6.828, 6.830, 6.858). The original zips aren't included; they are in the user's Gmail ("MIT study materials for Claude 1/3–3/3").
@@ -32,6 +32,7 @@ Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Rules the user set
 - **Teaching standard (2026-12-25): a full course, not a summary.** The learner must never have to look something up elsewhere. Explain every term where it is first used, work each idea with real numbers before using it, show the steps between the lines, and put a small exercise with its answer after hard sections. Plain sentences only: no slogans, no clever last lines, no “it isn’t X, it’s Y”. `node tools/terms.mjs F1 F1b ...` lists words that are used before they are explained.
+- **How to teach (2026-12-25, after CS50 and Code in Place).** Begin with something concrete and small, and name the idea after it was seen. Improve one example in steps. Break it on purpose and read the error. Ask “is it correct?” and then “is it well designed?”. Each module gets: a link beside the topic (`<p class="more">More: …</p>`, every link opened once), small programs in the text (`<pre class="run" data-ask="question">`, Python, run each one in the page), questions of an interviewer with a strong answer and the next questions (`<details class="ask">`), and a project for the learner's own GitHub that he writes and tests himself.
 - Textbook prose: no invented story, no mentor persona, no generated-sounding lines. Say plainly what was and wasn't read or verified. Never fill gaps with made-up content.
 - Lessons may cite only MIT material that the reading ledger marks as read in full.
 - Replace original text; don't add new sections beside it. The user asked for everything to be rewritten from real course material. `node tools/original.mjs` measures what is left. A module moves from `P.half` to `P.rebuilt` in `relight/hardware.js` only when none is.

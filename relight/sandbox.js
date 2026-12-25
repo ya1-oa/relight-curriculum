@@ -254,5 +254,45 @@ function box(x, opts = {}) {
     sum, con);
 }
 
-window.RSANDBOX = { plan, box, nodeless, HARNESS, PKGS, passed(x) { const p = plan(x), r = C.runs[x.id] || {}; return !!p && !p.no && p.cmds.every((a, i) => r[i] && r[i].pass && !r[i].fail) } };
+/* ---------- small programs inside a lesson ---------- */
+// Turns <pre class="run" data-ask="question">…</pre> into an editor with a Run button. The driver prints an error the way
+// python3 would, with only the lines of the program itself. Edits last until the page is opened again.
+const DRIVER = `import sys, traceback, types
+_src = open('try.py', encoding='utf-8').read()
+_old, _mod = sys.modules.get('__main__'), types.ModuleType('__main__')
+sys.modules['__main__'] = _mod   # unittest and cProfile look for the program there
+try:
+    exec(compile(_src, 'try.py', 'exec'), _mod.__dict__)
+except SystemExit as e:
+    print('exit status', e.code if isinstance(e.code, int) else 0 if e.code is None else 1)
+except BaseException as e:
+    if isinstance(e, SyntaxError): traceback.print_exception(type(e), e, None, file=sys.stdout)
+    else: traceback.print_exception(type(e), e, e.__traceback__.tb_next, file=sys.stdout)
+finally:
+    if _old: sys.modules['__main__'] = _old
+`;
+function snippet(pre) {
+  const src = pre.textContent.replace(/^\n+|\s+$/g, ''), ask = pre.dataset.ask;
+  const ta = el('textarea', { className: 'snip-code', rows: src.split('\n').length + 1, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off', value: src, ariaLabel: 'A program you can change and run' });
+  ta.setAttribute('autocorrect', 'off');
+  const con = el('pre', { className: 'sbx-out', hidden: true, ariaLive: 'polite' });
+  const go = el('button', { className: 'go', textContent: 'Run', async onclick() {
+    con.hidden = false;
+    if (busy) { con.textContent = 'Another program is still running. Stop it first.'; return }
+    go.disabled = true; stop.hidden = false; con.textContent = '';
+    let said = false;
+    const r = await run({ lang: 'py', file: 'run_try.py', yours: 'try.py', check: DRIVER, pkgs: [] }, [], ta.value, (s, t) => {
+      if (t === 'note') { if (/^Running/.test(s)) return; con.append(el('span', { className: 'src', textContent: s + '\n' })); return }
+      said = true; con.append(el('span', { className: t === 'error' ? 'no' : '', textContent: s + '\n' })); con.scrollTop = con.scrollHeight;
+    });
+    go.disabled = false; stop.hidden = true;
+    if (r.stopped) con.append(el('span', { className: 'no', textContent: r.stopped + '\n' }));
+    else if (!said) con.append(el('span', { className: 'src', textContent: 'It ran and printed nothing.' }));
+  } });
+  const stop = el('button', { textContent: 'Stop', hidden: true, onclick: () => busy && busy.stop() });
+  const back = el('button', { textContent: 'Reset', onclick() { ta.value = src; con.hidden = true } });
+  pre.replaceWith(el('div', { className: 'snip' }, ask ? el('p', { className: 'snip-ask' }, el('b', { textContent: 'Before you run it: ' }), ask) : null, ta, el('div', { className: 'row' }, go, stop, back), con));
+}
+
+window.RSANDBOX = { plan, box, snippet, nodeless, HARNESS, PKGS, passed(x) { const p = plan(x), r = C.runs[x.id] || {}; return !!p && !p.no && p.cmds.every((a, i) => r[i] && r[i].pass && !r[i].fail) } };
 }
