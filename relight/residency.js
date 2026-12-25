@@ -407,7 +407,7 @@ gate: "You can derive the projection formula and the normal equations on paper, 
 };
 
 RES.F3 = {
-why: `Many slow programs use a correct algorithm on the wrong container: a list searched a million times, or a sort repeated on every update. This module follows MIT 6.006 Introduction to Algorithms (Spring 2020), lectures 1 to 5 and 8: what an algorithm costs, interfaces and the data structures behind them, the limits of comparison, hashing, linear sorting and heaps. The amortized analysis is from MIT 6.046J (Spring 2015).`,
+why: `Many slow programs use a correct algorithm on the wrong container: a list searched a million times, or a sort repeated on every update. This module follows MIT 6.006 Introduction to Algorithms (Spring 2020), lectures 1 to 5 and 8 with recitations 1 to 5 and 8: what an algorithm costs, how to solve a recurrence, interfaces and the data structures behind them, the limits of comparison, hashing, linear sorting and heaps. The amortized analysis is from MIT 6.046J (Spring 2015).`,
 lesson: `
 <h3>What an operation costs (6.006, lecture 1)</h3>
 <p>A running time in seconds depends on the machine. 6.006 counts fixed-time operations instead, as a function of the input size n, and drops constant factors and low-order terms: O is an upper bound, Ω a lower bound, Θ both.</p>
@@ -422,6 +422,15 @@ lesson: `
 
 <h3>Proving it, by induction</h3>
 <p>Lecture 1 proves its first algorithm by induction, because an input can be any size and a proof can’t list them all. The pattern fits every loop here. State what is true after k steps, show it for k = 0, show that step k + 1 keeps it, then read the result off at the end. For keeping the k largest items of a stream in a min-heap of size k: after j items, the heap holds the k largest of those j. A new item belongs only if it beats the heap’s minimum, which is at index 0. So each item costs O(log k), and the whole stream O(n log k).</p>
+
+<h3>Recurrences: the cost of an algorithm that calls itself (6.006, recitation 3)</h3>
+<p>Merge sort splits n items into two halves, sorts each, and merges them in linear time. Its cost is described by an equation that refers to itself, a <b>recurrence</b>: T(n) = 2T(n/2) + Θ(n). Recitation 3 names three ways to solve one.</p>
+<ul><li><b>Draw the recursion tree.</b> Write the work of one call at each node, and add up level by level. For merge sort, level i has 2<sup>i</sup> calls on n/2<sup>i</sup> items, so each level costs n. There are log₂ n levels of merging, so the total is Θ(n log n).</li><li><b>Guess and substitute.</b> Put the guess into the equation, and prove by induction that it holds.</li><li><b>Use the master theorem</b>, which is the tree worked out once for all recurrences of the form T(n) = aT(n/b) + f(n), with a ≥ 1 and b &gt; 1.</li></ul>
+<p>The tree has a<sup>i</sup> nodes at depth i, so it has n<sup>log<sub>b</sub> a</sup> leaves. When f(n) = Θ(n<sup>c</sup>), only one comparison is left to make: c against log<sub>b</sub> a.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Compare</th><th>Where the work is</th><th>T(n)</th></tr></thead><tbody><tr><td>c &lt; log<sub>b</sub> a</td><td>the leaves outweigh everything</td><td>Θ(n<sup>log<sub>b</sub> a</sup>)</td></tr><tr><td>c = log<sub>b</sub> a</td><td>the same on every level</td><td>Θ(n<sup>c</sup> log n)</td></tr><tr><td>c &gt; log<sub>b</sub> a</td><td>the root outweighs everything</td><td>Θ(n<sup>c</sup>)</td></tr></tbody></table></div>
+<p><i>Why.</i> From one level to the next, the number of calls grows by a and the work of each shrinks by b<sup>c</sup>. So the levels form a geometric series with ratio a/b<sup>c</sup>. If the ratio is above 1, the last term dominates; if it is below 1, the first does; and if it is 1, all log<sub>b</sub> n + 1 terms are equal.</p>
+<p>The middle case has a longer form. If f(n) = Θ(n<sup>log<sub>b</sub> a</sup> log<sup>k</sup> n) with k ≥ 0, one more logarithm appears: T(n) = Θ(n<sup>log<sub>b</sub> a</sup> log<sup>k+1</sup> n).</p>
+<p>The theorem needs the size to shrink by a <i>factor</i>. For T(n) = 2T(n − 1) + O(1), draw the tree: it is n levels deep and doubles at each, so the cost is Θ(2<sup>n</sup>).</p>
 
 <h3>The 6.006 way: interface first, data structure second</h3>
 <p>6.006 separates the <b>interface</b>, what operations you need (the problem), from the <b>data structure</b>, how they are supported (the solution). It works with two interfaces. A <b>sequence</b> keeps items in an order you impose: get_at(i), insert_at(i, x), insert_last(x). A <b>set</b> keeps items by their key: find(k), insert(x), delete(k), and the order operations find_min, find_next(k) and so on. Pick the interface from the question you’re asking, then the structure from which operations must be fast.</p>
@@ -550,17 +559,65 @@ ex: [
   rubric: { prompt: 'In under a page: a job queue receives 50,000 jobs a minute, each with a priority and an ID. Workers take the highest-priority job; operators cancel jobs by ID; a dashboard lists the ten most urgent. Name the interface each operation needs, choose the data structures (you may combine two), and give each operation’s cost: worst case, expected or amortized, and say which. Then explain what happens to your design under adversarial IDs and how 6.006’s universal hashing answers it, and when you would rather keep a sorted structure.',
     points: ['Separates the interfaces: priority queue, dictionary by ID, ordered top-k', 'Chooses a heap (or balanced tree) for priority and a hash table for IDs, and links them', 'States costs with the right kind: O(log n) worst for heap operations, O(1) expected for the table, amortized for resizing', 'Handles cancel by ID without an O(n) scan', 'Explains why a fixed hash function has a bad input and how drawing it at random fixes the expectation', 'Says when ordered queries justify a balanced tree over a heap', 'Uses the lab: a count or check that showed one of these'] },
   done: ['The write-up, marked against the rubric.'],
-  hints: ['A heap can’t find an item by ID; something else has to tell it where the item is.'] }
+  hints: ['A heap can’t find an item by ID; something else has to tell it where the item is.'] },
+{ id: 'F3-9', title: "Problem set: recurrences",
+  task: "Solve each one by a tree or by the master theorem, then check. They follow recitation 3 of 6.006.",
+  pset: { intro: `<p>Where an answer is an exponent, give the number e for which T(n) = Θ(n<sup>e</sup>), leaving out logarithms.</p>`,
+    items: [
+      { q: `T(n) = 2T(n/2) + n with T(1) = 0. What exactly is T(1024)?`, ans: 10240, abs: 0, sol: `<p>Each of the log₂ 1024 = 10 levels above the leaves adds up to 1,024, so the total is <b>10,240</b>.</p>` },
+      { q: `T(n) = 4T(n/2) + n. What is the exponent?`, ans: 2, abs: 0, sol: `<p>log₂ 4 = 2 and c = 1, so the leaves dominate: Θ(n<sup>2</sup>). With T(1) = 1, T(1024) = 2,096,128, which is 2n² − n.</p>` },
+      { q: `T(n) = T(n/2) + n. What is the exponent?`, ans: 1, abs: 0, sol: `<p>log₂ 1 = 0 and c = 1, so the root dominates: Θ(n). The work n + n/2 + n/4 + … stays below 2n.</p>` },
+      { q: `T(n) = 3T(n/2) + n. What is the exponent, to two decimals?`, ans: 1.585, abs: 0.006, sol: `<p>log₂ 3 ≈ <b>1.585</b>, and c = 1 is smaller. Three half-sized calls in place of four make a real difference.</p>` },
+      { q: `T(n) = 8T(n/2) + n<sup>2</sup>. What is the exponent?`, ans: 3, abs: 0, sol: `<p>log₂ 8 = 3 and c = 2 is smaller, so the leaves dominate: Θ(n<sup>3</sup>).</p>` },
+      { q: `T(n) = 2T(n/2) + n log n is Θ(n log<sup>e</sup> n). What is e?`, ans: 2, abs: 0, sol: `<p>f(n) = n log<sup>1</sup> n and n<sup>log₂ 2</sup> = n, so this is the longer form of the middle case with k = 1: Θ(n log<sup>2</sup> n).</p>` },
+      { q: `T(n) = 2T(n − 1) + 1 with T(0) = 0. What is T(20)?`, ans: 1048575, abs: 0, sol: `<p>T(n) = 2<sup>n</sup> − 1, by substitution: 2(2<sup>n−1</sup> − 1) + 1 = 2<sup>n</sup> − 1. So T(20) = <b>1,048,575</b>. The master theorem doesn’t apply, because the size shrinks by 1 and not by a factor.</p>` },
+      { q: `Binary search halves the range with one comparison each time. Is its recurrence T(n) = 2T(n/2) + O(1)? Answer yes or no.`, ans: ["no"], sol: `<p><b>No.</b> It goes on in <i>one</i> half: T(n) = T(n/2) + O(1), which is Θ(log n). The recurrence in the question visits both halves and costs Θ(n).</p>` }
+    ] },
+  done: ["Each problem right, or your mistake found and written down.", "A recursion tree on paper for the first and the fourth."],
+  hints: ["Work out log_b a first, and compare it with c.", "If the size shrinks by subtraction, draw the tree."] }
 ],
 viva: { q: 'What happens to cost if hashing degenerates or keys change? Why use a heap rather than sorting again and again?',
   points: ['If many keys share a bucket, lookups walk a chain: O(n) instead of O(1). Attackers can cause this on purpose (hash flooding), so languages randomise their hashes', 'A key that changes after insertion is filed under its old hash and can’t be found, or is found twice', 'Sorting each time costs O(n log n) per question; a heap keeps order under updates in O(log n) each', 'For top-k of n, a size-k heap is O(n log k)', 'Sort once if the data never changes and you need everything in order'] },
 reads: ['mit6006', 'mit6046'],
-gate: "Each exercise passes, from blank. Two changed problems solved alone: “merge intervals but closed ranges” and “top-k smallest”. Also: dslab passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the data-structure write-up is marked against its rubric."
+gate: "Each exercise passes, from blank. Two changed problems solved alone: “merge intervals but closed ranges” and “top-k smallest”. Also: dslab passes ten runs in a row with fresh seeds, both problem sets are done with every miss explained, and the data-structure write-up is marked against its rubric."
 };
 
 RES.F4 = {
-why: `Build steps that depend on each other, rooms joined by doors and routes on a map are all graphs. Once a problem is written as one, a known algorithm with a proof solves it. This module follows MIT 6.006 (Spring 2020), lectures 9 to 16, on graph search, weighted shortest paths and dynamic programming, with minimum spanning trees and union-find from MIT 6.046J (Spring 2015).`,
+why: `Build steps that depend on each other, rooms joined by doors and routes on a map are all graphs. Once a problem is written as one, a known algorithm with a proof solves it. This module follows MIT 6.006 (Spring 2020), lectures 6, 7 and 9 to 19 with their recitations, on balanced trees, graph search, shortest paths, dynamic programming and what makes a problem hard, with minimum spanning trees and union-find from MIT 6.046J (Spring 2015).`,
 lesson: `
+<h3>Binary trees: the order is in the shape (6.006, lectures 6 and 7)</h3>
+<p>F3’s table left a gap. A sorted array finds a key in O(log n) but takes O(n) to insert one, and a linked list is the reverse. A <b>binary tree</b> gets both down to the height of the tree.</p>
+<p>Each node holds an item and has up to two children. The <b>traversal order</b> of a tree is: everything in the left subtree, then the node, then everything in the right subtree. That one definition serves both of F3’s interfaces.</p>
+<ul><li><b>Set:</b> keep the keys increasing in traversal order. To find a key, compare it with the node and go left or right.</li><li><b>Sequence:</b> let the traversal order <i>be</i> the sequence. To find position i, compare i with the size L of the left subtree. If i &lt; L, go left; if i = L, this is the node; otherwise go right and look for position i − L − 1.</li></ul>
+<p>Both walk one path downwards, so they cost O(h), where h is the <b>height</b>: the number of edges on the longest path from the root to a leaf. The next key after k is found on the same kind of walk. Each time you go left, the node that you leave is larger than k, so remember it. The last one remembered is the answer.</p>
+<p>To <b>delete</b> a node with two children, take out the first node of its right subtree instead, and put that one in its place. The first node has no left child, so taking it out is easy, and the order of the rest doesn’t change.</p>
+<h3>Keeping a tree low: AVL</h3>
+<p>Insert 1, 2, 3, … into a plain search tree and every node has only a right child. The height is n − 1, and the tree is a slow linked list. A <b>balanced</b> tree keeps h = O(log n) after every change.</p>
+<p>A <b>rotation</b> changes the shape and not the order:</p>
+<pre>      D
+     / \\
+    B   E
+   / \\
+  A   C
+
+    B
+   / \\
+  A   D
+     / \\
+    C   E</pre>
+<p>Rotating right at D turns the first tree into the second, and rotating left at B turns it back. Read either tree in traversal order and it says A B C D E. A rotation changes a fixed number of links, so it takes O(1).</p>
+<p>The <b>skew</b> of a node is the height of its right subtree minus the height of its left one, where an empty tree has height −1. In an AVL tree, named after Adelson-Velsky and Landis (1962), every skew is −1, 0 or 1.</p>
+<p><b>That keeps the tree low.</b> Let F(h) be the smallest number of nodes in such a tree of height h. The root has one subtree of height h − 1 and another of height at least h − 2, so F(h) = 1 + F(h − 1) + F(h − 2), with F(0) = 1 and F(1) = 2. This is more than 2F(h − 2), so F(h) ≥ 2<sup>h/2</sup>, and h ≤ 2 log₂ n. The exact numbers are better than that bound: F(28) = 1,346,268, so a million keys never need a height above 27. A perfectly filled tree has height 19.</p>
+<p><b>Repair.</b> One insertion or deletion changes heights by at most 1, and only on the path up to the root. Go up that path. At the first node with skew 2, look at its right child:</p>
+<ol><li>If the child’s skew is 0 or 1, rotate left at the node.</li><li>If the child’s skew is −1, rotate right at the child first, and then left at the node.</li></ol>
+<p>Skew −2 is the mirror image. <i>Why the second case needs two steps:</i> the tall part hangs in the middle, and a single rotation moves the middle from one side to the other without lifting it.</p>
+<p>After an insertion, one such repair gives the subtree its old height back, so nothing above it needs another. After a deletion the subtree may have become lower, and the next node up may now be out of balance. In the sparsest tree of height 12, which has 609 nodes, taking out the smallest key needs 6 rotations, one on every second level. It is still O(log n).</p>
+<h3>Augmentation: one more number in each node</h3>
+<p>To check a skew in O(1), a node must <i>know</i> its height. So each node stores it. The same trick gives a tree new abilities. Lecture 7’s rule: any property of a subtree can be stored at its root, if it can be computed in O(1) from the item and from what the two children store.</p>
+<ul><li>height = 1 + the larger of the two heights</li><li>size = 1 + both sizes</li><li>sum = the item + both sums</li></ul>
+<p>Every change to the tree touches one path and a few rotated nodes. Computing those again from the bottom up keeps all numbers right, at no extra cost in O. With sums you can answer “what do the first i items add up to?” in O(log n) while items come and go. An array of running totals answers it in O(1), but one insertion at the front changes all of them.</p>
+<p>What can’t be stored this way is a number that depends on something outside the subtree, such as a node’s position in the whole sequence. One insertion at the front would change every one of them.</p>
+
 <h3>Graphs, and how 6.006 stores them</h3>
 <p>A graph is a set of vertices V and a set of edges E, each a pair of vertices: ordered if the graph is directed, unordered if not. 6.006 stores it as a set of <b>adjacency lists</b>. A direct access array or hash table maps each vertex u to the list Adj(u) of its neighbours. The space is Θ(|V| + |E|), and going through every vertex’s list once costs the same, which is why search is called <i>linear</i>. Weights go beside the edges, or in a table keyed by the pair.</p>
 <p>A simple directed graph has at most |V|(|V| − 1) edges, so |E| can be as small as 0 or as large as about |V|². Bounds therefore keep both letters.</p>
@@ -582,6 +639,19 @@ lesson: `
 <ul><li><b>BFS</b>: unweighted graphs, O(|V| + |E|).</li><li><b>DAG relaxation</b>: any weights, if there’s no cycle. Relax the edges out of each vertex in topological order; by the time you reach v, every vertex before it is final. O(|V| + |E|).</li><li><b>Bellman–Ford</b>: any weights, any graph, O(|V| |E|). Without negative cycles a shortest path is simple, so it has at most |V| − 1 edges: compute the k-edge distances up to k = |V| − 1. A vertex whose |V|-edge distance is still lower is a <b>witness</b> of a negative-weight cycle, and every vertex reachable from a witness has distance −∞.</li><li><b>Dijkstra</b>: non-negative weights, O(|E| + |V| log |V|) in theory, O(|E| log |V|) with a binary heap. It relaxes out of vertices in increasing distance; the lecture’s proof that a vertex’s estimate is final when it leaves the queue uses non-negativity at exactly one step, so one negative edge breaks it.</li></ul>
 <p>The choice follows from the graph: a DAG never needs Dijkstra, and a graph with a negative edge never gets it.</p>
 
+<h3>Every pair at once: potentials (6.006, lecture 14)</h3>
+<p>Sometimes you need the distance from <i>every</i> vertex to every other. The answer has |V|² numbers. With weights of at least 0, run Dijkstra from each vertex: O(|V|² log |V| + |V| |E|) in the lecture’s bound. With negative weights, Bellman–Ford from each vertex costs O(|V|² |E|), a factor of up to |V| more.</p>
+<p><b>Johnson’s algorithm</b> removes the negative weights first. Adding a constant to every edge would be wrong, because a path with more edges would gain more. Instead, give each vertex v a number h(v), its <b>potential</b>, and change every edge from u to v to</p>
+<div class="scroll eq"><span>w′(u, v) = w(u, v) + h(u) − h(v)</span></div>
+<p>Along a path from s to t, each vertex in between is added once and subtracted once. All that remains is w′(path) = w(path) + h(s) − h(t). Every path from s to t changes by the same amount, so the shortest one is still the shortest.</p>
+<p><b>Which h leaves no edge negative?</b> We need h(v) ≤ h(u) + w(u, v) for each edge, and that is the triangle inequality for distances. So add one new vertex with an edge of weight 0 to every other, and let h(v) be the distance from it. The new vertex reaches everything, so h exists even when the graph falls into pieces. If Bellman–Ford finds a negative cycle, there is no answer, and no h either.</p>
+<p>The steps are: Bellman–Ford once, change the weights, Dijkstra from each vertex, and change each distance back by d(s, t) = d′(s, t) − h(s) + h(t).</p>
+<h3>Every pair at once: allow one more vertex (lecture 17)</h3>
+<p><b>Floyd–Warshall</b> is a dynamic program for the same task. Number the vertices from 1 to |V|. The subproblem d(u, v, k) is the least weight of a path from u to v whose vertices in between all come from 1 to k. The question that splits it: does the path pass through k?</p>
+<div class="scroll eq"><span>d(u, v, k) = min( d(u, v, k − 1),  d(u, k, k − 1) + d(k, v, k − 1) )</span></div>
+<p>There are |V|³ subproblems with O(1) work in each. One table is enough, because during round k the row and the column of k don’t change (unless there is a negative cycle). The loop over k has to be the outer one, since round k uses all pairs of round k − 1. If some d(u, u) falls below 0, there is a negative cycle.</p>
+<div class="scroll"><table class="tb"><thead><tr><th></th><th>Time</th><th>Choose it when</th></tr></thead><tbody><tr><td>Johnson</td><td>O(V² log V + V E), or O(V E log V) with a plain heap</td><td>the graph has few edges</td></tr><tr><td>Floyd–Warshall</td><td>Θ(V³)</td><td>it has many edges, or V is a few hundred and you want three short loops</td></tr></tbody></table></div>
+
 <h3>Spanning trees, greedily (6.046J)</h3>
 <p>A minimum spanning tree connects every vertex at least total weight. 6.046J proves the <b>greedy-choice property</b> by cut and paste: for any cut of the vertices into two sides, a lightest edge crossing it belongs to some MST, because swapping it into any MST for the crossing edge on its path can only lower the weight. <b>Prim’s</b> algorithm grows one tree, always adding the lightest edge out of it. <b>Kruskal’s</b> sorts all edges and keeps each one that joins two different components, which needs a <b>union-find</b> structure. 6.046J’s recitation builds it in stages: a forest of trees whose roots represent the sets; linking the smaller tree under the larger keeps trees O(log n) deep; <b>path compression</b> points every node it passes at the root. With both, m operations take O(m α(n)), where α grows so slowly that it is at most 4 for any input that fits in the universe.</p>
 
@@ -590,8 +660,31 @@ lesson: `
 <ul><li><b>Bowling</b>: B(i) is the best score from pins i onward; the question is what happens to pin i: skip it, hit it alone, or hit it with pin i + 1. O(n).</li><li><b>Longest common subsequence</b>: x(i, j) for suffixes A[i:] and B[j:]; if the first letters match, use them, else drop one or the other. O(|A| |B|).</li><li><b>Longest increasing subsequence</b>: the plain suffix doesn’t carry enough information, so the lecture <b>constrains</b> the subproblem: x(i) is the longest increasing subsequence of A[i:] that starts with A[i]. O(n²).</li></ul>
 <p>A DAG shortest path is itself a dynamic program, with one subproblem per vertex, which is why DAG relaxation is linear.</p>
 
-<h3>The lab</h3>
-<p><code>lab/graphlab/</code> (Python) has four parts. You write BFS, full-DFS that returns a topological order or a cycle, and the invalidation search F4 asks for, all iterative and linear. You write DAG relaxation, Bellman–Ford with −∞ and Dijkstra, checked against Floyd–Warshall, a different algorithm. You write union-find with rank and path compression and Kruskal’s algorithm, checked by brute force on small graphs and by the cycle property on large ones. You write LCS, LIS, bowling and coin change from their SRT BOT, checked against exhaustive search.</p>`,
+<h3>When the subproblem knows too little (lecture 17)</h3>
+<p>LIS needed a <i>constraint</i> on its subproblem. Other problems need <i>more</i> subproblems, so that each one says enough about what lies outside it.</p>
+<p><b>Parentheses.</b> Place parentheses in a formula of + and × to make it as large as possible. The last operation splits it into a left and a right part. It isn’t enough to make both parts large: with negative numbers, a product can be largest when both parts are as <i>small</i> as possible. So solve each substring twice, once for its maximum and once for its minimum. The best of each is found among the four combinations. There are O(n²) substrings with O(n) places to split: O(n³).</p>
+<p><b>Fingers on a keyboard.</b> Notes arrive one after another, each is played by one of F fingers, and moving from (note, finger) to (next note, next finger) has a cost. The subproblem “the cheapest way to play from note i on” can’t be related to the next one, because the cost of the move depends on the finger that the rest starts with. So put it into the subproblem: x(i, f) is the cheapest way to play from note i on, <i>starting with finger f</i>. Then</p>
+<div class="scroll eq"><span>x(i, f) = min over g of ( cost(i, f, i + 1, g) + x(i + 1, g) )</span></div>
+<p>There are n·F subproblems with F choices in each: O(nF²).</p>
+<p>The general rule: if the relation needs something that the subproblem doesn’t fix, make that thing a parameter. The price is a factor for its number of values.</p>
+<h3>Fast for small numbers only (lecture 18)</h3>
+<p><b>Knapsack:</b> items have sizes and values, and the bag has space S. Which items, each at most once, are worth the most? Let x(i, j) be the best value from the first i items in space j. The last item is left out, x(i − 1, j), or taken, value + x(i − 1, j − size). That gives O(nS).</p>
+<p>This looks polynomial, and it isn’t. The input holds n sizes, n values and <i>one</i> number S. A number of b bits can be as large as 2<sup>b</sup>, so adding ten bits to S makes the input ten bits longer and the table 1,024 times larger. A running time that is polynomial in the <i>values</i> of the numbers, and not only in the length of the input, is called <b>pseudopolynomial</b>. It is fine when S is a few thousand, and hopeless when S is a sum in cents over a large company’s books.</p>
+<h3>Easy to check, hard to find: P and NP (lecture 19)</h3>
+<p>Is there a knapsack algorithm that is polynomial in the length of the input? Nobody knows. What is known is how that question hangs together with many others. The theory looks at <b>decision problems</b>, those with the answer yes or no.</p>
+<ul><li><b>P</b> holds the problems that some algorithm solves in polynomial time.</li><li><b>NP</b> holds the problems whose <i>yes</i> can be proved by a <b>certificate</b> that is quick to check. Precisely: there is a <b>verifier</b> that runs in time polynomial in the size of the input. For a yes-input, some certificate of polynomial length makes it say yes. For a no-input, none does.</li></ul>
+<p>“Can these numbers be split into two groups of equal sum?” is in NP. The certificate is one of the groups, and the verifier adds it up. Every problem in P is in NP too, since the verifier can ignore the certificate and solve the problem. NP doesn’t stand for “not polynomial”: it is short for nondeterministic polynomial time.</p>
+<p>A <b>reduction</b> from A to B turns any input of A into an input of B with the same answer. If the reduction and B are fast, so is A. Read backwards: if A is hard, so is B. To split numbers into equal halves, make an item of each number with its size <i>and</i> its value equal to that number, and set the space to half of the sum. The bag can be worth half of the sum exactly when the split exists.</p>
+<p>A problem is <b>NP-hard</b> if every problem in NP reduces to it, and <b>NP-complete</b> if it is in NP as well. The equal split is NP-complete, and by the reduction above knapsack is NP-hard. So a polynomial algorithm for knapsack would give one for everything in NP: P would equal NP, which most people in the field don’t believe.</p>
+<p><b>What to do with this at work.</b> When a problem resists you, look for a known hard problem that reduces to it. If you find one, stop looking for a fast exact algorithm for all inputs. Ask instead whether your numbers are small (then it may be pseudopolynomial), whether your inputs are special, or whether a good answer will do in place of the best.</p>
+<p>Mind the direction. Turning <i>your</i> problem into knapsack shows only that knapsack is at least as hard as yours, and yours may still be easy.</p>
+<h3>Mistakes in the notes</h3>
+<p>The notes are good, and still worth checking. These were found by running them, and finding out why is a useful exercise.</p>
+<ul><li>Recitation 11 builds a graph on which relaxing edges in a bad order takes exponentially many steps, and gives T(n) = 3 + 2T(n − 2). Each section repeats all the later ones twice, and one section fewer remains, so it is T(n) = 3 + 2T(n − 1) = 3(2<sup>n</sup> − 1). Ten sections, with 21 vertices and 30 edges, take 3,069 steps.</li><li>Recitation 16’s program for edit distance makes a table with the two lengths exchanged. With strings of different lengths it can stop with an index error.</li><li>Recitation 8’s first <code>delete_max</code> exchanges the maximum with position n, one past the end of the array.</li><li>Lecture 18 states the base case of subset sum for x(0, t). With suffixes as subproblems, the place where no items are left is x(n, t).</li></ul>
+
+<h3>The labs</h3>
+<p><code>lab/graphlab/</code> (Python) has four parts. You write BFS, full-DFS that returns a topological order or a cycle, and the invalidation search F4 asks for, all iterative and linear. You write DAG relaxation, Bellman–Ford with −∞ and Dijkstra, checked against Floyd–Warshall, a different algorithm. You write union-find with rank and path compression and Kruskal’s algorithm, checked by brute force on small graphs and by the cycle property on large ones. You write LCS, LIS, bowling and coin change from their SRT BOT, checked against exhaustive search.</p>
+<p><code>lab/treelab/</code> (Python) continues with what graphlab leaves out. You write an AVL tree as a set, and the checker walks the whole tree after every step, looks at every height and size, and counts rotations and comparisons. You turn it into a sequence with prefix sums. You write Floyd–Warshall with routes, and Johnson’s algorithm with its potentials. Last come parentheses, fingering, knapsack, the reduction of equal split to knapsack, and a verifier that has to refuse every false proof.</p>`,
 example: `<p><b>Climbing stairs, one or two at a time.</b> How many ways are there to climb n stairs? In lecture 15’s SRT BOT form:</p>
 <ul><li><b>Subproblems:</b> x(i), the number of ways to climb the first i stairs, for 0 ≤ i ≤ n.</li><li><b>Relate:</b> the last move came from stair i − 1 or i − 2, and no way does both, so x(i) = x(i − 1) + x(i − 2).</li><li><b>Topological order:</b> increasing i. Every x(i) depends only on smaller ones.</li><li><b>Base cases:</b> x(0) = 1, the empty climb, and x(1) = 1.</li><li><b>Original problem:</b> x(n).</li><li><b>Time:</b> n + 1 subproblems, O(1) additions each, so O(n).</li></ul>
 <p>The values run 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, so ten stairs have 89 ways. Plain recursion with no table makes 177 calls for n = 10, because it solves the same subproblems again and again.</p>`,
@@ -694,12 +787,44 @@ ex: [
   rubric: { prompt: 'In under a page: artifacts depend on other artifacts; when an input changes, only what depends on it should rebuild, in a valid order, and a circular dependency must be reported clearly. Some steps have costs, and you want the cheapest chain from a source to a target. Say how you store the graph, which algorithm finds what must rebuild and in what order, how you report a cycle, and which shortest-path algorithm you would use for cost and why (could costs be negative? is the graph a DAG?). Give each step’s running time. Finish with one problem in the pipeline you would solve with dynamic programming, written as SRT BOT.',
     points: ['Stores the graph as adjacency lists keyed by artifact', 'Finds affected artifacts by a linear search from the changed ones', 'Orders rebuilds by a topological order from full-DFS (or Kahn), restricted to affected artifacts', 'Reports the actual cycle, not just that one exists', 'Chooses DAG relaxation for costs on a DAG, and explains why Dijkstra or Bellman–Ford is unnecessary there', 'Gives O(V + E) for search and ordering', 'States a correct SRT BOT for one subproblem', 'Uses the lab: a check or a case that showed one of these'] },
   done: ['The write-up, marked against the rubric.'],
-  hints: ['The dependency graph of a working build is a DAG; what does that buy you for shortest paths?'] }
+  hints: ['The dependency graph of a working build is a DAG; what does that buy you for shortest paths?'] },
+{ id: 'F4-9', title: "treelab parts 1 and 2: trees that stay balanced",
+  task: "Write an AVL tree as a set and as a sequence with prefix sums.",
+  teach: `<p>Part 1 follows lectures 6 and 7. Draw the two repair cases on paper before you write <code>rebalance</code>. Write everything else so that it only calls <code>rebalance</code> on the way back up from a recursion.</p>
+<p>Part 2 uses the same rotations on a sequence. If <code>update</code> is right, nothing in part 1 has to change.</p>`,
+  script: { file: 'check_treelab.py', key: 'tr_check', starter: 'tr_starter', yours: 'treelab.py', needs: 'Python 3.8 or later', run: "python3 check_treelab.py 1, then python3 check_treelab.py 2", web: true },
+  done: ["5 of 5 for part 1 and 4 of 4 for part 2.", "On paper: the tree after inserting 50, 20, 70, 10, 30, 25 in this order, with the skew of each node before and after the repair.", "One paragraph: why one repair is enough after an insertion, and not always after a deletion."],
+  hints: ["After a rotation, update the lower of the two nodes first. The upper one reads its numbers.", "To delete a node with two children, write a helper that takes the first node out of a subtree and returns both that node and what is left, rebalanced."] },
+{ id: 'F4-10', title: "treelab parts 3 and 4: all pairs, and hard problems",
+  task: "Write Floyd–Warshall, Johnson, parenthesize, fingering, knapsack, partition by reduction, and its verifier.",
+  teach: `<p>Part 3 follows lectures 14 and 17. Work the three-vertex graph of the problem set by hand first. Part 4 follows lectures 17 to 19. Write the SRT BOT of each dynamic program in a comment before the code.</p>`,
+  script: { file: 'check_treelab.py', key: 'tr_check', starter: 'tr_starter', yours: 'treelab.py', needs: 'Python 3.8 or later', run: "python3 check_treelab.py 3, then python3 check_treelab.py 4", web: true },
+  done: ["4 of 4 for part 3 and 5 of 5 for part 4, and <code>python3 check_treelab.py all</code> passes ten times in a row with fresh seeds.", "Your SRT BOT for parenthesize, fingering and knapsack.", "One paragraph: what a fast algorithm for knapsack would mean for partition, and why the reduction in the other direction would prove nothing about knapsack."],
+  hints: ["For the potentials, start every h at 0. That is the distance after the edges of weight 0 from the new vertex.", "<code>after[u][v]</code> for a route through k is <code>after[u][k]</code>: the first step of the first half.", "A verifier must survive any value: check the type of the certificate before you use it."] },
+{ id: 'F4-11', title: "Problem set: balanced trees, potentials, and hard problems",
+  task: "Work these by hand, then check. They follow 6.006’s lectures 6, 7, 14 and 17 to 19.",
+  pset: { intro: `<p>An empty tree has height −1, and a single node has height 0.</p>`,
+    items: [
+      { q: `What is the smallest number of nodes in an AVL tree of height 6?`, ans: 33, abs: 0, sol: `<p>F(h) = 1 + F(h − 1) + F(h − 2) gives 1, 2, 4, 7, 12, 20, <b>33</b>.</p>` },
+      { q: `What is the greatest height of an AVL tree with 1,000,000 nodes?`, ans: 27, abs: 0, sol: `<p>F(27) = 832,039 and F(28) = 1,346,268, so height 28 would need more nodes: <b>27</b>.</p>` },
+      { q: `Insert 1, 2, 3, 4, 5, 6, 7 in this order into an empty AVL tree. How many rotations are made in total?`, ans: 4, abs: 0, sol: `<p>One each after 3, 5, 6 and 7: <b>4</b>. The root goes from 1 to 2 and then to 4, and the tree ends perfectly filled.</p>` },
+      { q: `Insert 50, 20, 70, 10, 30, 25 in this order into an empty AVL tree. Which key is at the root at the end?`, ans: 30, abs: 0, sol: `<p>After 25, the node 50 has skew −2 and its left child 20 has skew 1. Rotate left at 20, then right at 50: <b>30</b> comes to the top, with 20 and 50 below it.</p>` },
+      { q: `In a sequence tree, the root’s left subtree has 5 nodes. You look for position 9. Which position do you look for in the right subtree?`, ans: 3, abs: 0, sol: `<p>Positions 0 to 4 are on the left and 5 is the root, so go right with 9 − 5 − 1 = <b>3</b>.</p>` },
+      { q: `A graph has the edges a→b (−2), b→c (−1), c→a (4) and a→c (1). With Johnson’s potentials, what is h(c)?`, ans: -3, abs: 0, sol: `<p>A new vertex reaches all three at weight 0. The best way to c is by a and b: 0 − 2 − 1 = <b>−3</b>.</p>` },
+      { q: `In the same graph, what is the new weight of the edge a→c?`, ans: 4, abs: 0, sol: `<p>h(a) = 0, so 1 + 0 − (−3) = <b>4</b>. The edges a→b and b→c become 0, and c→a becomes 1.</p>` },
+      { q: `A path from s to t weighs 5 after the change of weights, with h(s) = −1 and h(t) = −4. What did it weigh before?`, ans: 2, abs: 0, sol: `<p>5 − h(s) + h(t) = 5 + 1 − 4 = <b>2</b>.</p>` },
+      { q: `What is the largest value of 2 × −3 + 1 × −4, with parentheses placed freely?`, ans: 20, abs: 0, sol: `<p>((2 × −3) + 1) × −4 = −5 × −4 = <b>20</b>. The largest value needs the <i>smallest</i> value of its left part.</p>` },
+      { q: `A melody has 400 notes, and there are 5 fingers. How many times does the dynamic program ask for the cost of a move?`, ans: 9975, abs: 0, sol: `<p>There are 399 moves with 5 × 5 pairs of fingers each: <b>9,975</b>.</p>` },
+      { q: `A knapsack’s space S is written with 10 more bits. By which factor can the table of the dynamic program grow?`, ans: 1024, abs: 0, sol: `<p>S can grow by a factor of 2¹⁰ = <b>1,024</b>, while the input grows by ten bits.</p>` },
+      { q: `You found a polynomial-time reduction from your problem to knapsack. Does it follow that your problem is NP-hard? Answer yes or no.`, ans: ["no"], sol: `<p><b>No.</b> It shows that knapsack is at least as hard as yours. For hardness, reduce a known hard problem <i>to</i> yours.</p>` }
+    ] },
+  done: ["Each problem right, or your mistake found and written down.", "For the third and fourth, every tree on paper with its skews."],
+  hints: ["Before a rotation, write down the skew of the node and of its taller child.", "Potentials: use the triangle inequality to test your h on every edge."] }
 ],
 viva: { q: 'Where does DFS fail to find a shortest path? Explain the DP state and why it’s enough.',
   points: ['DFS follows one branch to its end, so the first time it reaches a node may be by a long route', 'BFS reaches nodes in order of edge count; for weights, Dijkstra', 'A DP state captures everything about a partial solution that matters for finishing it', 'For coin change, only the remaining amount matters, not which coins were used: that’s why best[a] is sufficient', 'If the future depends on more (say, coins are limited), the state must grow to include it'] },
 reads: ['mit6006', 'mit6046'],
-gate: "Each exercise passes, plus a live explanation of Dijkstra with the stale-entry rule, and one changed DP solved alone (fewest coins, but each coin at most once). Also: graphlab passes ten runs in a row with fresh seeds, the problem set is done with every miss explained, and the dependency-graph write-up is marked against its rubric."
+gate: "Each exercise passes, plus a live explanation of Dijkstra with the stale-entry rule, and one changed DP solved alone (fewest coins, but each coin at most once). Also: graphlab passes ten runs in a row with fresh seeds, treelab does too, both problem sets are done with every miss explained, and the dependency-graph write-up is marked against its rubric."
 };
 
 RES.P1 = {

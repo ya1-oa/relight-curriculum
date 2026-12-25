@@ -4,6 +4,27 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0021 (2026-12-25, branch `cp-0021`, from main at a20a8fa, the merge of PR #24)
+- curriculum phase: reading audit. The user asked for every source to be read in full. READING_AUDIT.md lists what was read, module by module, and the order of work.
+- **what "written" means:** 67 of 89 modules are written (75%). By the audit's stricter rule, most of them still rest on partly read sources. F3 and F4 now rest on all of 6.006's lectures and recitations, and still on parts of 6.046J.
+- read in full this checkpoint: 6.006 lecture notes 1, 6, 14, 17, 18, 19 and 20 and recitations 1 to 19, from the text in `mit/`. Lecture 7 was read again.
+- changed in this block:
+  - **F3**: recurrences and the master theorem; F3-9, a problem set of 8.
+  - **F4**: binary and AVL trees, augmentation, Johnson, Floyd–Warshall, larger subproblems, pseudopolynomial time, P and NP, and four mistakes in the course's notes. F4-9 and F4-10 are the new lab, F4-11 a problem set of 12.
+  - `lab/treelab/` (Python, 18 checks in 4 parts). Key `tr` in sdbkit.js. All parts run in the browser.
+  - Exercise numbers are only added, so saved progress stays.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds. The starter fails 18 of 18. All 84 broken variants are caught.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All answers of the four problem sets of F3 and F4 accepted. The answers were computed with the solution or by script.
+  - The slips in the course's notes were confirmed by running its programs, except the base case in lecture 18, which was found by reading.
+  - Every module and case page at 390 and 1280 px, no page errors, no overflow. 66 of 66 stored browser solutions.
+- saved in the claude.ai Project, `relight-private/`: solutions and broken variants of all labs written since CP-0006, and second solutions for five older labs.
+- artifact: version 1798227121-1f4f, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open. New, B8: the sources of N1 to N9 and E1 to E4 on the web can't be read in full from the session until their hosts are allowed (READING_AUDIT.md, section 4). New, B9: no solution is at hand for simpledb, netlab, txlab, pbkv, xvthreads, xvkernel and beta.
+- next contract: 6.046J in full, and F3 and F4 compared with it.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0020 (2026-12-25, branch `cp-0020`, from main at d9fcb48, the merge of PR #23)
 - curriculum phase: L14, Distributed data. E1 to E4 are written, E5 and E6 are planned. Over the whole curriculum, 67 of 89 modules are written (75%): all 52 original ones, and 15 of the 37 newer ones.
 - changed in this block:
