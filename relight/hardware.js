@@ -58,7 +58,7 @@ P.rebuilt = P.modules.filter(m => !m.own).map(m => m.id);
 P.half = [];
 // The order of work: every planned module appears exactly once; tools/stages.mjs checks that.
 P.stages = [
-  { t: 'Distributed data', items: ['E2', 'E3', 'E4', 'E5', 'E6'], why: 'E1 is written. Formats first, then copies that disagree, what order means, a store on Raft, and processing in batches and streams.' },
+  { t: 'Distributed data', items: ['E3', 'E4', 'E5', 'E6'], why: 'E1 and E2 are written. Next come copies that disagree, what order means, a store on Raft, and processing in batches and streams.' },
   { t: 'Build your own: servers and protocols', items: ['N6', 'N7', 'N10', 'N11', 'N15'], why: 'Each adds one difficulty to the last: state, files, peers, a log, an attacker.' },
   { t: 'A machine you can know completely', items: ['H3', 'H4', 'H5', 'N16', 'N17', 'N18'], why: 'A board, a bare processor, flash, then emulating and building whole machines. H4 waits for an ARM manual.' },
   { t: 'Petals & Peril', items: ['K3', 'K5', 'K2'], why: 'K1 and K4 are written. The town and the labyrinth rest on algorithms from F3 and F4; the ship needs a source on sailing forces.' },
