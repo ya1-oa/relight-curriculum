@@ -4,6 +4,26 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0014 (2026-12-24, branch `cp-0014`, from main at 3203ab2, the merge of PR #17)
+- curriculum phase: the Build your own track. N1 to N4 and N8 are written. 14 of its 19 projects are still only staged.
+- changed in this block:
+  - **N8, grep and a regular expression engine** (`relight/build.js`): ten lesson sections, a worked example, an 8-question problem set, a written defence.
+  - `lab/relab/` (Python, 22 checks in 4 parts: the parser; a backtracker; thread lists; a stored automaton and grep). Key `re` in sdbkit.js. All parts run in the browser. The expected matches come from Python's `re`.
+  - Stage map: 22 planned modules in 5 stages. The stage that held only N8 is gone.
+- sources read: CodeCrafters' stage texts for grep, all of them (one highlighting text only in part); Go's `regexp` package (the opening comment, `match`, `step` and `add` in exec.go, the construction in compile.go); RE2's dfa.cc (the opening comment and the part on resetting the store); Python's documentation of repetition. Kernighan's text on Pike's matcher through a page-reading tool, not directly.
+- **not read:** Russ Cox's articles at swtch.com, which couldn't be opened from the session. The lesson doesn't cite them. It points to them only through Go's comments. MIT 6.005 reading 17 was read for CP-0008 and not again.
+- tests run this checkpoint:
+  - A private solution passes 40 seeds, and 15 more after the checker's last change. The starter fails 22 of 22. 60 of 62 broken variants are caught, and the other two behave the same as a correct solution.
+  - All four parts through the page's Run buttons in Chrome, starter and solution. All 8 answers accepted. The counts in the lesson were measured, and the two formulas agree with them.
+  - The solution's `grep -c` agrees with the installed grep on three patterns.
+  - Every module and case page at 390 and 1280 px (234 pages, no page errors, no overflow), with N1 and N2 through the page. 66 of 66 stored browser solutions.
+- not run: CodeCrafters' own tests; the lab under other Python versions than 3.12 (browser) and 3.13.
+- artifact: version 1798170190-d3cb, private.
+- blockers: B1 (the repo is public and `tools/res2/` holds private solutions) still open.
+- next contract: N5, the first of the servers.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0013 (2026-12-23, branch `cp-0013`, built on `cp-0011`, which is PR #16)
 - curriculum phase: the Build your own track. N1 to N4 are written. 15 of its 19 projects are still only staged.
 - changed in this block:
