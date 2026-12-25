@@ -38,12 +38,12 @@ READING_AUDIT.md is the full list, module by module, with the order of work. Kee
   - 6.172, added for H1: the part of the lecture 12 transcript that defines fragmentation.
   - 6.042J (in part): the textbook (Lehman, Leighton and Meyer, revised May 2015) section 5.4; chapter 8 sections 8.2 and 8.8 to 8.11; sections 16.4, 18.4 and 19.1 to 19.5.
   - 6.006: all 20 lecture notes and all 19 recitations. Not the problem sets, problem sessions, quizzes and transcripts.
-  - 6.046J (in part): lecture 12 (minimum spanning trees) and recitation 3 (union-find and amortization).
+  - 6.046J: all 24 typed lectures and all 11 recitations (CP-0028). Not the problem sets, quizzes, final or transcripts.
   - Missing Semester 2026 (in part, for F1): the shell, version control and debugging lectures. CC BY-NC-SA; paraphrased. Source: GitHub, not `mit/`.
   - 18.06 (in part, for F2): the notebooks on projections, matrix multiplication perspectives and linear transformations, from `mitmath/1806` on GitHub.
   - 6.858 (in part): the lecture notes for lectures 1, 6, 9, 13 and 17, and the lab 3 handout with its zoobar code. The PDF extraction of lecture 17 is badly scrambled, so only its readable points (hashing, salting, slow hashes, rainbow tables, throttling, entropy, recovery questions, challenge-response, SRP) are used.
   - 6.172 (in part): the slides for lectures 2, 3, 7, 10, 11, 14, 15, 16 and 17, and parts of lecture 8. The slide extractions lose most formulas and figures, so only statements whose text survived are used.
-- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.046J, 6.858 and 6.172. The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
+- **Not read:** everything else, including the rest of 6.828, 6.004, 6.042J, 6.858 and 6.172 (READING_AUDIT.md has the exact state). The 6.033 textbook (OCW RES-6-033, 2009) is in `mit/6.033/resources/` but has not been read.
 - **Missing from the library:** 6.005/6.031 (its Spring 2016 readings can be read on OCW), 6.5840, the 6.033 course's assigned papers, and any MIT graphics course (6.837).
 
 ## State of the work
