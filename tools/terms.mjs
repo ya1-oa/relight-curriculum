@@ -2,7 +2,7 @@
 // A word counts as explained where it first stands in <b>…</b>. This lists earlier uses, for a person to judge.
 import fs from 'fs'; import vm from 'vm';
 const c = {}; c.window = c; vm.createContext(c);
-for (const f of ['resplan', 'residency', 'hardware', 'projects', 'build', 'data', 'algo3', 'machine', 'chance', 'proof', 'start', 'first', 'hood', 'struct', 'graphs', 'deeper', 'grow', 'tools1', 'tools2', 'tools3', 'db1', 'db2', 'db3', 'svc1', 'svc2', 'svc3', 'ai1', 'code1', 'code2', 'rust1', 'rust2', 'native1', 'gfx1', 'game1', 'project']) vm.runInContext(fs.readFileSync(`relight/${f}.js`, 'utf8'), c);
+for (const f of ['resplan', 'residency', 'hardware', 'projects', 'build', 'data', 'algo3', 'machine', 'chance', 'proof', 'start', 'first', 'hood', 'struct', 'graphs', 'deeper', 'grow', 'tools1', 'tools2', 'tools3', 'db1', 'db2', 'db3', 'svc1', 'svc2', 'svc3', 'ai1', 'code1', 'code2', 'rust1', 'rust2', 'native1', 'gfx1', 'game1', 'examples1', 'examples2', 'project']) vm.runInContext(fs.readFileSync(`relight/${f}.js`, 'utf8'), c);
 const mods = process.argv.length > 2 ? process.argv.slice(2) : ['S1', 'S2', 'S3', 'F1', 'F1b', 'F2a', 'F2', 'F2b'];
 const all = mods.map(m => [m, String(c.RES[m].lesson).replace(/<pre[^>]*>[\s\S]*?<\/pre>/g, ' ')]);
 const seen = new Set(); let before = '', n = 0;
