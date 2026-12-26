@@ -4,6 +4,13 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0045 (2026-12-26, branch `cp-0049`, from main at the merge of PR #52)
+Parts 7 and 8 have completely new text: relight/svc1.js (B1, B5, C5), svc2.js (B6, C1), svc3.js (C3, C4, Z1) and ai1.js (A1, A2, A3), each with runnable programs, experiments, homework and interview questions. In F1b and F5 all remaining teaching sections were rewritten in grow.js (left as they were: the lists of slips in the sources, what else the course has, and the lab notes). No module on the path is marked as harder to read any more. Checked: all snippets run in the page, except the sh blocks for Linux, of which loop.py and inject.py were run there; 1,545 steps at 390 and 1280 px without a problem; 129 project stages; the F1b lab with its solutions. The step test found an unescaped script tag in B6 that hid a section; it is fixed, and no module has swallowed headings now. Not done: a test on a real phone, projects built end to end, the other labs rerun. The modules outside the path (D0, P, X, G, T, J, R, H, K and others) still have older text and no staged project.
+- blockers: B1 and B9 open.
+- next contract: rewrite the text of the written modules outside the path (D0, P1 to P4, Z1b, B4, C2, X1 to X3, G1 to G5, T0, T1, J1 to J4, Z2, R0 to R11, H1, H2, K1, K4) to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0044 (2026-12-26, branch `cp-0048`, from main at the merge of PR #51)
 - **all six modules of part 6 are rewritten completely**: B2, B3 (`relight/db1.js`), E1, E2 (`db2.js`), E3, E4 (`db3.js`), in the same way as part 5 at CP-0043. Facts and measurements of the earlier text are kept; worked examples, traps, labs, problem sets and vivas are unchanged.
 - sources: the earlier lessons. The papers and courses weren't read again.

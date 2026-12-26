@@ -34,18 +34,18 @@ const PARTS = [
   ['E3', 'Copies that disagree', 'A store without a leader, like Dynamo.'],
   ['E4', 'Time and order', 'A checker that finds wrong histories.']]],
  ['Services in production', 'Web services, security, the cloud, and what to do when they fail.', [
-  ['B1', 'A web service', 'HTTP, validation, and requests that may be repeated.', 1],
-  ['B5', 'A test runner', 'Finds a failing input and makes it small.', 1],
-  ['B6', 'Security', 'Passwords, tokens and who may do what.', 1],
-  ['C1', 'Containers', 'What Docker rests on.', 1],
-  ['C3', 'Queues', 'Work that is done once, even after a crash.', 1],
-  ['C4', 'A network', 'Routing, windows and congestion.', 1],
-  ['C5', 'Reliability', 'Budgets for errors, alerts and restores.', 1],
-  ['Z1', 'System design', 'Estimate, decide, and defend a design.', 1]]],
+  ['B1', 'A web service', 'HTTP, validation, and requests that may be repeated.'],
+  ['B5', 'A test runner', 'Finds a failing input and makes it small.'],
+  ['B6', 'Security', 'Passwords, tokens and who may do what.'],
+  ['C1', 'Containers', 'What Docker rests on.'],
+  ['C3', 'Queues', 'Work that is done once, even after a crash.'],
+  ['C4', 'A network', 'Routing, windows and congestion.'],
+  ['C5', 'Reliability', 'Budgets for errors, alerts and restores.'],
+  ['Z1', 'System design', 'Estimate, decide, and defend a design.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
-  ['A1', 'Retrieval', 'A search that cites its sources.', 1],
-  ['A2', 'An agent', 'With tools, limits and a safe restart.', 1],
-  ['A3', 'Measured quality', 'Is version B really better?', 1]]]
+  ['A1', 'Retrieval', 'A search that cites its sources.'],
+  ['A2', 'An agent', 'With tools, limits and a safe restart.'],
+  ['A3', 'Measured quality', 'Is version B really better?']]]
 ];
 // Order inside a module: numbers are lesson sections, then exercises; x = the worked example, t = traps, v = the last check.
 // What isn't named comes before v, in its usual order.
