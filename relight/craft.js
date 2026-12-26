@@ -9,7 +9,7 @@ const PARTS = [
  { t: 'A lit picture', from: 1, to: 7,
    goal: 'Solid shapes on an empty screen, drawn in letters, with a lamp that you can move and shadows that follow it.',
    why: 'It is the core of every renderer: from a cell to a ray, from the ray to a surface, from the surface to light. The other parts all read what this part writes.',
-   build: 'Steps 1 to 6 and 8 of the build sheet in the workshop. Your own scene: three shapes, one lamp, one shadow.',
+   build: 'Steps 1 to 6 and 8 of the build sheet in the workshop. Your own scene: three shapes, one lamp, one shadow. For ideas, look at the six scenes in the demo: each says how it is made.',
    show: 'A repository named hall, with your engine, one picture and a README of half a page: what it does, how a frame is made, how to run it.',
    ask: 'How does your renderer get from an empty screen to a lit sphere? Two minutes, with a drawing.' },
  { t: 'A better picture', from: 8, to: 11,
@@ -21,13 +21,13 @@ const PARTS = [
  { t: 'A place you can walk in', from: 12, to: 14,
    goal: 'You walk through the scene with the keyboard, slide along the walls, hear where a sound comes from, and run all of it in a real terminal.',
    why: 'A picture becomes a program with a loop, input and output. The engine no longer knows which screen it draws to.',
-   build: 'Steps 11 and 14 of the build sheet. Export hall.mjs and run it with Node.',
+   build: 'Steps 11 and 14 of the build sheet. Walk through your own scene in first person, as the demo does with Walk in. Then export hall.mjs and run it with Node.',
    show: 'A recording of the terminal, 20 seconds long, at the top of the README. This is the first version worth sending to somebody.',
    ask: 'How do you make movement independent of the frame rate, and why does it matter?' },
  { t: 'A station', from: 15, to: 21,
    goal: 'A whole platform of TRIPLE BLACK: tiled walls, posters, fog, lamps with a glow, a map written as text, a saved game, and a mirror floor.',
    why: 'Up to now the scene was in the code. From here it is data, so a new place needs no new program. It also has to be fast enough for a phone.',
-   build: 'Steps 10 and 15 to 21 of the build sheet. Then Central, as a map of characters.',
+   build: 'Steps 10 and 15 to 21 of the build sheet. Then Central, as a map of characters. After case 19 you can also make the room of the demo, Push and open: crates, a door, a switch, hit boxes.',
    show: 'A page of its own in your portfolio: one platform that visitors can walk through, and a paragraph on what you measured and what you left out to reach the frame rate.',
    ask: 'Your frame takes 60 ms and may take 30. What do you do first, second and third?' },
  { t: 'People', from: 22, to: 30,
@@ -39,7 +39,7 @@ const PARTS = [
  { t: 'Finish TRIPLE BLACK', from: 31, to: 35,
    goal: 'Things to press, posters, the title sequence of WILTED, a style for each line, and sounds of your own.',
    why: 'The engine is done. This part is about what a visitor sees, does and hears.',
-   build: 'The nine steps under Source: rebuild the site’s places with your own engine, on a branch.',
+   build: 'The nine steps under Source: rebuild the site’s places with your own engine, on a branch. If you want a game of your own beside it, build Light bikes: the demo has it to play, and nine steps for making it.',
    show: 'The new engine in ya1-oa.github.io, with the times before and after, and one page that tells the whole story from case 1.',
    ask: 'What was the hardest decision in this project, what did you try first, and what would you do differently?' }
 ];
@@ -295,6 +295,6 @@ const C = {
   iq: ['What is in a WAV file?', 'A header of 44 bytes in the simple case: that it is RIFF and WAVE, the format, channels, samples per second and bits. Then the samples, two bytes each for 16 bits, low byte first. One second of CD sound in one channel is 88,200 bytes.'] }
 };
 // Cases whose result can be seen in the demo (view #lamp): what to look at there.
-const DEMO = { 1: 'the ball is round at every number of columns', 2: 'switch between shape and brightness, and try other characters', 3: 'the floor, seen through your rays', 4: 'the ball, the column and the ring', 5: 'the views Colour, Normal and Depth are this store', 6: 'drag the lamp', 7: 'follow the shadow of the column while you drag the lamp', 9: 'the floor set to Wet', 11: 'the thin lines, and the same picture with more columns', 21: 'the floor set to Mirror' };
+const DEMO = { 1: 'the ball is round at every number of columns', 2: 'switch between shape and brightness, and try other characters', 3: 'the floor, seen through your rays', 4: 'the ball, the column and the ring', 5: 'the views Colour, Normal and Depth are this store', 6: 'drag the lamp', 7: 'follow the shadow of the column while you drag the lamp', 9: 'the floor set to Wet', 13: 'choose Walk in, and push against a pillar at an angle', 17: 'the slider Fog, in the scene Platform', 30: 'the scene Shadow person: take the bright wall away in your mind', 11: 'the thin lines, and the same picture with more columns', 21: 'the floor set to Mirror' };
 window.CRAFT = { DEMO, PARTS, C, partOf: n => PARTS.findIndex(p => n >= p.from && n <= p.to) };
 }

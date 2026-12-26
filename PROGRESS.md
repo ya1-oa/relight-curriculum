@@ -4,6 +4,18 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0041 (2026-12-25, branch `cp-0045`, from main at the merge of PR #48)
+- the demo now has eight scenes (`relight/demo.js`, taken out of index.html). The user asked for more scenes with controls, for first person, and then for hit boxes, pushing, doors, dynamic light and shadows, and an arena with bikes that leave glowing trails.
+- six to look at: Ball and ring, Platform, Shadow person, Melting, Stairs, Many. One slider for each scene's own movement, turn, height, distance, lamp, fog; floor, colour of the light, characters; lamp or camera moving by itself. "Walk in" is first person: keys, a pad for touch, dragging to look around, the lamp in the hand, sliding along walls.
+- two to play: Push and open (crates, a plate, a door with power, a switch, a ball to kick, several lamps with shadows) and Light bikes (own bike against two opponents, trails that light the floor, three views, fixed steps). "Show hit boxes" draws what is really compared.
+- under each scene stands how the learner builds it and with which cases; the two games have 7 and 9 steps, with checks to write. The demo is an instrument: its code isn't offered as a solution, but it is in the public repository, like the demo before it.
+- tests run this checkpoint: `private/ren/demo.py WIDTH`: walking into things in all scenes at 390 and 1280 px, never closer than allowed; pad, looking, camera. `private/ren/play.py`: 60 rounds of random pushing (no overlaps), the door (no power, open, not on somebody, closed), the ball stays inside, 100 to 150 games of bikes, all of which end without crossed trails. The last found a real fault, bikes that passed through a trail after landing exactly on it: repaired, and described in the guide. No page errors, no overflow.
+- not tested: a real phone. The arena chooses its number of columns by the time that a frame takes.
+- blockers: B1 and B9 open.
+- next contract: as in CP-0039.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0040 (2026-12-25, branch `cp-0044`, from main at the merge of PR #47)
 - the demo (view #lamp: a lamp to drag, ball, column, ring, wet and mirror floor) had no link since CP-0036. The user asked for it. It is now the first tab under Renderer, linked on the Start card and in the goal of the ten cases whose result it shows. It must stay reachable.
 - new in the demo: a choice of characters (all 95, dots, lines, letters, 0 and 1, or typed by the learner), and a list of the cases that teach each part.
