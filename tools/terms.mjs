@@ -2,8 +2,8 @@
 // A word counts as explained where it first stands in <b>…</b>. This lists earlier uses, for a person to judge.
 import fs from 'fs'; import vm from 'vm';
 const c = {}; c.window = c; vm.createContext(c);
-for (const f of ['resplan', 'residency', 'hardware', 'projects', 'build', 'data', 'algo3', 'machine', 'chance', 'proof', 'start', 'first', 'deeper']) vm.runInContext(fs.readFileSync(`relight/${f}.js`, 'utf8'), c);
-const mods = process.argv.length > 2 ? process.argv.slice(2) : ['S1', 'S2', 'F1', 'F1b', 'F2a', 'F2', 'F2b'];
+for (const f of ['resplan', 'residency', 'hardware', 'projects', 'build', 'data', 'algo3', 'machine', 'chance', 'proof', 'start', 'first', 'hood', 'deeper']) vm.runInContext(fs.readFileSync(`relight/${f}.js`, 'utf8'), c);
+const mods = process.argv.length > 2 ? process.argv.slice(2) : ['S1', 'S2', 'S3', 'F1', 'F1b', 'F2a', 'F2', 'F2b'];
 const all = mods.map(m => [m, String(c.RES[m].lesson).replace(/<pre[^>]*>[\s\S]*?<\/pre>/g, ' ')]);
 const seen = new Set(); let before = '', n = 0;
 for (const [m, t] of all) {

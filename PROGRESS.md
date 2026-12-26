@@ -4,6 +4,24 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0035 (2026-12-25, branch `cp-0039`, from main at d7fe418, the merge of PR #42)
+- curriculum phase: the beginning of the course. **74 of 96 modules are written (77%).**
+- read in full: CS50 lecture 2 (transcript, fall 2025, 27,700 words). Of its problem set: the text of Readability, and Caesar except its last hints. **Not read:** lectures 3 to 10 and the notes.
+- new: **S3, Under the hood** (`relight/hood.js`, after S2): debugging and debuggers, the four steps of compiling, memory, arrays, reading too far, strings, arguments, ciphers. Twelve sections, 6 programs to run, 5 interview questions, a 12-question problem set.
+- new lab `lab/memlab/` (Python, key `me`), three parts, 13 checks: numbers and strings in a row of bytes; reading level, Caesar's cipher and breaking it; a small debugger with sys.settrace.
+- projects for the learner's GitHub: S3-5 (stepper) and S3-6 (a program in C, tested with the sanitizers). Neither has a checker.
+- tests run this checkpoint:
+  - memlab: the solution passes 40 of 40 runs, the starter 0 of 13. 48 planted faults: 47 caught, the other doesn't change what the function does.
+  - All three parts and the problem set through the page. All 36 small programs of S1 to S3. The pages of all modules and cases at 390 and 1280 px: no page errors, no overflow of the page.
+  - The output of compilers, pdb, gdb, the sanitizers, the addresses and the times for strlen come from real runs (gcc 13, clang 18), shortened where the text says so or to fit a phone.
+- not from a source read for this: Heartbleed, buffer overflows, AES and the history of frequency analysis rest on general knowledge. The lesson links to pages about them, except AES.
+- not run: the other labs and `tools/res2`, which didn't change.
+- artifact: version 1798254900-40df, private.
+- blockers: B1 and B9 open.
+- next contract: F1b to the teaching standard, then F3, F4 and F5, with 6.042J chapters 9 to 15, 20 and 21 and CS50 lectures 3 to 5 for F3 and F4.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0034 (2026-12-25, branch `cp-0038`, from main at d1e7d0a, the merge of PR #41)
 - curriculum phase: the beginning of the course. 73 of 95 modules are written (77%), as before. **S2 now has a checked lab. B10 is closed:** the user said yes to building it.
 - new lab `lab/firstlab/`, three parts, 12 checks: values and decisions; text, lists and dictionaries; a command-line tool with options, messages and exit status. Key `fl` in sdbkit.js. Exercises S2-6 to S2-8, placed before the GitHub project S2-4.
