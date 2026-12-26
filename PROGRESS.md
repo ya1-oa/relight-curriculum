@@ -4,6 +4,16 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0044 (2026-12-26, branch `cp-0048`, from main at the merge of PR #51)
+- **all six modules of part 6 are rewritten completely**: B2, B3 (`relight/db1.js`), E1, E2 (`db2.js`), E3, E4 (`db3.js`), in the same way as part 5 at CP-0043. Facts and measurements of the earlier text are kept; worked examples, traps, labs, problem sets and vivas are unchanged.
+- sources: the earlier lessons. The papers and courses weren't read again.
+- tests run this checkpoint: `snips.py` for the six modules (47 programs run in the page, results compared with the text); rules.py, plan.py and ledger.py on Linux with SQLite, which the page's Python doesn't have here; `steps.py` at 390 and 1280 px (1,523 steps, no problem); `stages.py`.
+- not tested: the labs with solutions (their files weren't changed). A real phone.
+- blockers: B1 and B9 open.
+- next contract: rewrite the text of the modules of parts 7 and 8 (B1, B5, B6, C1, C3, C4, C5, Z1, A1 to A3) to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0043 (2026-12-26, branch `cp-0047`, from main at the merge of PR #50)
 - **all seven modules of part 5 are rewritten completely**, from the first line to the last: N3, N4, N8 (`relight/tools1.js`), N5, N9 (`tools2.js`), N2, N1 (`tools3.js`). Each begins with something that the learner can type or run, has small programs, an exercise with its answer after nearly every section, experiments, homework and three interview questions. All facts and measurements of the earlier text are kept. Worked example, traps, labs, problem sets and vivas are unchanged. The sections keep their subject and number.
 - sources: the earlier lessons, which were written from the sources named in them. The sources weren't read again for this.

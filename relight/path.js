@@ -27,12 +27,12 @@ const PARTS = [
   ['N2', 'A programming language', 'With classes and closures.'],
   ['N1', 'A compiler', 'Makes programs that run in the browser.']]],
  ['Databases and distributed data', 'How data survives crashes, and stays right on many machines.', [
-  ['B2', 'A database, part 1', 'Pages, queries and a query planner.', 1],
-  ['B3', 'A database, part 2', 'Locks, commit and history.', 1],
-  ['E1', 'A storage engine', 'The kind inside LevelDB and Cassandra.', 1],
-  ['E2', 'Data formats', 'Like Protocol Buffers and Parquet.', 1],
-  ['E3', 'Copies that disagree', 'A store without a leader, like Dynamo.', 1],
-  ['E4', 'Time and order', 'A checker that finds wrong histories.', 1]]],
+  ['B2', 'A database, part 1', 'Pages, queries and a query planner.'],
+  ['B3', 'A database, part 2', 'Locks, commit and history.'],
+  ['E1', 'A storage engine', 'The kind inside LevelDB and Cassandra.'],
+  ['E2', 'Data formats', 'Like Protocol Buffers and Parquet.'],
+  ['E3', 'Copies that disagree', 'A store without a leader, like Dynamo.'],
+  ['E4', 'Time and order', 'A checker that finds wrong histories.']]],
  ['Services in production', 'Web services, security, the cloud, and what to do when they fail.', [
   ['B1', 'A web service', 'HTTP, validation, and requests that may be repeated.', 1],
   ['B5', 'A test runner', 'Finds a failing input and makes it small.', 1],
