@@ -52,6 +52,9 @@ const gives=n=>n===1?['cellToScreen']:[...by(n).stub.matchAll(/^function (\w+)/g
 const room=n=>{const g=good(n),k=gives(n).join(', ');return g?`const { ${k} } = (() => {\n${g}\nreturn { ${k} };\n})();\n`:''};
 const lines=s=>s.split('\n').length-1;
 RB.runCase=(c,code)=>runCase(c,code);
+// For caseview.js: the learner's solution, the record of a case, and a trial run that saves nothing.
+RB.caseCode=n=>good(n);RB.caseRec=n=>rec(cid(n));
+RB.tryCase=async(n,code)=>{if(n===1)return RB.tryOne(code);const c=by(n),o=await runCase({...c,tests:[...c.tests,['Your own check',"()=>typeof myCheck!=='function'||!!myCheck()"]]},code);if(o.e)return o;const t=c.tests.map(([h],i)=>[h,o.t[i]===1]);if(/function myCheck\b/.test(code))t.push(['Your own check',o.t[c.tests.length]===1]);return{t,draw:o.show?cv=>drawCells(cv,o.show):null}};
 function runCase(c,code){return new Promise(res=>{
   const pre=(c.needs||[]).map(room).join('')+'\n',off=lines(pre),src=pre+'(function(){'+code+`\n;${HELP}
 self.onmessage=async function(e){var G=e.data;self.G=G;var t=[${c.tests.map(t=>t[1]).join(',\n')}],p=[${c.trace.map(t=>t[1]).join(',\n')}],out={t:[],p:[]};
@@ -78,7 +81,7 @@ function renderCase(n){const c=by(n),id=cid(n),R=rec(id);open=n;if(!R.code)R.cod
   const ed=el('textarea',{id:'ce',className:'ed',rows:18,value:R.code,spellcheck:false,autocapitalize:'off',autocomplete:'off'});ed.setAttribute('autocorrect','off');ed.setAttribute('aria-label','Your code');ed.oninput=()=>{R.code=ed.value;save(id)};
   const run=el('button',{className:'go',id:'cr',textContent:'Run it'}),gm=el('p',{className:'src'}),err=el('p',{className:'err'}),pic=el('canvas',{className:'pic',hidden:true}),pn=el('p',{className:'src',hidden:true}),list=el('ul',{className:'checks'}),snd=el('button',{textContent:'Play it',hidden:true}),saved=el('span',{className:'saved src'}),cpy=el('button',{textContent:'Copy my code',onclick(){copy(R.code,saved)}});
   pic.setAttribute('role','img');pic.setAttribute('aria-label','A picture drawn with your code');
-  const clues=el('div'),cb=el('button',{onclick(){R.clues++;save(id);extras()}}),bugs=el('ul'),ask=el('div'),lock=el('p'),recall=el('p'),done=el('div',{className:'row'});
+  const clues=el('div'),cb=el('button',{onclick(){R.clues++;save(id);extras()}}),bugs=el('ul'),ask=el('div'),lock=el('p'),recall=el('p'),done=el('div',{className:'row csdone'});
   const kind=el('select',{id:'bk2'},...KINDS.map(k=>el('option',{textContent:k}))),bt=el('textarea',{className:'n',id:'bt2',rows:3}),form=el('form',{onsubmit(e){e.preventDefault();const t=bt.value.trim();if(!t)return;R.bugs.push({kind:kind.value,text:t});bt.value='';save(id);extras()}},el('label',{htmlFor:'bk2',textContent:'Which kind of gap?'}),kind,el('label',{htmlFor:'bt2',textContent:'What happened, and why the trace missed it'}),bt,el('div',{className:'row'},el('button',{textContent:'Add to the log'})));
   const mdn=el('span',{className:'src'});
   S3=part('cs',el('h2',{textContent:'Code'}),c.needs?.length?el('p',{className:'src',textContent:'This one uses your own code from: '+c.needs.map(k=>'case '+k).join(', ')+'.'}):'',ed,keysRow(ed),el('div',{className:'row'},run,cpy,saved),gm,err,pic,pn,snd,list,done,
@@ -99,8 +102,8 @@ function renderCase(n){const c=by(n),id=cid(n),R=rec(id);open=n;if(!R.code)R.cod
     const diff=c.trace.map(([l],i)=>{const p=num(R.pred[i]),v=o.p[i];return v!==null&&Number.isFinite(v)&&Math.abs(p-v)<.006?null:`${l.replace(/ =$/,'')}: you wrote ${R.pred[i]}, the code says ${v===null||!Number.isFinite(v)?'nothing usable':+v.toFixed(4)}`}).filter(Boolean);
     agree.textContent=diff.length?'Your page and the code disagree. '+diff.join('; ')+'. One of them is wrong. Which?':'Your page and the code agree.';list.append(li(!diff.length,diff.length?'look':'trace',agree.textContent));
     if(o.show){pic.hidden=false;drawCells(pic,o.show)}else pic.hidden=true;pn.hidden=!(o.show&&c.showNote);pn.textContent=c.showNote||'';snd.hidden=!o.sound;snd._d=o.sound;
-    if(o.t.every(v=>v===1)){R.good=R.code;if(!R.passed)R.passed=today()}save(id);extras();route()};
-  gate();extras();cx.querySelectorAll('[data-fig]').forEach(d=>FIG[d.dataset.fig]?.(d))}
+    if(o.t.every(v=>v===1)){R.good=R.code;if(!R.passed)R.passed=today()}save(id);extras();route();if(R.passed)document.dispatchEvent(new Event('relight-solved'))};
+  gate();extras();cx.querySelectorAll('[data-fig]').forEach(d=>FIG[d.dataset.fig]?.(d));window.RCASE?.open(n)}
 function markdown(n){const c=by(n),R=rec(cid(n)),g=t=>(t||'').trim()||'*Not written yet.*';return `# ${c.t}
 
 *Case ${n} of building an ASCII renderer from scratch.*
@@ -169,13 +172,16 @@ pan(h){dial(h,320,170,[160,30],(x,y)=>{const a=clamp(Math.atan2(x-160,150-y),-1.
 function route(){const L=[[1,'Screen coordinates and aspect ratio','A cell only knows its column and row. Where is that on the screen?'],...CASES.map(c=>[c.id,c.t,c.q])];
   const item=([n,t,q])=>el('li',{},el('span',{className:'n',textContent:String(n).padStart(2,'0')}),el('div',{},el('a',{href:'#case-'+n,textContent:t}),solved(n)?el('span',{className:'won',textContent:'solved '+day(solved(n),0)}):''),el('span',{className:'src',textContent:q}));
   const link=(n,t,q,h)=>el('li',{},el('span',{className:'n',textContent:n}),el('div',{},el('a',{href:h,textContent:t})),el('span',{className:'src',textContent:q}));
-  const P=[['Part I','The renderer','Coordinates, the camera, shapes, light, shadows, reflections, sound, movement and scenes. Each case adds one part of your own engine.',L.filter(l=>l[0]<=21).map(item)],
-    ['Part II','People and TRIPLE BLACK','Bodies, faces and the shadow people; then the site itself: interaction, posters, WILTED, resolution and sound.',[link('','People: the instrument','Try shadow, mesh and skeleton views before the cases.','#people'),...L.filter(l=>l[0]>=22).map(item)]],
-    ['Part III','C++ and Windows Terminal','The same engine in C++17, then a complete terminal game: buffers, colour, input, maps, lighting and collision.',[link('36–42','The machine','Terminal output, input and timing on Windows.','#cpp'),link('43–52','A whole game','Raycaster, lighting, sprites, collision and HUD.','#cpp')]],
-    ['Part IV','Residency','Fifty-two modules from Python and data structures to systems design. Rewritten as lessons one module at a time.',[link('D0–Z1b','All modules','Lessons, checked exercises, a viva and a gate for each.','#residency')]],
+  if(!window.CRAFT)return;const T=window.RCASE;
+  const mods=p=>{const ids=[...new Set(L.filter(l=>l[0]>=p.from&&l[0]<=p.to).flatMap(l=>CRAFT.C[l[0]].first.map(f=>f[0])))];return el('p',{className:'src'},'Lessons it uses: ',...ids.flatMap((id,i)=>{const q=RPATH.find(id);return[i?', ':'',el('a',{href:'#res-'+id,textContent:q?q.name+' ('+id+')':id})]}),'. Each case names the exact section.')};
+  const one=l=>{const x=item(l);if(T?.mastered(l[0])){const w=x.querySelector('.won');if(w)w.textContent='mastered'}return x};
+  const parts=CRAFT.PARTS.map((p,i)=>[`Part ${i+1}`,p.t,p.goal,[...(p.from===22?[link('','People: the instrument','Try the shadow, mesh and skeleton views before the cases.','#people')]:[]),...L.filter(l=>l[0]>=p.from&&l[0]<=p.to).map(one),el('li',{className:'partend'},el('span',{className:'n',textContent:'→'}),el('div',{},el('b',{textContent:'At the end: '}),p.show),el('span',{className:'src'},mods(p)))]]);
+  const P=[...parts,
+    ['After that','C++ and Windows Terminal','The same engine in C++17, then a complete terminal game: buffers, colour, input, maps, lighting and collision.',[link('36–42','The machine','Terminal output, input and timing on Windows.','#cpp'),link('43–52','A whole game','Raycaster, lighting, sprites, collision and HUD.','#cpp')]],
     ['Appendix','Reference','Your own repository, the books, the defence questions and the video series.',[link('A','Your source','How ya1-oa.github.io is laid out, and the nine-build rebuild plan.','#source'),link('B','Books','Eberly and Gregory, with the pages each case uses.','#books'),link('C','Defence','71 interview questions with marking points.','#defence'),link('D','Publish','Write-ups and the episode plan.','#publish'),link('E','Real code','Annotated excerpts from Wolfenstein 3D, Quake III, raylib, CPython, Redis, termbox and more.','#real')]]];
   $('steps').replaceChildren(...P.flatMap(([a,b,c,items])=>[el('li',{className:'parthead'},el('div',{className:'part',textContent:a+'  ·  '+b}),el('p',{className:'src',textContent:c})),...items]));
-  const k=L.filter(l=>solved(l[0])).length;$('score').textContent=`${k} of ${MAX} cases solved`}
+  const k=L.filter(l=>solved(l[0])).length;$('score').textContent=`${k} of ${MAX} cases solved`+(T?`, ${L.filter(l=>T.mastered(l[0])).length} mastered`:'')}
+RB.repaintCases=route;
 
 /* ---------- the workshop ---------- */
 const MAIN=`// frame runs again and again. Give back one letter per cell.

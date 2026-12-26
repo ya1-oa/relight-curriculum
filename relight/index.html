@@ -152,6 +152,7 @@ a.gobig,a.gobig:hover{color:#022014!important}#respage{border-top:0!important;ma
 .how li{margin:9px 0}.pbar{display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 2px}.pbar i{display:block;height:100%;background:var(--green)}
 .ppart{border-top:1px solid var(--line);padding:4px 0;max-width:68ch}.ppart summary{padding:12px 0;cursor:pointer}.ppart summary small{color:var(--dim);font-size:14px}
 .plist{list-style:none;padding:0;margin:8px 0 16px}.plist li a{display:block;padding:11px 14px;border-left:3px solid var(--line);color:var(--ink);text-decoration:none;margin:6px 0}.plist li a b{display:block}.plist li a span{color:var(--dim)}.plist li.now a{border-color:var(--green);background:rgba(57,255,160,.05)}.plist li.fin a{border-color:var(--green)}.plist li.fin a b::after{content:" ✓";color:var(--green)}
+.cs-off{display:none!important}.cs-head{padding-bottom:0!important}.cs-foot{padding-top:0!important}.cs-head h2{margin:12px 0 0}.cs-try{border-left:3px solid var(--line);padding-left:14px;margin:22px 0}.cs-try textarea,.cs-foot textarea{width:100%}.cs-pics{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.cs-pics figure{margin:0}.cs-mast{list-style:none;padding:0}.cs-mast li{padding:4px 0;color:var(--dim)}.cs-mast li.ok{color:var(--green)}.cs-goal .next{margin:0 0 22px}.cs-links li,.cs-first li{margin-bottom:8px}#route .partend{border-left:3px solid var(--amber);padding-left:10px}
 .stp{max-width:74ch}.stp>.src{margin:0 0 4px}.stp h2{margin:4px 0 14px}.sbar{display:flex;gap:10px;margin:28px 0 10px}.sbar button{flex:1;min-height:52px;font-size:17px}.sbar .gobig{margin:0;flex:2}.slist{list-style:none;padding:0}.slist button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:11px 2px;font-size:16px;cursor:pointer;border-radius:0}.slist button[aria-current]{color:var(--green)}.slist i{font-style:normal;flex:none;width:1.2em;color:var(--green)}.slist small{color:var(--dim);margin-left:auto;flex:none}
 </style>
 <section class="band" id="startv"><div class="in" id="startbox"></div></section>
@@ -549,8 +550,10 @@ python3 -m http.server 8000
 
 <style>#route{background:#0a1a15}#steps{padding-left:1.4em}#steps li{margin-bottom:12px}#steps li::marker{color:var(--amber);font-weight:600}</style>
 <section class="band" id="route"><div class="in">
-<h2>Contents</h2>
-<p><b id="score"></b>. All lessons can be read at any time. The checks use functions from earlier cases, so solve them in order.</p>
+<h2>The renderer, case by case</h2>
+<p>Six parts lead from an empty screen to TRIPLE BLACK in letters. Each part ends with something that you can open, film and show.</p>
+<p>A case goes the same way every time: the goal, a few short lessons, a calculation on paper, your code with its checks, experiments, homework, and at the end six points that show whether you have mastered it. <b id="score"></b>.</p>
+<p class="src">You can read everything now. The checks use functions from earlier cases, so solve them in order. Which lesson of the course helps is written in each case.</p>
 <ol id="steps"></ol>
 <h3>People worth studying</h3>
 <ul>
@@ -715,7 +718,7 @@ $('copy').onclick=()=>copy(S.code,$('save'));
 /* ---------- run the learner's code in a worker ---------- */
 const GR=[[4,2,1,2],[48,18,1,2],[80,24,9,16],[31,17,3,5]];
 const exec=code=>new Promise(res=>{
-  const src=code+`\n;self.onmessage=function(e){try{if(typeof cellToScreen!=='function')throw new Error('I cannot find a function named cellToScreen');var o=e.data.map(function(g){var a=[];for(var r=0;r<g[1];r++)for(var c=0;c<g[0];c++){var p=cellToScreen(c,r,g[0],g[1],g[2],g[3]);a.push(p&&p[0],p&&p[1])}return a});self.postMessage({o:o})}catch(x){self.postMessage({e:String(x&&x.message||x)})}};`;
+  const src=code+`\n;self.onmessage=function(e){try{if(typeof cellToScreen!=='function')throw new Error('I cannot find a function named cellToScreen');var o=e.data.map(function(g){var a=[];for(var r=0;r<g[1];r++)for(var c=0;c<g[0];c++){var p=cellToScreen(c,r,g[0],g[1],g[2],g[3]);a.push(p&&p[0],p&&p[1])}return a});self.postMessage({o:o,m:typeof myCheck==='function'?!!myCheck():null})}catch(x){self.postMessage({e:String(x&&x.message||x)})}};`;
   let w;const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),end=v=>{clearTimeout(t);w?.terminate();URL.revokeObjectURL(u);res(v)};
   const t=setTimeout(()=>end({e:'Stopped after 2 seconds. Is there a loop that never ends?'}),2000);
   try{w=new Worker(u);w.onmessage=m=>end(m.data);w.onerror=x=>{x.preventDefault();end({e:(x.message||'The code could not be read. Check brackets and commas.')+(x.lineno?`\nnear line ${x.lineno}`:'')})};w.postMessage(GR)}catch(x){end({e:'This browser would not start the sandbox: '+x.message})}});
@@ -727,7 +730,9 @@ const TESTS=[
  ['Left mirrors right, and top mirrors bottom',(X,Y,g)=>X(0,0)<-1e-9&&Y(0,0)>1e-9&&near(X(0,0),-X(g[0]-1,0))&&near(Y(0,0),-Y(0,g[1]-1))],
  ['The screen’s top edge lands on +1, half a cell above the first row',(X,Y)=>near(Y(0,0)+(Y(0,0)-Y(0,1))/2,1)],
  ['One unit across is as long as one unit up, so the lamp is round',(X,Y,g)=>{const a=(X(1,0)-X(0,0))/g[2],b=(Y(0,0)-Y(0,1))/g[3];return a>1e-9&&near(a/b,1)}]];
-function drawLamp(a,g=GR[1]){const c=$('out'),x=c.getContext('2d'),w=c.width/g[0],h=c.height/g[1];x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.font=`600 ${h*.9}px "JetBrains Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+const judge=R=>{const fin=R.o.every(a=>a.every(v=>typeof v==='number'&&Number.isFinite(v)));return TESTS.map(([t,f],i)=>[t,fin&&(i===0||GR.every((g,n)=>{const a=R.o[n];return f((c,r)=>a[(r*g[0]+c)*2],(c,r)=>a[(r*g[0]+c)*2+1],g)}))])};
+const tryOne=async code=>{const R=await exec(code);if(R.e)return R;const t=judge(R);if(R.m!==null)t.push(['Your own check',R.m]);return{t,draw:t[0][1]?c=>{c.width=960;c.height=720;drawLamp(R.o[1],GR[1],c)}:null}};
+function drawLamp(a,g=GR[1],c=$('out')){const x=c.getContext('2d'),w=c.width/g[0],h=c.height/g[1];x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.font=`600 ${h*.9}px "JetBrains Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
   for(let k=0;k<g[0]*g[1];k++){const X=a[k*2],Y=a[k*2+1],d=(X*X+Y*Y)/.49;if(!(d<1))continue;const z=Math.sqrt(1-d),l=cl((-.55*X/.7+.6*Y/.7+.58*z)/1.001),v=.12+.88*l;x.fillStyle=`rgb(${255*v},${200*v},${110*v})`;x.fillText(RAMP[Math.min(9,1+v*9|0)],(k%g[0]+.5)*w,((k/g[0]|0)+.5)*h)}}
 $('run').onclick=async()=>{$('run').disabled=true;$('err').textContent='';const R=await exec(S.code);gate();S.runs++;
   if(R.e){$('err').textContent=R.e;$('checks').replaceChildren();save();return}
@@ -735,7 +740,7 @@ $('run').onclick=async()=>{$('run').disabled=true;$('err').textContent='';const 
   const res=TESTS.map(([t,f],i)=>[t,fin&&(i===0||GR.every((g,n)=>{const a=R.o[n];return f((c,r)=>a[(r*g[0]+c)*2],(c,r)=>a[(r*g[0]+c)*2+1],g)}))]);
   $('checks').replaceChildren(...res.map(([t,ok])=>el('li',{className:ok?'ok':'no'},el('b',{textContent:ok?'pass  ':'not yet  '}),t)));
   if(fin)drawLamp(R.o[1]);
-  const all=res.every(r=>r[1]);if(all){S.good=S.code;if(!S.passed)S.passed=today()}
+  const all=res.every(r=>r[1]);if(all){S.good=S.code;if(!S.passed)S.passed=today();setTimeout(()=>document.dispatchEvent(new Event('relight-solved')))}
   if(fin){const diff=CELLS.map((c,i)=>{const k=(c[1]*4+c[0])*2;return[0,1].map(a=>{const p=num(S.pred[i*2+a]),v=R.o[0][k+a];return near(p,v)?null:`${'xy'[a]} at col ${c[0]}, row ${c[1]}: you wrote ${S.pred[i*2+a]}, your code says ${+v.toFixed(4)}`})}).flat().filter(Boolean);
     $('traceout').textContent=diff.length?'Your page and your code disagree. '+diff.join('; ')+'. One of them is wrong. Which?':'Your page and your code agree on all six numbers.';
     if(diff.length)$('checks').append(el('li',{className:'no'},el('b',{textContent:'look  '}),$('traceout').textContent));else if(all)$('checks').append(el('li',{className:'ok'},el('b',{textContent:'trace  '}),'Your page predicted your code. That is the part worth keeping.'))}
@@ -815,7 +820,7 @@ Runs: ${S.runs}. Clues used: ${S.clues}. ${S.passed?'Passed '+S.passed+'.':'Stil
 - Checks and case text: written with Claude
 `,$('mds'))};
 
-window.RB={$,el,jump,sect,copy,num,today,day,keysRow,case1:()=>S,go:v=>location.hash=v};
+window.RB={tryOne,$,el,jump,sect,copy,num,today,day,keysRow,case1:()=>S,go:v=>location.hash=v};
 fill();drawLamp(new Array(48*18*2).fill(0));
 (async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/c001').get();const d=s.exists&&s.data();if(d&&d.updated>S.updated&&!touched){S={...blank,...JSON.parse(JSON.stringify(d))};fill();window.RPATH?.repaint();say('Loaded your saved work')}else if(S.updated)push()}catch{db=null}})();
 }</script>
@@ -841,7 +846,9 @@ fill();drawLamp(new Array(48*18*2).fill(0));
 <script src="sdbkit.js"></script>
 <script src="sandbox.js"></script>
 <script src="path.js"></script>
+<script src="craft.js"></script>
 <script src="resview.js"></script>
+<script src="caseview.js"></script>
 <script src="drills.js"></script>
 <script src="readings.js"></script>
 <script src="readview.js"></script>

@@ -81,9 +81,10 @@ const find = id => flat.find(x => x.id === id), after = id => { const i = flat.f
 
 // The learner's own renderer: the 35 cases, with a button to the first one that isn't solved.
 function renderer() {
-  const { el } = RB, S = RB.solvedSet ? RB.solvedSet() : new Set(), all = Array.from({ length: 35 }, (_, i) => i + 1).filter(n => n === 1 || RB.caseBy?.(n)), k = all.filter(n => S.has(n)).length, n = all.find(n => !S.has(n)) || all[0], t = n === 1 ? 'Screen coordinates' : RB.caseBy?.(n)?.t;
+  const { el } = RB, S = RB.solvedSet ? RB.solvedSet() : new Set(), all = Array.from({ length: 35 }, (_, i) => i + 1).filter(n => n === 1 || RB.caseBy?.(n)), k = all.filter(n => S.has(n)).length, n = all.find(n => !S.has(n)) || all[0], t = n === 1 ? 'Screen coordinates' : RB.caseBy?.(n)?.t, part = window.CRAFT && [CRAFT.partOf(n), CRAFT.PARTS[CRAFT.partOf(n)]];
   return el('div', { className: 'next mine' }, el('p', { className: 'part', textContent: 'Your own project' }), el('h2', { textContent: 'Your ASCII renderer' }),
-    el('p', { textContent: `Build TRIPLE BLACK in letters, from an empty screen: camera, light, reflections, people, sound. ${all.length} cases, and each adds a piece to your engine.` }),
+    el('p', { textContent: `Build TRIPLE BLACK in letters, from an empty screen. ${all.length} cases in six parts, and each part ends with something you can show.` }),
+    part ? el('p', {}, el('b', { textContent: `Part ${part[0] + 1}, ${part[1].t}. ` }), part[1].goal) : '',
     el('p', { className: 'src', textContent: `${k} of ${all.length} cases solved. Next: case ${n}${t ? ', ' + t : ''}` }), el('span', { className: 'pbar', role: 'img', ariaLabel: `${k} of ${all.length} cases solved` }, Object.assign(el('i'), { style: `width:${Math.round(100 * k / all.length)}%` })),
     el('a', { className: 'gobig', href: '#case-' + n, textContent: k ? 'Go on with the renderer' : 'Open the renderer' }),
     el('p', {}, el('a', { href: '#home', textContent: 'See my picture' }), ' · ', el('a', { href: '#cases', textContent: 'All cases' }), ' · ', el('a', { href: '#workshop', textContent: 'Workshop' })));
@@ -110,7 +111,7 @@ function paint(api) {
     el('h3', { textContent: 'How it works' }),
     el('ol', { className: 'how' }, el('li', {}, el('b', { textContent: 'Read one step. ' }), 'Most take a few minutes. Then press Next.'), el('li', {}, el('b', { textContent: 'Run the small programs. ' }), 'Say what you expect before you press Run. Change them. You can’t break anything.'),
       el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Finish the project. ' }), 'In the first four parts you put it on your GitHub, and practise explaining it.')),
-    el('p', { className: 'src', textContent: 'Your place is saved. You can stop after any step.' }),
+    el('p', { className: 'src' }, 'Your place is saved. You can stop after any step. ', el('b', { textContent: 'Course and renderer go together: ' }), 'begin with projects 1 and 2, then switch between the two as you like. Each case says which lesson it needs, and brings you back.'),
     el('h3', { textContent: 'All projects, in order' }),
     ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),

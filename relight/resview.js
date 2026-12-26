@@ -50,21 +50,24 @@ function page(id,focus){page0(id,focus);const b=$('respage');b.querySelectorAll(
 const stepDone=(id,k)=>R[id]?.ex.some(e=>e.id===k)?exDone({id},k):!!S.seen[id+'/'+k];
 const api={state:()=>S,done:stepDone};
 const KIND={read:'read',build:'build',practice:'practise',project:'project',check:'check',overview:''};
+// Which cases of the renderer use this module (craft.js names a lesson for each).
+function useful(id){const n=Object.keys(window.CRAFT?.C||{}).filter(k=>CRAFT.C[k].first.some(f=>f[0]===id));return n.length?el('p',{},el('b',{textContent:'In your renderer. '}),'You need this for ',...n.flatMap((k,i)=>[i?', ':'',el('a',{href:'#case-'+k,textContent:'case '+k})]),'.'):''}
 function stepper(id,focus){const box=$('respage'),kids=[...box.children],st=RPATH.steps(id),m=P.modules.find(x=>x.id===id),r=R[id],pr=RPATH.find(id),part={},at=t=>kids.findIndex(k=>k.tagName==='H3'&&k.textContent===t);
   let n=0;for(const c of [...kids[3].childNodes]){if(c.nodeName==='H3'){n++;continue}(part['l'+(n||1)]||=[]).push(c)}
   part.x=[kids[at('Worked on a different problem')+1]];part.t=[kids[at('Traps')+1]];kids.filter(k=>k.classList.contains('resex')).forEach(k=>{k.querySelector('h4')?.remove();part[k.id.slice(3)]=[k]});
   part.v=kids.slice(kids.findLastIndex(k=>k.tagName==='H3'&&k.textContent==='Viva'));part.v[0].textContent='A last question';part.v.filter(k=>k.textContent==='Gate').forEach(k=>k.textContent='You are done when');
   const jobs=st.filter(s=>s.kind==='build'||s.kind==='project');
-  part.o=[pr?el('p',{},el('b',{textContent:pr.name+'. '}),pr.what):'',kids[2],jobs.length?el('h3',{textContent:'What you write in this module'}):'',jobs.length?el('ul',{},...jobs.map(s=>el('li',{textContent:s.title}))):''].filter(Boolean);
+  part.o=[pr?el('p',{},el('b',{textContent:pr.name+'. '}),pr.what):'',kids[2],jobs.length?el('h3',{textContent:'What you write in this module'}):'',jobs.length?el('ul',{},...jobs.map(s=>el('li',{textContent:s.title}))):'',useful(id)].filter(Boolean);
   const list=cur=>el('ul',{className:'slist'},...st.map((s,i)=>{const b=el('button',{onclick:()=>go(i)},el('i',{textContent:stepDone(id,s.key)?'✓':'·'}),el('span',{textContent:s.title}),el('small',{textContent:KIND[s.kind]}));if(i===cur)b.setAttribute('aria-current','step');return el('li',{},b)}));
-  function go(i,quiet){const s=st[i],nx=st[i+1],then=!nx&&RPATH.after(id);S.at[id]=s.key;S.last=id;save();
+  const visit=RB.visit?.id===id?RB.visit:null;
+  function go(i,quiet){const s=st[i],nx=st[i+1],then=!nx&&RPATH.after(id);if(!visit){S.at[id]=s.key;S.last=id;save()}
     const next=el('button',{className:'gobig',textContent:nx?'Next: '+nx.title:then?`Next project: ${then.name}`:'Back to the Start page',onclick(){S.seen[id+'/'+s.key]=Date.now();save();RPATH.paint(api);if(nx)go(i+1);else RB.go(then?'res-'+then.id:'start')}});
     const open=r.ex.some(e=>e.id===s.key)&&!stepDone(id,s.key);
-    box.classList.remove('rsplit');box.replaceChildren(el('div',{className:'stp'},el('p',{className:'src',textContent:`${pr?`Project ${pr.n}: ${pr.name}`:m.id} · step ${i+1} of ${st.length}`}),el('span',{className:'pbar'},Object.assign(el('i'),{style:`width:${Math.round(100*(i+1)/st.length)}%`})),el('h2',{textContent:s.key==='o'?m.title:s.title}),...part[s.key],
+    box.classList.remove('rsplit');box.replaceChildren(el('div',{className:'stp'},visit?el('p',{},el('a',{href:'#case-'+visit.from,textContent:'← Back to case '+visit.from})):'',el('p',{className:'src',textContent:`${pr?`Project ${pr.n}: ${pr.name}`:m.id} · step ${i+1} of ${st.length}`}),el('span',{className:'pbar'},Object.assign(el('i'),{style:`width:${Math.round(100*(i+1)/st.length)}%`})),el('h2',{textContent:s.key==='o'?m.title:s.title}),...part[s.key],
       el('div',{className:'sbar'},i?el('button',{textContent:'Back',onclick:()=>go(i-1)}):'',next),open?el('p',{className:'src',textContent:'This one isn’t ticked off yet. You can go on and come back to it.'}):'',
       el('details',{},el('summary',{textContent:`All ${st.length} steps`}),list(i)),el('p',{},el('button',{textContent:'Show the module on one page',onclick(){S.one=1;save();page(id)}}))));
     if(!quiet)scrollTo(0,0)}
-  const want=focus||S.at[id],i=st.findIndex(s=>s.key===want);go(Math.max(0,i),!!focus);if(focus)requestAnimationFrame(()=>box.scrollIntoView())}
+  const want=focus||visit?.key||S.at[id],i=st.findIndex(s=>s.key===want);go(Math.max(0,i),!!focus);if(focus)requestAnimationFrame(()=>box.scrollIntoView())}
 function page0(id,focus){const m=P.modules.find(x=>x.id===id),box=$('respage');if(!m)return;box.hidden=false;$('resintro').hidden=true;const r=R[id];
   box.replaceChildren(el('p',{className:'src',textContent:`${m.level} · ${m.track}${m.hours?` · about ${m.hours} hours`:''} · project: ${m.project}`}),el('h2',{textContent:`${m.id} ${m.title}`}));
   if(!r&&m.staged){const s=m.staged;box.append(html('div','<p class="warn"><b>Planned, not written yet.</b> There is no lesson or checker here so far.</p>'),el('h3',{textContent:'What you would build'}),el('ul',{},...s.build.map(t=>el('li',{innerHTML:t}))),el('h3',{textContent:'How it would be checked'}),el('p',{innerHTML:s.check}),el('h3',{textContent:'Before it'}),el('p',{textContent:s.needs}),el('h3',{textContent:'What it rests on'}),el('p',{innerHTML:s.source.replace(/https?:\/\/[^\s<)]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//,'')}</a>`)}));return}

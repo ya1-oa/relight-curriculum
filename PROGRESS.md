@@ -4,6 +4,23 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0038 (2026-12-25, branch `cp-0042`, from main at the merge of PR #45)
+- the learner's renderer. The user asked to improve it, with goals, links, homework and experiments "until mastery", and to make everything flow.
+- a case is now shown one step at a time, like a module: goal, one step for each section, worked example, further reading, paper, code, experiments, homework, mastery. 513 steps in 35 cases. One page is still a button, and on a wide screen it is the old split view.
+- new data (`relight/craft.js`): for each case a goal, the sections of the course to read first, 2 to 5 links, two or three experiments with what happens, two or three pieces of homework, one interview question with an answer. The cases form six parts, each with a goal, something to build, something to show, and a question.
+- experiments run on a copy of the learner's own solution (`RB.tryCase`), show both pictures and the checks that notice the change, and accept a function `myCheck()`.
+- mastery is six points: checks, review questions, predictions, homework, the interview question, and three of the five days of recall. Stored in `relight-steps`, mirrored to the account.
+- the course and the renderer now point to each other: a case links to the exact section, that visit doesn't move the learner's place in the module, and a link leads back. A module's first step names the cases that use it.
+- **checks that are too weak** (found by the experiments, not changed, because of the rule about tests): case 7 accepts a lift of 0.25; case 13 accepts a step that isn't divided; case 18 accepts the last box instead of the nearest; case 26 accepts a point with only its heaviest bone. The learner is told, and asked to write the missing check.
+- tests run this checkpoint: private solutions now exist for all 35 cases, and all pass. 71 changes were run against them, and the texts say what happened. All 513 steps, solved and unsolved, at 390 and 1280 px: no page errors, no overflow. Cases 1 and 3 solved through the page from an empty browser, with experiments, mastery, one page, a visit to a lesson and back. The pages of all modules and cases.
+- links: 80 addresses opened, and their titles read. The articles weren't read again; the notes beside them rest on general knowledge of them. a1k0n/asciitracing refused the check from here.
+- not tested: `relight-steps` arriving from the account on a second device.
+- fixed: case 25 named a module H7 that doesn't exist.
+- blockers: B1 and B9 open.
+- next contract: F1b, F3, F4 and F5 to the teaching standard.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0037 (2026-12-25, branch `cp-0041`, from main at c8e2c95, the merge of PR #44)
 - CP-0036 had hidden the learner's own project, the ASCII renderer, behind a tab named Engine. It now has its own card on the Start page: solved cases, the next case, and links to the picture, the cases and the workshop. The tab is named Renderer. No case was changed.
 - tests run this checkpoint: at 390 px, the card with no case solved and with two solved, its button, all renderer views, no page errors, no overflow. Not tested: progress that arrives from the account, which now redraws the card.
