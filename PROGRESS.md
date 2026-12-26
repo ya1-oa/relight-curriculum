@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0037 (2026-12-25, branch `cp-0041`, from main at c8e2c95, the merge of PR #44)
+- CP-0036 had hidden the learner's own project, the ASCII renderer, behind a tab named Engine. It now has its own card on the Start page: solved cases, the next case, and links to the picture, the cases and the workshop. The tab is named Renderer. No case was changed.
+- tests run this checkpoint: at 390 px, the card with no case solved and with two solved, its button, all renderer views, no page errors, no overflow. Not tested: progress that arrives from the account, which now redraws the card.
+- artifact: version 1798264930-ba84, private.
+- blockers: B1 and B9 open.
+- next contract: as in CP-0036.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0036 (2026-12-25, branch `cp-0040`, from main at d390726, the merge of PR #43)
 - curriculum phase: the way into the course. The user said that he had no idea where to start, and asked if the curriculum is project based. It was only in part: projects stood at the end of long pages, and four of the first eleven modules had none. 74 of 96 modules are written (77%), as before.
 - new Start page (`relight/path.js`, now the first view): one button to the next step, how it works, and 35 projects in 8 parts.
