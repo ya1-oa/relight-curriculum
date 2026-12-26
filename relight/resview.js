@@ -1,7 +1,7 @@
 // The Residency view: the modules by level. Written ones teach; staged ones show their plan, marked as such.
 {
 const {$,el}=RB,P=window.RESPLAN,R=window.RES,KEY='relight-res';
-let S={updated:0,code:{},done:{},notes:{},viva:{},hint:{}},db=null;try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+let S={updated:0,code:{},done:{},notes:{},viva:{},hint:{},seen:{},at:{}},db=null;try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 // One account write at most every 1.5 s while you type, not one per keystroke.
 let pushT=0;const save=()=>{S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}clearTimeout(pushT);pushT=setTimeout(()=>db?.doc('notes/res').set(JSON.parse(JSON.stringify(S))).catch(()=>{}),1500)};
 const html=(tag,h,o={})=>{const e=el(tag,o);e.innerHTML=h;return e};
@@ -11,7 +11,7 @@ const ref=k=>{const r=P.refs[k];return r?el('li',{},el('a',{href:r.url,target:'_
 const whole=m=>ready(m)&&(m.own||P.rebuilt.includes(m.id)),state=m=>m.staged?'planned':whole(m)?'written from sources':P.half.includes(m.id)?'partly original text':'original text';
 const itemLink=k=>{const c=/^case-(\d+)$/.exec(k),m=!c&&P.modules.find(x=>x.id===k);return el('li',{},el('a',{href:c?'#'+k:'#res-'+k,textContent:c?`Case ${c[1]} ${RB.caseBy?.(+c[1])?.t||''}`:`${k} ${m?.title||''}`}),el('span',{className:m&&whole(m)?'won':'src',textContent:' · '+(c?'written from sources':state(m))}))};
 function stages(){const box=$('resstages');if(!box||!P.stages)return;box.replaceChildren(el('summary',{textContent:`What gets built next: ${P.stages.length} stages`}),el('p',{className:'src',textContent:'The modules that are planned and not yet written, in order. Each names the sources it will be written from.'}),el('ol',{},...P.stages.map(s=>el('li',{},el('b',{textContent:s.t}),el('p',{textContent:s.why}),el('ul',{className:'resl'},...s.items.map(itemLink))))))}
-function list(){const n=P.modules.filter(ready).length,k=P.modules.length-n;$('resstat').textContent=k?`${n} modules have a lesson, a worked example, exercises and a gate. ${k} more are planned but not written.`:`${n} modules, each with a lesson, a worked example, exercises and a gate.`;stages();
+function list(){window.RPATH.paint(api);const n=P.modules.filter(ready).length,k=P.modules.length-n;$('resstat').textContent=k?`${n} modules have a lesson, a worked example, exercises and a gate. ${k} more are planned but not written.`:`${n} modules, each with a lesson, a worked example, exercises and a gate.`;stages();
   $('reslist').replaceChildren(...P.levels.map(([L,t,d])=>{const ms=P.modules.filter(m=>m.level===L);return el('div',{},el('h3',{textContent:`${L} · ${t}`}),el('p',{className:'src',textContent:d}),el('ul',{className:'resl'},...ms.map(m=>{const ex=ready(m)?R[m.id].ex:[],k=ex.filter(e=>exDone(m,e.id)).length;return el('li',{},el('a',{href:'#res-'+m.id,textContent:`${m.id} ${m.title}`}),' ',el('span',{className:whole(m)?'won':'src',textContent:(m.staged?'planned, not written':state(m))+(k?` · ${k} of ${ex.length} done`:'')}),el('span',{className:'src',textContent:m.hours?` · ${m.hours} h`:''}))})))}))}
 function runBox(m,x){const box=el('div',{className:'resrun'}),ta=el('textarea',{rows:14,spellcheck:false,value:S.code[x.id]??x.code.stub,ariaLabel:'Your code for '+x.id}),out=el('ul',{className:'checks'}),say=el('span',{className:'src',role:'status'});ta.style.fontFamily='var(--mono)';ta.style.width='100%';
   ta.oninput=()=>{S.code[x.id]=ta.value;save()};
@@ -45,8 +45,27 @@ function scriptBox0(x,alt){const t=window.RESCHECK[x.script.key],box=el('div',{c
 function splitRes(){const box=$('respage'),kids=[...box.children],ix=kids.findIndex(k=>k.tagName==='H3'&&k.textContent==='Exercises');if(ix<0){box.classList.remove('rsplit');return}
   const head=el('div',{className:'rhead'}),L=el('div',{className:'rles'}),W=el('div',{className:'rwork'});kids.slice(0,2).forEach(k=>head.append(k));kids.slice(2,ix).forEach(k=>L.append(k));kids.slice(ix).forEach(k=>W.append(k));box.replaceChildren(head,L,W);box.classList.add('rsplit')}
 // Programs in a lesson become editors with a Run button, and links to other sites open in their own tab.
-function page(id,focus){page0(id,focus);const b=$('respage');b.querySelectorAll('pre.run').forEach(e=>window.RSANDBOX?.snippet(e));b.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener'});splitRes()}
-function page0(id,focus){const m=P.modules.find(x=>x.id===id),box=$('respage');if(!m)return;box.hidden=false;const r=R[id];
+function page(id,focus){page0(id,focus);const b=$('respage');b.querySelectorAll('pre.run').forEach(e=>window.RSANDBOX?.snippet(e));b.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener'});if(!R[id]||S.one)splitRes();else stepper(id,focus);if(R[id]&&S.one)b.prepend(el('button',{textContent:'Show it step by step',onclick(){delete S.one;save();page(id)}}))}
+// One step at a time. page0 has built the whole module; here it is taken apart, and only the current step is put on the page.
+const stepDone=(id,k)=>R[id]?.ex.some(e=>e.id===k)?exDone({id},k):!!S.seen[id+'/'+k];
+const api={state:()=>S,done:stepDone};
+const KIND={read:'read',build:'build',practice:'practise',project:'project',check:'check',overview:''};
+function stepper(id,focus){const box=$('respage'),kids=[...box.children],st=RPATH.steps(id),m=P.modules.find(x=>x.id===id),r=R[id],pr=RPATH.find(id),part={},at=t=>kids.findIndex(k=>k.tagName==='H3'&&k.textContent===t);
+  let n=0;for(const c of [...kids[3].childNodes]){if(c.nodeName==='H3'){n++;continue}(part['l'+(n||1)]||=[]).push(c)}
+  part.x=[kids[at('Worked on a different problem')+1]];part.t=[kids[at('Traps')+1]];kids.filter(k=>k.classList.contains('resex')).forEach(k=>{k.querySelector('h4')?.remove();part[k.id.slice(3)]=[k]});
+  part.v=kids.slice(kids.findLastIndex(k=>k.tagName==='H3'&&k.textContent==='Viva'));part.v[0].textContent='A last question';part.v.filter(k=>k.textContent==='Gate').forEach(k=>k.textContent='You are done when');
+  const jobs=st.filter(s=>s.kind==='build'||s.kind==='project');
+  part.o=[pr?el('p',{},el('b',{textContent:pr.name+'. '}),pr.what):'',kids[2],jobs.length?el('h3',{textContent:'What you write in this module'}):'',jobs.length?el('ul',{},...jobs.map(s=>el('li',{textContent:s.title}))):''].filter(Boolean);
+  const list=cur=>el('ul',{className:'slist'},...st.map((s,i)=>{const b=el('button',{onclick:()=>go(i)},el('i',{textContent:stepDone(id,s.key)?'✓':'·'}),el('span',{textContent:s.title}),el('small',{textContent:KIND[s.kind]}));if(i===cur)b.setAttribute('aria-current','step');return el('li',{},b)}));
+  function go(i,quiet){const s=st[i],nx=st[i+1],then=!nx&&RPATH.after(id);S.at[id]=s.key;S.last=id;save();
+    const next=el('button',{className:'gobig',textContent:nx?'Next: '+nx.title:then?`Next project: ${then.name}`:'Back to the Start page',onclick(){S.seen[id+'/'+s.key]=Date.now();save();RPATH.paint(api);if(nx)go(i+1);else RB.go(then?'res-'+then.id:'start')}});
+    const open=r.ex.some(e=>e.id===s.key)&&!stepDone(id,s.key);
+    box.classList.remove('rsplit');box.replaceChildren(el('div',{className:'stp'},el('p',{className:'src',textContent:`${pr?`Project ${pr.n}: ${pr.name}`:m.id} · step ${i+1} of ${st.length}`}),el('span',{className:'pbar'},Object.assign(el('i'),{style:`width:${Math.round(100*(i+1)/st.length)}%`})),el('h2',{textContent:s.key==='o'?m.title:s.title}),...part[s.key],
+      el('div',{className:'sbar'},i?el('button',{textContent:'Back',onclick:()=>go(i-1)}):'',next),open?el('p',{className:'src',textContent:'This one isn’t ticked off yet. You can go on and come back to it.'}):'',
+      el('details',{},el('summary',{textContent:`All ${st.length} steps`}),list(i)),el('p',{},el('button',{textContent:'Show the module on one page',onclick(){S.one=1;save();page(id)}}))));
+    if(!quiet)scrollTo(0,0)}
+  const want=focus||S.at[id],i=st.findIndex(s=>s.key===want);go(Math.max(0,i),!!focus);if(focus)requestAnimationFrame(()=>box.scrollIntoView())}
+function page0(id,focus){const m=P.modules.find(x=>x.id===id),box=$('respage');if(!m)return;box.hidden=false;$('resintro').hidden=true;const r=R[id];
   box.replaceChildren(el('p',{className:'src',textContent:`${m.level} · ${m.track}${m.hours?` · about ${m.hours} hours`:''} · project: ${m.project}`}),el('h2',{textContent:`${m.id} ${m.title}`}));
   if(!r&&m.staged){const s=m.staged;box.append(html('div','<p class="warn"><b>Planned, not written yet.</b> There is no lesson or checker here so far.</p>'),el('h3',{textContent:'What you would build'}),el('ul',{},...s.build.map(t=>el('li',{innerHTML:t}))),el('h3',{textContent:'How it would be checked'}),el('p',{innerHTML:s.check}),el('h3',{textContent:'Before it'}),el('p',{textContent:s.needs}),el('h3',{textContent:'What it rests on'}),el('p',{innerHTML:s.source.replace(/https?:\/\/[^\s<)]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//,'')}</a>`)}));return}
   if(!r){box.append(html('div',`<p class="warn"><b>Not rewritten yet.</b> This is ChatGPT’s outline, unchanged. It lists work but doesn’t teach it yet. Modules are rewritten in order.</p>`),el('h3',{textContent:'What it says this is'}),el('p',{textContent:m.meaning}),el('h3',{textContent:'Build'}),el('p',{textContent:m.build}),el('h3',{textContent:'Exercises, as given'}),el('ul',{},...m.exercises.map(e=>el('li',{textContent:`${e.id}: ${e.task}`}))),el('h3',{textContent:'Viva'}),el('p',{textContent:m.viva}),el('h3',{textContent:'Reading'}),el('ul',{},...m.refs.map(ref)));return}
@@ -58,8 +77,9 @@ function page0(id,focus){const m=P.modules.find(x=>x.id===id),box=$('respage');i
     const n=el('textarea',{rows:3,value:S.notes[x.id]||'',placeholder:'Evidence: link, numbers, what went wrong, the gap’s kind',ariaLabel:'Evidence for '+x.id});n.oninput=()=>{S.notes[x.id]=n.value;save()};sec.append(n);box.append(sec)});
   const va=el('textarea',{rows:5,value:S.viva[id]||'',placeholder:'Say it aloud first, then write the bones',ariaLabel:'Your viva answer'}),vp=el('ul',{hidden:true},...r.viva.points.map(p=>html('li',p))),vs=el('span',{className:'src',role:'status'});va.oninput=()=>{S.viva[id]=va.value;save()};
   box.append(el('h3',{textContent:'Viva'}),el('p',{textContent:r.viva.q}),va,el('div',{className:'row'},el('button',{textContent:'Show what a strong answer covers',onclick(){if(va.value.trim().length<60)return vs.textContent='Answer first. A couple of sentences.';vs.textContent='';vp.hidden=false}}),vs),vp,el('h3',{textContent:'Gate'}),el('p',{textContent:r.gate}),el('h3',{textContent:'Reading'}),el('ul',{},...r.reads.map(ref)),RB.readingLinks?.('res',id)||'',el('p',{className:'src',textContent:whole(m)?'Written by Claude from the sources listed above. Figures come from those sources or are worked out in the text.':P.half.includes(m.id)?'Partly rewritten. The sections that name an MIT lecture or chapter were written from it. The others are the original generated text, and are still to be replaced.':'This is the original generated text. It has not yet been rewritten from a course. The module plan comes from the outline you brought.'}));
-  list();requestAnimationFrame(()=>(focus?document.getElementById('ex-'+focus):box).scrollIntoView())}
-RB.res=id=>{if(id)page(id);else{$('respage').hidden=true;list()}};
+  list();if(S.one)requestAnimationFrame(()=>(focus?document.getElementById('ex-'+focus):box).scrollIntoView())}
+RB.res=id=>{if(id)page(id);else{$('respage').hidden=true;$('resintro').hidden=false;list()}};
+addEventListener('hashchange',()=>{if(/^#?(start)?$/.test(location.hash))RPATH.paint(api)});
 list();{const h=location.hash.match(/^#res-(\w+)$/);if(h)page(h[1])}
-(async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/res').get(),d=s.exists&&s.data();if(d&&d.updated>S.updated){S=JSON.parse(JSON.stringify(d));list()}}catch{db=null}})();
+(async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/res').get(),d=s.exists&&s.data();if(d&&d.updated>S.updated){S={seen:{},at:{},...JSON.parse(JSON.stringify(d))};list()}}catch{db=null}})();
 }

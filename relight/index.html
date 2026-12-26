@@ -131,7 +131,7 @@ textarea.ed,#rxbox textarea{font:14px/1.55 var(--mono)!important;background:#040
 #steps li .won{font:12px var(--mono);color:var(--green);margin-left:8px}
 #steps li .src{font-family:var(--read);font-size:15px}
 .q{font:italic 18px/1.5 var(--read)!important;color:var(--amber)!important}
-@media (max-width:620px){body{font-size:16.5px;padding-bottom:84px}#dock a{padding:5px 9px}#hud .brand small{display:none}}
+@media (max-width:620px){body{font-size:16.5px;padding-bottom:84px}#dock{left:8px;right:8px;transform:none;max-width:none}#dock a{flex:1;padding:5px 2px;font-size:11.5px;letter-spacing:.03em}#dock a small{display:none}#hud .brand small{display:none}}
 </style>
 </head><body>
 
@@ -141,10 +141,22 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 [hidden]{display:none!important}nav a[aria-current]{color:var(--amber);text-decoration:underline;text-underline-offset:6px}nav a{flex:none;color:var(--ink);text-decoration:none;padding:12px 14px 12px 0;font-size:15px;min-height:44px}
 #meter{font:14px/1.5 var(--mono);color:var(--amber);min-height:3em;margin:8px 0}
 </style>
-<div id="hud"><a href="#home" class="brand">RELIGHT<small>field book</small></a><span id="where" class="mono"></span><span id="hudR"></span></div>
-<nav id="dock" aria-label="Sections"><a href="#home">HOME<small>your frame</small></a><a href="#cases">COURSE<small>contents</small></a><a href="#residency">LABS<small>MIT · run here</small></a><a href="#workshop">WORKSHOP<small>build</small></a><a href="#reflex">REFLEX<small>from memory</small></a><a href="#drills">DRILLS<small>cards</small></a><a href="#mock">MOCK<small>interview</small></a><a href="#progress">PROGRESS<small>rank · backup</small></a></nav>
+<div id="hud"><a href="#start" class="brand">RELIGHT<small>field book</small></a><span id="where" class="mono"></span><span id="hudR"></span></div>
+<nav id="dock" aria-label="Sections"><a href="#start">START<small>your next step</small></a><a href="#residency">COURSE<small>all modules</small></a><a href="#home">ENGINE<small>cases</small></a><a href="#drills">PRACTICE<small>interview</small></a><a href="#progress">PROGRESS<small>backup</small></a></nav>
+<div id="subnav" hidden></div>
+<style>
+a.gobig,a.gobig:hover{color:#022014!important}#respage{border-top:0!important;margin-top:0!important}
+#subnav{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(4vw,14px) 0;max-width:1100px;margin:auto}#subnav a{padding:9px 14px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px}#subnav a[aria-current]{border-color:var(--green);color:var(--green)}
+#startv h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:0 0 12px}#startv .next{border:1px solid var(--green);border-radius:8px;padding:18px;margin:22px 0 28px;background:rgba(57,255,160,.05);max-width:68ch}#startv .next h2{margin:2px 0 6px}#startv .next p{margin:6px 0}
+.gobig{display:block;text-align:center;background:var(--green);color:#022014;font:600 19px var(--ui);padding:15px 18px;border-radius:6px;border:0;text-decoration:none;margin-top:14px;width:100%;box-sizing:border-box;cursor:pointer}
+.how li{margin:9px 0}.pbar{display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 2px}.pbar i{display:block;height:100%;background:var(--green)}
+.ppart{border-top:1px solid var(--line);padding:4px 0;max-width:68ch}.ppart summary{padding:12px 0;cursor:pointer}.ppart summary small{color:var(--dim);font-size:14px}
+.plist{list-style:none;padding:0;margin:8px 0 16px}.plist li a{display:block;padding:11px 14px;border-left:3px solid var(--line);color:var(--ink);text-decoration:none;margin:6px 0}.plist li a b{display:block}.plist li a span{color:var(--dim)}.plist li.now a{border-color:var(--green);background:rgba(57,255,160,.05)}.plist li.fin a{border-color:var(--green)}.plist li.fin a b::after{content:" ✓";color:var(--green)}
+.stp{max-width:74ch}.stp>.src{margin:0 0 4px}.stp h2{margin:4px 0 14px}.sbar{display:flex;gap:10px;margin:28px 0 10px}.sbar button{flex:1;min-height:52px;font-size:17px}.sbar .gobig{margin:0;flex:2}.slist{list-style:none;padding:0}.slist button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:11px 2px;font-size:16px;cursor:pointer;border-radius:0}.slist button[aria-current]{color:var(--green)}.slist i{font-style:normal;flex:none;width:1.2em;color:var(--green)}.slist small{color:var(--dim);margin-left:auto;flex:none}
+</style>
+<section class="band" id="startv"><div class="in" id="startbox"></div></section>
 <section class="band" id="home"><div class="in">
-<p class="part">Home · your frame</p>
+<p class="part">The engine · your picture</p>
 <h1>TRIPLE BLACK, drawn by your engine</h1>
 <p>This picture is drawn by your own <code>frame(s)</code> from the workshop, with your functions from every case you have solved. Until you change it, the workshop’s short starter file is what runs. The list below names each part of the TRIPLE BLACK home page, and the case that teaches it.</p>
 <canvas id="hout" role="img" aria-label="Your home page, drawn in letters by your own code"></canvas>
@@ -385,12 +397,13 @@ python3 -m http.server 8000
 
 <style>#resv{background:#0d0b14}.resl{list-style:none;padding:0}.resl li{padding:7px 0;border-bottom:1px solid var(--line)}#respage{border-top:1px solid var(--line);margin-top:24px;scroll-margin-top:60px}.resex{border-left:3px solid var(--line);padding-left:14px;margin:26px 0;scroll-margin-top:60px}.resex textarea{width:100%}.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400}.tick input{width:22px;height:22px;flex:none;accent-color:var(--green)}.warn{border:1px solid var(--amber);padding:10px 14px;border-radius:6px}.resrun .contract{margin:10px 0}</style>
 <section class="band" id="resv" hidden><div class="in">
-<h2>The Residency</h2>
-<p>Your curriculum of 52 modules, with a hardware track, your game projects, the Build your own track and a Distributed data track after it. A finished module has a lesson with worked numbers, an example on a different problem, the usual mistakes, and exercises. Where the exercise is code, checks test it.</p>
+<div id="resintro">
+<h2>All modules</h2>
+<p>This is the whole list, for looking things up. The order for learning is on the <a href="#start">Start page</a>.</p>
 <p class="src" id="resstat"></p>
-<p><b>Begin with D0.</b> It shows what you can do without help, and so where to go next. Do it before you read further.</p>
-<details id="resstages"></details>
 <div id="reslist"></div>
+<details id="resstages"></details>
+</div>
 <div id="respage" hidden></div>
 </div></section>
 <style>#cppv{background:#060d16}#cpick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#cpick button{min-width:52px}#cpage{border-top:1px solid var(--line);margin-top:26px;padding-top:6px;scroll-margin-top:60px}#cpage h4,#csrc h4{margin:24px 0 6px;font-size:17px}#cpage pre{overflow-x:auto}#wpick li,#csrc li{margin-bottom:10px}</style>
@@ -827,6 +840,7 @@ fill();drawLamp(new Array(48*18*2).fill(0));
 <script src="rescheck.js"></script>
 <script src="sdbkit.js"></script>
 <script src="sandbox.js"></script>
+<script src="path.js"></script>
 <script src="resview.js"></script>
 <script src="drills.js"></script>
 <script src="readings.js"></script>
