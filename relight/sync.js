@@ -4,14 +4,14 @@
 // `notes`: owner reads and writes). Several views already save their own documents there
 // (notes/res, notes/c001…, notes/cpp, notes/defence, the lab code in notes/code-*). This file
 // mirrors the remaining localStorage keys, which had no account copy: drills and cards, solved
-// cases, and the terminal game's save. Each is one document, notes/ls-<key>, with the value and the
+// cases, the steps of the renderer cases, and the terminal game's save. Each is one document, notes/ls-<key>, with the value and the
 // time it was written. On load the newer copy wins; if a newer copy arrives before you have
 // touched anything, the page reloads once so every view reads it.
 //
 // Outside claude.ai (a file opened locally, GitHub Pages) there is no database, so progress
 // stays in this browser; Progress › backup still exports and imports everything.
 {
-const MIRROR = ['relight-train', 'relight-solved', 'relight-game-save'];
+const MIRROR = ['relight-train', 'relight-solved', 'relight-game-save', 'relight-steps'];
 const META = 'relight-sync-meta', MAX = 600000;
 const meta = (() => { try { return JSON.parse(localStorage.getItem(META) || '{}') } catch { return {} } })();
 const raw = Storage.prototype.setItem;
