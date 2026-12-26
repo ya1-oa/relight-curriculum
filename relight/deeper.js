@@ -19,7 +19,7 @@ function add(id, sections, beforeLab, ex = []) {
   R[id].lesson = L; R[id].ex.push(...ex);
 }
 
-add('D0', { 'The 45 minutes': `<p>If the test shows that much is rusty, that is a useful result and not a bad one. Go on with <a href="#res-S1">S1</a> and <a href="#res-S2">S2</a>, which start from the beginning. If you can already do their problem sets and explain their questions aloud, go straight to <a href="#res-F1">F1</a>.</p>` });
+add('D0', { 'The 45 minutes': `<p>If the test shows that much is rusty, that is a useful result and not a bad one. Go on with <a href="#res-S1">S1</a>, <a href="#res-S2">S2</a> and <a href="#res-S3">S3</a>, which start from the beginning. If you can already do their problem sets and explain their questions aloud, go straight to <a href="#res-F1">F1</a>.</p>` });
 
 add('F1', {
   '1. What a shell does': more(`${a('https://explainshell.com/', 'explainshell')} takes any command apart and explains each piece. ${a('https://www.shellcheck.net/', 'ShellCheck')} finds mistakes in scripts. The lecture behind this section is ${a(MISSING + 'course-shell/', 'Missing Semester, the shell')}.`),
