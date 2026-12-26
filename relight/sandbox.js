@@ -256,7 +256,7 @@ function box(x, opts = {}) {
 
 /* ---------- small programs inside a lesson ---------- */
 // Turns <pre class="run" data-ask="question">…</pre> into an editor with a Run button. The driver prints an error the way
-// python3 would, with only the lines of the program itself. Edits last until the page is opened again.
+// python3 would, with only the lines of the program itself. With data-lang="js" the program is JavaScript. Edits last until the page is opened again.
 const DRIVER = `import sys, traceback, types
 _src = open('try.py', encoding='utf-8').read()
 _old, _mod = sys.modules.get('__main__'), types.ModuleType('__main__')
@@ -272,7 +272,7 @@ finally:
     if _old: sys.modules['__main__'] = _old
 `;
 function snippet(pre) {
-  const src = pre.textContent.replace(/^\n+|\s+$/g, ''), ask = pre.dataset.ask;
+  const src = pre.textContent.replace(/^\n+|\s+$/g, ''), ask = pre.dataset.ask, js = pre.dataset.lang === 'js';
   const ta = el('textarea', { className: 'snip-code', rows: src.split('\n').length + 1, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off', value: src, ariaLabel: 'A program you can change and run' });
   ta.setAttribute('autocorrect', 'off');
   const con = el('pre', { className: 'sbx-out', hidden: true, ariaLive: 'polite' });
@@ -281,7 +281,7 @@ function snippet(pre) {
     if (busy) { con.textContent = 'Another program is still running. Stop it first.'; return }
     go.disabled = true; stop.hidden = false; con.textContent = '';
     let said = false;
-    const r = await run({ lang: 'py', file: 'run_try.py', yours: 'try.py', check: DRIVER, pkgs: [] }, [], ta.value, (s, t) => {
+    const r = await run(js ? { lang: 'js', file: 'try.mjs', yours: 'try.js', check: 'await import(globalThis.__yoursURL); await new Promise(r => setTimeout(r, 700));' } : { lang: 'py', file: 'run_try.py', yours: 'try.py', check: DRIVER, pkgs: [] }, [], ta.value, (s, t) => {
       if (t === 'note') { if (/^Running/.test(s)) return; con.append(el('span', { className: 'src', textContent: s + '\n' })); return }
       said = true; con.append(el('span', { className: t === 'error' ? 'no' : '', textContent: s + '\n' })); con.scrollTop = con.scrollHeight;
     });

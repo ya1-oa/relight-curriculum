@@ -4,6 +4,13 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0046 (2026-12-26, branch `cp-0050`, from main at the merge of PR #53)
+All 74 written modules are on the path now, in 14 parts. The 39 that were outside it have completely new lesson text: code1.js (P1, P4, P3, P2), code2.js (B4, C2, X3, Z1b), rust1.js and rust2.js (the twelve Rust modules), native1.js (X1, X2, H1, H2), gfx1.js (G1, G2, T1, T0, G3 to G5), game1.js (K1, K4, J1 to J4, Z2, D0). Each has a project in stages (project2.js, 156 new stages). New helpers in grow.js: js() for JavaScript that runs in the page (sandbox.js, data-lang), rs() with a link to the Rust Playground, cc() for C++. The 22 planned modules are no longer listed among the lessons, only under Ideas for later. Checked: every Python and JavaScript program in the page, every Rust and C++ program compiled and run here (private/mc/native.py), 1,779 steps and 285 stages at 390 and 1280 px without a problem. Not checked: the C#, Unreal, Luau, axum and YAML examples weren't compiled; the Playground links weren't opened; no real phone; no project built end to end; the labs weren't rerun with solutions. The worked examples and lists of mistakes of parts 5 to 14 still have the older text.
+- blockers: B1 and B9 open.
+- next contract: rewrite the worked examples and the lists of mistakes in the modules of parts 5 to 14 to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0045 (2026-12-26, branch `cp-0049`, from main at the merge of PR #52)
 Parts 7 and 8 have completely new text: relight/svc1.js (B1, B5, C5), svc2.js (B6, C1), svc3.js (C3, C4, Z1) and ai1.js (A1, A2, A3), each with runnable programs, experiments, homework and interview questions. In F1b and F5 all remaining teaching sections were rewritten in grow.js (left as they were: the lists of slips in the sources, what else the course has, and the lab notes). No module on the path is marked as harder to read any more. Checked: all snippets run in the page, except the sh blocks for Linux, of which loop.py and inject.py were run there; 1,545 steps at 390 and 1280 px without a problem; 129 project stages; the F1b lab with its solutions. The step test found an unescaped script tag in B6 that hid a section; it is fixed, and no module has swallowed headings now. Not done: a test on a real phone, projects built end to end, the other labs rerun. The modules outside the path (D0, P, X, G, T, J, R, H, K and others) still have older text and no staged project.
 - blockers: B1 and B9 open.

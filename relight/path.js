@@ -18,6 +18,11 @@ const PARTS = [
   ['F3', 'dupes', 'Finds duplicate files, quickly.'],
   ['F4', 'route', 'Finds the best way through a map.'],
   ['F5', 'roundtrip', 'Plans a short round through many stops.']]],
+ ['Better programs', 'What your languages really do, and how to divide a program so that it can be tested and changed.', [
+  ['P1', 'csvdoctor', 'Finds what is wrong in a table.'],
+  ['P4', 'remindme', 'Decides whom to remind, with rules that can be tested.'],
+  ['P3', 'livesearch', 'A search field that never shows a wrong answer.'],
+  ['P2', 'fetchmany', 'Downloads a long list, quickly and politely.']]],
  ['Build the tools you use', 'Each lab here is a complete project: a small version of a famous program.', [
   ['N3', 'A shell', 'Runs commands, pipes and scripts.'],
   ['N4', 'Git’s object store', 'Stores history, and clones a real repository.'],
@@ -25,7 +30,8 @@ const PARTS = [
   ['N5', 'An HTTP server', 'Answers a real browser.'],
   ['N9', 'A DNS server', 'Turns names into addresses.'],
   ['N2', 'A programming language', 'With classes and closures.'],
-  ['N1', 'A compiler', 'Makes programs that run in the browser.']]],
+  ['N1', 'A compiler', 'Makes programs that run in the browser.'],
+  ['X3', 'calc', 'A calculator whose error messages point at the right place.']]],
  ['Databases and distributed data', 'How data survives crashes, and stays right on many machines.', [
   ['B2', 'A database, part 1', 'Pages, queries and a query planner.'],
   ['B3', 'A database, part 2', 'Locks, commit and history.'],
@@ -35,17 +41,56 @@ const PARTS = [
   ['E4', 'Time and order', 'A checker that finds wrong histories.']]],
  ['Services in production', 'Web services, security, the cloud, and what to do when they fail.', [
   ['B1', 'A web service', 'HTTP, validation, and requests that may be repeated.'],
+  ['B4', 'jobboard', 'A live page that everyone can use.'],
   ['B5', 'A test runner', 'Finds a failing input and makes it small.'],
   ['B6', 'Security', 'Passwords, tokens and who may do what.'],
   ['C1', 'Containers', 'What Docker rests on.'],
+  ['C2', 'cloudplan', 'Your service on AWS, checked before it costs money.'],
   ['C3', 'Queues', 'Work that is done once, even after a crash.'],
   ['C4', 'A network', 'Routing, windows and congestion.'],
   ['C5', 'Reliability', 'Budgets for errors, alerts and restores.'],
-  ['Z1', 'System design', 'Estimate, decide, and defend a design.']]],
+  ['Z1', 'System design', 'Estimate, decide, and defend a design.'],
+  ['Z1b', 'arcade backend', 'A limiter, a leaderboard and a matchmaker.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],
-  ['A3', 'Measured quality', 'Is version B really better?']]]
+  ['A3', 'Measured quality', 'Is version B really better?']]],
+ ['Rust', 'A language that rules out whole kinds of bugs. At the end stand a store, a network service and machines that agree.', [
+  ['R0', 'wordcount', 'An honest copy of wc: your first program in Rust.'],
+  ['R1', 'framepeek', 'Takes a stream of messages apart without copying.'],
+  ['R6', 'skies', 'Weather for your game, from exchangeable sources.'],
+  ['R7', 'purse', 'Shows where the money goes.'],
+  ['R2', 'lampd', 'A server that notices when a lamp goes dark.'],
+  ['R8', 'benchbook', 'A web service without double bookings.'],
+  ['R10', 'saferun', 'Starts other programs, with limits.'],
+  ['R11', 'wordcount 1.0', 'A real release that others can check.'],
+  ['R3', 'notary', 'A signed log that nobody can change unnoticed.'],
+  ['R5', 'pocketdb', 'A small store that survives a power cut.'],
+  ['R9', 'faster', 'One program, made measurably faster.'],
+  ['R4', 'Diaspora', 'Several machines that agree. The masterpiece.']]],
+ ['Close to the machine', 'C++, threads, and memory so small that you can know every byte.', [
+  ['X1', 'slotworld', 'Things come and go, and no address is ever wrong.'],
+  ['X2', 'fourtimes', 'One calculation, as fast as your computer can do it.'],
+  ['H1', 'tinyphone memory', 'The memory plan of a phone with 128 KB.'],
+  ['H2', 'dotscreen', 'A screen of 84 × 48 dots, driven by your code.']]],
+ ['Pictures', 'From one ray to a figure that walks. It belongs to your own renderer.', [
+  ['G1', 'one ball', 'A complete ray tracer on one page.'],
+  ['G2', 'triangles', 'A small graphics card in software.'],
+  ['T1', 'my engine, understood', 'The engine of your website: mapped, measured, improved.'],
+  ['T0', 'hall-cpp', 'Your renderer and a game, in C++.'],
+  ['G3', 'station kit', 'Five pieces that build any station.'],
+  ['G4', 'the lamplighter', 'A figure of your own that walks.']]],
+ ['Worlds and games', 'Worlds that can be repeated, quests that can’t get stuck, and games over a network.', [
+  ['G5', 'tideworld', 'Every minute can be played again exactly.'],
+  ['K1', 'questkeeper', 'Quests that never pay twice.'],
+  ['K4', 'housebuilder', 'Complete, or gone without a trace.'],
+  ['J4', 'lagroom', 'A game that feels immediate over a bad network.'],
+  ['J1', 'lampkeeper', 'A small finished game in Unity.'],
+  ['J3', 'coin court', 'A Roblox game that you tried to cheat.'],
+  ['J2', 'the open door', 'A door in Unreal that works for everybody.']]],
+ ['Ready', 'Give something back, and test yourself as an interviewer would.', [
+  ['Z2', 'giving back', 'A contribution to a project of others.'],
+  ['D0', 'mock interview', '45 minutes, recorded, and a plan.']]]
 ];
 // Order inside a module: numbers are lesson sections, then exercises; x = the worked example, t = traps, v = the last check.
 // What isn't named comes before v, in its usual order.
@@ -84,7 +129,46 @@ const FLOW = {
  Z1: '1 2 Z1-2 Z1-5 3 4 5 6 Z1-3 Z1-1 Z1-4 7 8 Z1-6 9 x t Z1-7 v',
  A1: '1 A1-1 2 A1-2 3 4 A1-3 5 A1-4 6 A1-5 x t v',
  A2: '1 A2-1 2 A2-5 3 A2-2 4 A2-3 5 A2-4 x t v',
- A3: '1 A3-2 2 A3-1 3 A3-3 4 x t v'
+ A3: '1 A3-2 2 A3-1 3 A3-3 4 x t v',
+ P1: '1 2 3 4 5 6 P1-1 P1-2 7 P1-3 8 9 P1-4 x t v',
+ P4: '1 2 3 4 5 P4-1 6 P4-2 7 P4-3 8 P4-4 x t v',
+ P3: '1 2 P3-1 3 4 5 P3-4 6 P3-2 7 P3-3 x t v',
+ P2: '1 2 P2-1 3 P2-3 4 P2-4 P2-2 5 6 7 8 P2-5 P2-6 x t P2-7 P2-8 v',
+ B4: '1 2 3 4 5 B4-1 6 B4-2 7 B4-3 8 B4-4 x t v',
+ C2: '1 C2-2 2 3 C2-3 4 5 6 C2-1 7 x t C2-4 v',
+ X3: '1 2 3 4 5 X3-1 6 X3-2 7 X3-3 8 X3-4 x t v',
+ Z1b: '1 2 Z1b-1 3 Z1b-2 Z1b-3 4 Z1b-4 5 Z1b-5 6 x t Z1b-6 v',
+ R0: '1 2 3 R0-1 4 R0-2 5 R0-3 x t v',
+ R1: '1 2 3 R1-1 4 R1-2 R1-3 5 R1-4 x t v',
+ R6: '1 2 3 4 R6-1 R6-2 R6-4 5 R6-3 6 x t v',
+ R7: '1 2 R7-1 3 4 5 R7-2 R7-3 x t v',
+ R2: '1 2 3 R2-1 4 R2-2 5 R2-3 6 R2-4 x t v',
+ R8: '1 2 R8-1 3 4 R8-2 5 R8-3 6 R8-4 x t v',
+ R10: '1 2 3 R10-1 4 R10-2 5 6 R10-3 R10-4 x t v',
+ R11: '1 R11-1 2 R11-2 3 4 R11-3 5 x t R11-4 v',
+ R3: '1 R3-1 2 R3-2 3 R3-3 4 R3-4 x t v',
+ R5: '1 2 R5-1 3 4 R5-2 R5-3 5 R5-4 6 7 8 R5-5 9 x t R5-6 R5-7 v',
+ R9: '1 4 R9-1 2 R9-2 3 R9-3 R9-4 5 6 7 R9-5 x t R9-6 R9-7 v',
+ R4: '1 2 R4-1 3 4 5 6 7 8 R4-6 R4-7 R4-2 R4-3 R4-4 x t R4-8 R4-9 R4-5 v',
+ X1: '1 2 3 4 X1-2 5 6 X1-1 X1-3 7 8 X1-4 x t X1-5 v',
+ X2: '1 2 X2-1 X2-1b 3 X2-3 4 X2-2 5 X2-4 6 7 8 9 10 X2-5 x t X2-6 X2-7 v',
+ H1: '1 2 3 H1-2 4 5 H1-1 6 H1-3 7 H1-4 8 H1-5 9 H1-6 x t H1-7 H1-8 v',
+ H2: '1 H2-1 2 3 H2-2 4 5 H2-3 x t H2-4 H2-5 v',
+ G1: '1 2 3 G1-1 4 5 x t G1-2 v',
+ G2: '1 2 G2-1 3 4 G2-2 5 G2-3 G2-4 G2-5 x t v',
+ T1: '1 T1-1 2 T1-2 3 T1-3 4 T1-4 x t T1-5 v',
+ T0: '1 2 T0-1 3 T0-2 T0-3 4 T0-4 T0-5 T0-6 x t v',
+ G3: '1 2 G3-1 3 G3-2 4 G3-3 5 G3-4 x t v',
+ G4: '1 2 3 G4-1 G4-2 4 5 G4-3 G4-4 6 G4-5 x t v',
+ G5: '1 2 3 G5-1 4 G5-2 G5-3 5 G5-4 G5-5 x t v',
+ K1: '1 2 K1-1 3 K1-2 4 K1-3 x t K1-4 v',
+ K4: '1 2 3 4 K4-1 K4-2 5 K4-3 x t K4-4 K4-5 v',
+ J1: '1 2 3 J1-1 J1-2 4 J1-3 5 J1-4 x t v',
+ J2: '1 J2-1 2 3 4 J2-3 5 J2-2 6 J2-4 x t v',
+ J3: '1 2 J3-1 3 J3-2 J3-3 4 J3-4 x t v',
+ J4: '1 2 J4-1 3 J4-2 4 J4-3 5 J4-4 6 J4-5 x t v',
+ Z2: '1 2 Z2-1 3 Z2-2 Z2-3 4 Z2-4 5 Z2-5 x t v',
+ D0: '1 2 D0-1 D0-2 D0-3 3 4 D0-4 x t v'
 };
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
 const cache = {};
@@ -106,7 +190,7 @@ function steps(id) {
   J?.stages.forEach(([k, t], i) => { const key = 'p' + (i + 1), at = order.indexOf(k); if (at < 0) throw new Error(`the project of ${id} names a step that doesn't exist: ${k}`); if (i && at < order.indexOf('p' + i)) throw new Error(`stage ${i + 1} of ${id} would come before stage ${i}`); let j = at + 1; while (/^p\d/.test(order[j])) j++; order.splice(j, 0, key); all.set(key, { title: `${J.name}, stage ${i + 1} of ${J.stages.length + last}: ${t}`, kind: 'project' }) });
   return cache[id] = order.map(k => ({ key: k, ...all.get(k) }));
 }
-const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what, dense]) => ({ id, name, what, dense, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
+const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what]) => ({ id, name, what, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
 const find = id => flat.find(x => x.id === id), after = id => { const i = flat.findIndex(x => x.id === id); return i < 0 ? null : flat[i + 1] };
 
 // The learner's own renderer: the 35 cases, with a button to the first one that isn't solved.
@@ -143,10 +227,10 @@ function paint(api) {
       el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Build the project as you go. ' }), 'Every module has one. Its stages stand between the lessons, and at the end it goes on your GitHub.')),
     el('p', { className: 'src' }, 'Your place is saved. You can stop after any step. ', el('b', { textContent: 'Course and renderer go together: ' }), 'begin with projects 1 and 2, then switch between the two as you like. Each case says which lesson it needs, and brings you back.'),
     el('h3', { textContent: 'All projects, in order' }),
-    ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
+    ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),
     el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
-    el('p', { className: 'src' }, 'There is more in the app that you don’t need now: ', el('a', { href: '#residency', textContent: 'all modules' }), ' (also Rust, C++, games and hardware) and ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+    el('p', { className: 'src' }, 'The first eight parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
 }
 
 // The five tabs. Older views belong to one of them, and get a second row of links.

@@ -8,6 +8,12 @@ const more = t => `<p class="more">More: ${t}</p>`, a = (u, t) => `<a href="${u}
 // Programs with lines that are too long for a phone are indented by two spaces in place of four.
 const slim = c => c.split('\n').some(l => l.length > 39) ? c.replace(/^ +/gm, m => ' '.repeat(Math.ceil(m.length / 2))) : c;
 const run = (ask, code) => `<pre class="run" data-ask="${ask}">${slim(code)}</pre>`;
+const js = (ask, code) => `<pre class="run" data-lang="js" data-ask="${ask}">${slim(code)}</pre>`;
+// Whole programs in Rust and C++, which the page can't run: Rust opens in the Playground, C++ is compiled at home. Test: private/mc/native.py
+const esc = c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), trim = c => c.replace(/^\n+|\s+$/g, '') + '\n';
+const prog = (lang, q, c, how) => `<p class="snip-ask"><b>Before you run it: </b>${q}</p><pre class="prog" data-lang="${lang}">${esc(trim(c))}</pre><p class="more">${how}</p>`;
+const rs = (q, c) => prog('rust', q, c, `<a href="https://play.rust-lang.org/?version=stable&amp;mode=debug&amp;edition=2021&amp;code=${encodeURIComponent(trim(c)).replace(/'/g, '%27')}">Run it in the Rust Playground</a>, or save it as <code>main.rs</code> in a project.`);
+const cc = (q, c, flags = '') => prog('cpp', q, c, `Save it as <code>try.cpp</code>, then: <code>g++ -std=c++20 -Wall ${flags ? flags + ' ' : ''}try.cpp -o try &amp;&amp; ./try</code>`);
 const ask = (q, strong, next) => `<details class="ask"><summary>“${q}”</summary><p><b>A strong answer.</b> ${strong}</p>${next ? `<p><b>What they may ask next.</b> ${next}</p>` : ''}</details>`;
 const tryit = (q, ans) => `<details><summary>Try it: ${q}</summary><p>${ans}</p></details>`;
 const talk = (...k) => `<h3>Explain it to an interviewer</h3><p>Say the answer aloud before you open it: how it works, an example with numbers, what it costs, and when it fails.</p>${k.join('')}`;
@@ -22,7 +28,8 @@ function grow(id, { open = '', after = {}, swap = {}, end = '' }) {
   parts.splice(lab < 0 ? parts.length : lab, 0, end); if (open) parts.splice(Math.max(0, first), 0, open);
   R.lesson = parts.join('');
 }
-window.GROW = { grow, more, a, run, ask, tryit, talk, work, tb };
+const code = t => sh(esc(t));
+window.GROW = { js, sh, code, rs, cc, grow, more, a, run, ask, tryit, talk, work, tb };
 const W = 'https://en.wikipedia.org/wiki/';
 
 /* ---------- F1b: inside a processor, the second part ---------- */
