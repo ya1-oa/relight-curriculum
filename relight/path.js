@@ -15,8 +15,8 @@ const PARTS = [
   ['F2', 'nearest', 'A small search engine for your own notes.'],
   ['F2b', 'whatif', 'Simulates a busy service, and shows when it gets slow.']]],
  ['Data structures and algorithms', 'The classic interview subject, built by hand.', [
-  ['F3', 'dupes', 'Finds duplicate files, quickly.', 1],
-  ['F4', 'route', 'Finds the best way through a map.', 1],
+  ['F3', 'dupes', 'Finds duplicate files, quickly.'],
+  ['F4', 'route', 'Finds the best way through a map.'],
   ['F5', 'roundtrip', 'Plans a short round through many stops.', 1]]],
  ['Build the tools you use', 'Each lab here is a complete project: a small version of a famous program.', [
   ['N3', 'A shell', 'Runs commands, pipes and scripts.', 1],
@@ -57,6 +57,8 @@ const FLOW = {
  F1b: '1 2 3 4 F1b-1 5 6 7 8 F1b-2 9 10 F1b-3 11 12 13 14 F1b-4 15 x t F1b-5 F1b-7 17 F1b-6 v',
  F2a: '1 2 3 4 F2a-1 5 6 F2a-2 7 8 9 F2a-3 x t F2a-4 F2a-6 11 F2a-5 v',
  F2: '1 2 3 4 5 F2-2 F2-4 F2-9 F2-10 6 7 F2-1 8 9 10 11 12 F2-5 13 F2-3 F2-6 x t F2-7 14 F2-8 v',
+ F3: '1 2 3 4 5 6 16 F3-5 7 F3-4 8 F3-1 F3-2 9 10 F3-9 11 12 F3-3 F3-6 13 x t F3-7 F3-10 14 15 F3-8 v',
+ F4: '1 2 3 4 F4-1 F4-4 5 6 F4-2 19 F4-5 7 8 9 10 11 F4-3 12 F4-6 13 14 15 x t F4-7 F4-12 F4-9 F4-10 F4-11 16 17 18 F4-8 v',
  F2b: '1 2 3 4 5 F2b-1 6 7 F2b-2 8 9 10 11 F2b-3 x t F2b-4 F2b-6 13 F2b-5 v'
 };
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
