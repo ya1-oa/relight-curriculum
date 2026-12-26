@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0040 (2026-12-25, branch `cp-0044`, from main at the merge of PR #47)
+- the demo (view #lamp: a lamp to drag, ball, column, ring, wet and mirror floor) had no link since CP-0036. The user asked for it. It is now the first tab under Renderer, linked on the Start card and in the goal of the ten cases whose result it shows. It must stay reachable.
+- new in the demo: a choice of characters (all 95, dots, lines, letters, 0 and 1, or typed by the learner), and a list of the cases that teach each part.
+- tests run this checkpoint: at 390 and 1280 px, reached from the Start page; dragging the lamp and 12 settings each change the picture; no page errors, no overflow. Not tested on a real phone.
+- blockers: B1 and B9 open.
+- next contract: as in CP-0039.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0039 (2026-12-25, branch `cp-0043`, from main at the merge of PR #46)
 - F3 (data structures) and F4 (trees, graphs, dynamic programming) are rewritten to the teaching standard, in `relight/struct.js` and `relight/graphs.js`: each begins with a small case, 16 programs to run, an exercise with its answer after nearly every section, links, experiments, homework, and four interview questions each. The labs now stand between the sections that they need (FLOW in path.js). Exercises, traps and checks are unchanged. Still 74 of 96 modules.
 - sources: the 6.006 and 6.046J notes, read in full at CP-0021 and CP-0028, by way of the earlier lesson. They weren't read again. **Not read for this:** 6.042J chapters 9 to 15, 20 and 21, and CS50 lectures 3 to 5. Karatsuba, the dates of Dijkstra and AVL, and the notes beside the links rest on general knowledge.

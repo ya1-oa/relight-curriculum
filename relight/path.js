@@ -89,7 +89,7 @@ function renderer() {
     part ? el('p', {}, el('b', { textContent: `Part ${part[0] + 1}, ${part[1].t}. ` }), part[1].goal) : '',
     el('p', { className: 'src', textContent: `${k} of ${all.length} cases solved. Next: case ${n}${t ? ', ' + t : ''}` }), el('span', { className: 'pbar', role: 'img', ariaLabel: `${k} of ${all.length} cases solved` }, Object.assign(el('i'), { style: `width:${Math.round(100 * k / all.length)}%` })),
     el('a', { className: 'gobig', href: '#case-' + n, textContent: k ? 'Go on with the renderer' : 'Open the renderer' }),
-    el('p', {}, el('a', { href: '#home', textContent: 'See my picture' }), ' · ', el('a', { href: '#cases', textContent: 'All cases' }), ' · ', el('a', { href: '#workshop', textContent: 'Workshop' })));
+    el('p', {}, el('a', { href: '#lamp', textContent: 'Play with the finished demo' }), ' · ', el('a', { href: '#home', textContent: 'See my picture' }), ' · ', el('a', { href: '#cases', textContent: 'All cases' }), ' · ', el('a', { href: '#workshop', textContent: 'Workshop' })));
 }
 
 let again = () => {};
@@ -123,7 +123,7 @@ function paint(api) {
 
 // The five tabs. Older views belong to one of them, and get a second row of links.
 const GROUPS = { start: /^(start)?$/, residency: /^res/, home: /^(home|cases|case-|workshop|cpp|people|lamp|source|books|publish|real)/, drills: /^(drills|reflex|mock|defence)/, progress: /^progress/ };
-const SUB = { home: [['home', 'My picture'], ['cases', 'Cases'], ['workshop', 'Workshop']], drills: [['drills', 'Cards'], ['reflex', 'From memory'], ['mock', 'Mock interview']] };
+const SUB = { home: [['lamp', 'Demo'], ['home', 'My picture'], ['cases', 'Cases'], ['workshop', 'Workshop']], drills: [['drills', 'Cards'], ['reflex', 'From memory'], ['mock', 'Mock interview']] };
 function nav() {
   const v = location.hash.slice(1), g = find(v.replace(/^res-/, '')) ? 'start' : Object.keys(GROUPS).find(k => GROUPS[k].test(v)) || 'start', sub = document.getElementById('subnav');
   document.querySelectorAll('#dock a').forEach(a => a.hash === '#' + g ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
