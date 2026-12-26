@@ -256,8 +256,8 @@ ${tryit('You change one letter in src/lib/x.py. Which objects are new?', 'The bl
 <h3>4. Commits and references</h3>
 <p>The third kind of object is the <b>commit</b>. It is ordinary text, and you can read it with <code>git cat-file -p HEAD</code>:</p>${sh(`tree 8a2f0c11...
 parent 41c0d9e7...
-author Ana <ana@example.com> 1700000000 +0100
-committer Ana <ana@example.com> 1700000000 +0100
+author Ana &lt;ana@example.com&gt; 1700000000 +0100
+committer Ana &lt;ana@example.com&gt; 1700000000 +0100
 
 Make the lamp brighter`)}
 <p>It names one tree, and so the state of the <b>whole</b> project. It doesn’t store what has changed. When Git shows you a difference, it compares two trees at that moment. The line <code>parent</code> names the commit before it. The first commit has none, and a merge has two.</p>
