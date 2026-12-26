@@ -4,6 +4,19 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0042 (2026-12-25, branch `cp-0046`, from main at the merge of PR #49)
+- **a project runs through every module of the path** (the user: "I should be building projects in each module"). `relight/project.js` holds one project for each of the 35, cut into stages (129 in all, and in the first eleven modules the exercise “For your GitHub” is the last one). A stage has something to build, a way to see that it works, and boxes to tick. The stages stand between the lessons (keys p1, p2, ... in path.js). In parts 5 to 8 a stage joins the parts from a lab to a tool of the learner's own.
+- the modules of parts 5 to 8 now alternate: some reading, a lab, a stage. Before, all labs came after all of the text.
+- F1b and F5 (`relight/grow.js`): new opening, programs to run, exercises with answers, links, experiments, homework, interview questions. The hardest sections are written anew: 5 of 16 in F1b, 8 of 17 in F5. **The other sections keep their earlier wording**, with additions. They no longer carry the note “harder to read”.
+- **not done:** the text of the 24 modules in parts 5 to 8 is the old one, and the Start page says so. The 39 written modules outside the path have no staged project. 22 modules are planned only.
+- the lessons that the renderer's cases name for F3, F4 and F5 pointed to old section numbers since CP-0039. Corrected in craft.js.
+- tests run this checkpoint: `private/mc/stages.py` (129 stages at 390 and 1280 px, 23 programs run in the page); `snips.py F1b F5` (16 programs); `steps.py` (1,497 steps at both widths, no problem); `page.py` with the machlab solutions (all four parts, problem set 22 of 22); `flow.py`; `audit.js`, `stages.mjs`. plan.py, ledger.py, first.mjs, hello.py and the shell of N3 were run on Linux. Links: SciPy, Wikipedia (2), Redis, Gutenberg, Jepsen opened or seen in a search.
+- not tested: a real phone; the projects weren't built from start to end by anybody; the later stages are instructions without a checker. hardlab wasn't rerun with its solution (its files weren't changed).
+- blockers: B1 and B9 open.
+- next contract: rewrite the text of part 5, N3 first, then N4, N8, N5, N9, N2, N1.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0041 (2026-12-25, branch `cp-0045`, from main at the merge of PR #48)
 - the demo now has eight scenes (`relight/demo.js`, taken out of index.html). The user asked for more scenes with controls, for first person, and then for hit boxes, pushing, doors, dynamic light and shadows, and an arena with bikes that leave glowing trails.
 - six to look at: Ball and ring, Platform, Shadow person, Melting, Stairs, Many. One slider for each scene's own movement, turn, height, distance, lamp, fog; floor, colour of the light, characters; lamp or camera moving by itself. "Walk in" is first person: keys, a pad for touch, dragging to look around, the lamp in the hand, sliding along walls.

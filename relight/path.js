@@ -9,7 +9,7 @@ const PARTS = [
   ['S3', 'stepper', 'Shows a program running, line by line.']]],
  ['Inside the machine', 'What happens below your program: the shell, Git, the processor, the caches.', [
   ['F1', 'memspeed', 'Measures how fast your memory is, and shows the caches. In the labs: Git’s core, a shell and a small processor.'],
-  ['F1b', 'pipeview', 'Draws what a processor does in each clock tick.', 1]]],
+  ['F1b', 'pipeview', 'Draws what a processor does in each clock tick.']]],
  ['Proof, numbers and chance', 'The mathematics that programmers use, from the beginning.', [
   ['F2a', 'samecond', 'Finds out if two conditions mean the same.'],
   ['F2', 'nearest', 'A small search engine for your own notes.'],
@@ -17,7 +17,7 @@ const PARTS = [
  ['Data structures and algorithms', 'The classic interview subject, built by hand.', [
   ['F3', 'dupes', 'Finds duplicate files, quickly.'],
   ['F4', 'route', 'Finds the best way through a map.'],
-  ['F5', 'roundtrip', 'Plans a short round through many stops.', 1]]],
+  ['F5', 'roundtrip', 'Plans a short round through many stops.']]],
  ['Build the tools you use', 'Each lab here is a complete project: a small version of a famous program.', [
   ['N3', 'A shell', 'Runs commands, pipes and scripts.', 1],
   ['N4', 'Git’s object store', 'Stores history, and clones a real repository.', 1],
@@ -54,12 +54,37 @@ const FLOW = {
  S2: '1 2 3 4 5 6 7 8 S2-1 S2-2 x S2-3 S2-6 9 10 S2-7 11 12 S2-8 t S2-4 13 S2-5 v',
  S3: '1 2 3 4 5 6 7 12 S3-1 x 8 9 10 S3-2 S3-3 t S3-4 S3-5 S3-6 11 S3-7 v',
  F1: '1 2 F1-10 3 4 F1-9 5 F1-11 6 7 8 9 10 11 12 13 F1-4 F1-5 14 15 16 17 F1-6 x t F1-7 F1-12 18 F1-8 v',
- F1b: '1 2 3 4 F1b-1 5 6 7 8 F1b-2 9 10 F1b-3 11 12 13 14 F1b-4 15 x t F1b-5 F1b-7 17 F1b-6 v',
+ F1b: '1 2 3 4 20 F1b-1 5 6 7 8 F1b-2 9 10 11 F1b-3 12 13 14 15 F1b-4 16 x t F1b-5 F1b-7 17 19 18 F1b-6 v',
+ F5: '1 2 3 4 5 21 F5-1 6 7 F5-2 8 9 10 11 F5-3 12 13 14 15 16 F5-4 18 17 x t F5-5 F5-7 19 20 F5-6 v',
  F2a: '1 2 3 4 F2a-1 5 6 F2a-2 7 8 9 F2a-3 x t F2a-4 F2a-6 11 F2a-5 v',
  F2: '1 2 3 4 5 F2-2 F2-4 F2-9 F2-10 6 7 F2-1 8 9 10 11 12 F2-5 13 F2-3 F2-6 x t F2-7 14 F2-8 v',
  F3: '1 2 3 4 5 6 16 F3-5 7 F3-4 8 F3-1 F3-2 9 10 F3-9 11 12 F3-3 F3-6 13 x t F3-7 F3-10 14 15 F3-8 v',
  F4: '1 2 3 4 F4-1 F4-4 5 6 F4-2 19 F4-5 7 8 9 10 11 F4-3 12 F4-6 13 14 15 x t F4-7 F4-12 F4-9 F4-10 F4-11 16 17 18 F4-8 v',
- F2b: '1 2 3 4 5 F2b-1 6 7 F2b-2 8 9 10 11 F2b-3 x t F2b-4 F2b-6 13 F2b-5 v'
+ F2b: '1 2 3 4 5 F2b-1 6 7 F2b-2 8 9 10 11 F2b-3 x t F2b-4 F2b-6 13 F2b-5 v',
+ N3: '1 2 3 4 N3-1 N3-2 5 6 N3-3 7 8 N3-4 9 10 x t N3-5 N3-6 v',
+ N4: '1 2 N4-1 3 4 5 N4-2 6 7 N4-3 8 N4-4 9 x t N4-5 N4-6 v',
+ N8: '1 N8-1 2 3 4 5 N8-2 6 7 N8-3 8 N8-4 9 10 11 x t N8-5 N8-6 v',
+ N5: '1 2 3 N5-1 4 5 6 7 9 N5-2 8 N5-3 10 N5-4 11 12 x t N5-5 N5-6 v',
+ N9: '1 2 3 N9-1 4 5 N9-2 6 7 8 9 N9-3 10 N9-4 11 12 x t N9-5 N9-6 v',
+ N2: '1 2 N2-1 3 4 5 N2-2 6 7 N2-3 8 9 N2-4 10 x t N2-5 N2-6 v',
+ N1: '1 2 3 N1-1 4 5 6 7 N1-2 8 N1-3 9 x t N1-4 N1-5 v',
+ B2: '1 2 B2-3 3 B2-1 4 B2-2 5 B2-4 6 B2-5 7 8 B2-6 9 10 11 B2-7 12 B2-8 13 x t B2-9 B2-10 v',
+ B3: '1 B3-1 2 B3-2 3 B3-4 4 B3-3 5 B3-7 6 7 B3-5 x t B3-6 B3-8 v',
+ E1: '1 2 3 4 E1-1 5 E1-2 6 7 8 E1-3 9 E1-4 10 x t E1-5 E1-6 v',
+ E2: '1 2 3 4 E2-1 5 6 E2-2 7 8 E2-3 9 10 E2-4 11 x t E2-5 E2-6 v',
+ E3: '1 2 3 4 5 6 7 8 9 E3-1 10 E3-2 11 E3-3 12 13 14 E3-4 15 x t E3-5 E3-6 v',
+ E4: '1 2 3 E4-1 4 5 6 7 8 E4-2 9 10 E4-3 11 12 13 E4-4 14 x t E4-5 E4-6 v',
+ B1: '1 2 B1-1 3 4 B1-2 5 B1-3 7 B1-4 6 B1-5 x t v',
+ B5: '1 2 3 4 5 B5-1 B5-2 6 B5-3 7 8 B5-4 x t 9 B5-5 v',
+ B6: '1 4 B6-1 2 B6-2 3 B6-3 5 B6-4 6 7 10 B6-5 8 9 12 B6-6 11 B6-7 x t B6-8 B6-9 v',
+ C1: '1 2 C1-1 3 C1-2 4 5 C1-4 C1-3 6 7 9 C1-5 8 C1-6 x t C1-7 C1-8 v',
+ C3: '1 C3-1 2 C3-2 3 4 C3-3 C3-4 C3-5 5 6 9 C3-6 7 C3-7 8 x t C3-8 C3-9 v',
+ C4: '1 C4-1 2 3 C4-4 4 C4-5 5 C4-2 6 C4-3 7 8 9 13 C4-6 10 11 C4-7 12 x t C4-8 C4-9 v',
+ C5: '1 2 C5-1 3 4 C5-2 5 C5-3 6 7 C5-4 x t v',
+ Z1: '1 2 Z1-2 Z1-5 3 4 5 6 Z1-3 Z1-1 Z1-4 7 8 Z1-6 9 x t Z1-7 v',
+ A1: '1 A1-1 2 A1-2 3 4 A1-3 5 A1-4 6 A1-5 x t v',
+ A2: '1 A2-1 2 A2-5 3 A2-2 4 A2-3 5 A2-4 x t v',
+ A3: '1 A3-2 2 A3-1 3 A3-3 4 x t v'
 };
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
 const cache = {};
@@ -76,6 +101,9 @@ function steps(id) {
   if (bad.length) throw new Error(`the order of ${id} names steps that don't exist: ${bad}`);
   const rest = [...all.keys()].filter(k => k !== 'o' && k !== 'v' && !want.includes(k));
   const order = ['o', ...want.filter(k => k !== 'v'), ...rest, 'v'];
+  // The stages of the project (project.js) stand between the lessons. p1, p2, ... are their keys.
+  const J = window.PROJ?.[id], last = all.size && [...all.values()].some(s => s.kind === 'project') ? 1 : 0;
+  J?.stages.forEach(([k, t], i) => { const key = 'p' + (i + 1), at = order.indexOf(k); if (at < 0) throw new Error(`the project of ${id} names a step that doesn't exist: ${k}`); if (i && at < order.indexOf('p' + i)) throw new Error(`stage ${i + 1} of ${id} would come before stage ${i}`); let j = at + 1; while (/^p\d/.test(order[j])) j++; order.splice(j, 0, key); all.set(key, { title: `${J.name}, stage ${i + 1} of ${J.stages.length + last}: ${t}`, kind: 'project' }) });
   return cache[id] = order.map(k => ({ key: k, ...all.get(k) }));
 }
 const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what, dense]) => ({ id, name, what, dense, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
@@ -105,14 +133,14 @@ function paint(api) {
   const item = x => { const [k, n] = count(x.id); return el('li', { className: x.id === cur.id ? 'now' : k === n ? 'fin' : '' }, el('a', { href: '#res-' + x.id }, el('b', { textContent: `${x.n}. ${x.name}` }), el('span', { textContent: x.what }), k ? bar(k, n) : '')) };
   box.replaceChildren(
     el('h1', { textContent: 'Learn computer science by building things' }),
-    el('p', { textContent: `One project after the other, ${flat.length} in all. Each is cut into short steps: you read a little, try it at once, and build one more piece.` }),
+    el('p', { textContent: `One project after the other, ${flat.length} in all. Each is cut into short steps: you read a little, try it at once, and add one more piece to the project.` }),
     el('div', { className: 'next' }, el('p', { className: 'part', textContent: fresh ? 'Start here' : 'Go on here' }), el('h2', { textContent: `Project ${cur.n}: ${cur.name}` }), el('p', { textContent: cur.what }),
       el('p', { className: 'src', textContent: `Step ${at + 1} of ${st.length}: ${st[at].title}` }), a ? bar(a, b) : '',
       el('a', { className: 'gobig', href: '#res-' + cur.id, textContent: fresh ? 'Start' : 'Continue' })),
     renderer(),
     el('h3', { textContent: 'How it works' }),
     el('ol', { className: 'how' }, el('li', {}, el('b', { textContent: 'Read one step. ' }), 'Most take a few minutes. Then press Next.'), el('li', {}, el('b', { textContent: 'Run the small programs. ' }), 'Say what you expect before you press Run. Change them. You can’t break anything.'),
-      el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Finish the project. ' }), 'In the first four parts you put it on your GitHub, and practise explaining it.')),
+      el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Build the project as you go. ' }), 'Every module has one. Its stages stand between the lessons, and at the end it goes on your GitHub.')),
     el('p', { className: 'src' }, 'Your place is saved. You can stop after any step. ', el('b', { textContent: 'Course and renderer go together: ' }), 'begin with projects 1 and 2, then switch between the two as you like. Each case says which lesson it needs, and brings you back.'),
     el('h3', { textContent: 'All projects, in order' }),
     ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
