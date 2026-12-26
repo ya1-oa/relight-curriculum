@@ -36,6 +36,7 @@ function goalPart(n) {
   const open = need.filter(k => !passed(k)), fns = n === 1 ? ['cellToScreen'] : [...RB.caseBy(n).stub.matchAll(/^function (\w+)/gm)].map(m => m[1]);
   return div('cs-goal', n === p.from ? div('next mine', el('p', { className: 'part', textContent: `Part ${pi + 1} of ${CRAFT.PARTS.length} begins: cases ${p.from} to ${p.to}` }), el('h3', { textContent: p.t }), el('p', { textContent: p.goal }), el('p', { className: 'src', textContent: p.why })) : null,
     el('p', {}, el('b', { textContent: 'The goal. ' }), c.goal),
+    CRAFT.DEMO[n] ? el('p', {}, el('b', { textContent: 'See it first. ' }), 'In the ', el('a', { href: '#lamp', textContent: 'demo' }), `: ${CRAFT.DEMO[n]}.`) : null,
     el('p', {}, el('b', { textContent: 'What you write. ' }), ...fns.flatMap((f, i) => [i ? ', ' : '', el('code', { textContent: f })]), '.'),
     need.length ? el('p', {}, el('b', { textContent: 'It uses your own code from. ' }), ...need.flatMap((k, i) => [i ? ', ' : '', el('a', { href: '#case-' + k, textContent: 'case ' + k }), passed(k) ? ' (solved)' : '']), open.length ? '. You can read on now. To run it, solve those first.' : '.') : null,
     c.first.length ? el('h3', { textContent: 'If one of these is new to you, read it first' }) : null, c.first.length ? el('ul', { className: 'cs-first' }, ...c.first.map(f => lesson(n, f))) : null,

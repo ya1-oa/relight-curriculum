@@ -294,5 +294,7 @@ const C = {
   home: ['Record five sounds for Central: steps, rail, doors, lamp, room. Four takes of the step.', 'Write CREDITS.md before you use a sound of somebody else.', 'Open one of your WAV files with peek (S1), and point at the length, the rate and the first sample.'],
   iq: ['What is in a WAV file?', 'A header of 44 bytes in the simple case: that it is RIFF and WAVE, the format, channels, samples per second and bits. Then the samples, two bytes each for 16 bits, low byte first. One second of CD sound in one channel is 88,200 bytes.'] }
 };
-window.CRAFT = { PARTS, C, partOf: n => PARTS.findIndex(p => n >= p.from && n <= p.to) };
+// Cases whose result can be seen in the demo (view #lamp): what to look at there.
+const DEMO = { 1: 'the ball is round at every number of columns', 2: 'switch between shape and brightness, and try other characters', 3: 'the floor, seen through your rays', 4: 'the ball, the column and the ring', 5: 'the views Colour, Normal and Depth are this store', 6: 'drag the lamp', 7: 'follow the shadow of the column while you drag the lamp', 9: 'the floor set to Wet', 11: 'the thin lines, and the same picture with more columns', 21: 'the floor set to Mirror' };
+window.CRAFT = { DEMO, PARTS, C, partOf: n => PARTS.findIndex(p => n >= p.from && n <= p.to) };
 }

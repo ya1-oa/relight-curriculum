@@ -3,7 +3,7 @@
 Written 2026-12-18; last updated 2026-12-25. Read this first.
 
 ## Start here (state on 2026-12-25)
-- Everything up to CP-0039 is merged into `main` and is in the field book. 74 of 96 modules are written (77%). The course now starts at S1, S2 and S3 (after CS50 and Code in Place). Pull requests 33 and 34 only tidied files.
+- Everything up to CP-0040 is merged into `main` and is in the field book. 74 of 96 modules are written (77%). The course now starts at S1, S2 and S3 (after CS50 and Code in Place). Pull requests 33 and 34 only tidied files.
 - **The way in (CP-0036).** The user couldn't find where to start. The app now opens on a Start page with one button, and the course is a path of 35 projects (`relight/path.js`: PARTS is the path, FLOW the order of steps inside a module). A module is shown one step at a time. A new module needs a line in PARTS, and an order in FLOW if its labs should stand between the lesson sections. The learner's ASCII renderer (TRIPLE BLACK, the 35 cases) is what the app was made for: it has its own card on the Start page, and must stay visible there. Keep the front page this simple. `private/mc/steps.py` walks through every step.
 - **The renderer (CP-0038).** `relight/craft.js` holds what surrounds a case (goal, lessons to read first, links, experiments, homework, interview question) and the six parts. `relight/caseview.js` cuts a case into steps by grouping the nodes that lab.js builds; it never changes stubs, traces or tests. Run `private/ren/run.py` (all solutions), `exp.py` (the experiments), `view.py` (every step) and `flow.py` (through the page) after a change.
 - Read next: the newest receipt at the top of PROGRESS.md, then READING_AUDIT.md (what has been read in full, per module, and the order of work).

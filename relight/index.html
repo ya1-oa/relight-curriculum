@@ -169,12 +169,14 @@ a.gobig,a.gobig:hover{color:#022014!important}#respage{border-top:0!important;ma
 <details id="refdemo"><summary>Reference: what the finished lighting can look like</summary><p class="src">A finished version, for comparison. Build yours first.</p></details>
 </div></section>
 <header class="band" id="top"><div class="in">
-<h1>Relight field book</h1>
-<p>A few shapes and one lamp, which you can drag. What each cell shows is found once and stored. When the lamp moves, only the light is computed again.</p>
+<h1>The demo: what you are building</h1>
+<p>A ball, a column and a ring on a floor, drawn only with characters. <b>Drag the lamp.</b> Change the floor to see the reflections, and the characters to see what they do to the picture.</p>
 <canvas id="stage" role="img" aria-label="Scene drawn in characters: a ball, a column and a ring on a wet tiled floor, lit by a movable lamp"></canvas>
 <div id="meter" aria-live="off"></div>
 <div class="row" id="views"></div><div class="row" id="opts"></div>
-<p>Every mark is one of the 95 printable ASCII characters. Cases 1 to 9 and 11 lead to this picture. Cases 12 to 35 go on to a station of TRIPLE BLACK and a game in the terminal.</p><div class="row"><button class="go" onclick="location.hash='cases'">Open the cases</button><button onclick="location.hash='workshop'">Open the workshop</button><button onclick="location.hash='case-21'">How reflections work</button></div>
+<h3>Where you learn each part</h3>
+<ul><li>The shapes: <a href="#case-3">case 3</a> and <a href="#case-4">case 4</a></li><li>Light that moves: <a href="#case-5">case 5</a> and <a href="#case-6">case 6</a>. What each cell shows is found once and stored, and only the light is computed again.</li><li>Shadows: <a href="#case-7">case 7</a></li><li>Reflections, wet and mirror: <a href="#case-9">case 9</a> and <a href="#case-21">case 21</a></li><li>Characters: <a href="#case-2">case 2</a> and <a href="#case-11">case 11</a></li></ul>
+<p>Every mark is one of the 95 printable ASCII characters. Cases 1 to 9 and 11 lead to this picture. Cases 12 to 35 go on to a station of TRIPLE BLACK and a game in the terminal.</p><div class="row"><button class="go" onclick="location.hash='cases'">Open the cases</button><button onclick="location.hash='workshop'">Open the workshop</button></div>
 <p class="src">The demonstration’s source is a finished version. Compare it with yours after yours works.</p>
 </div></header>
 
@@ -629,7 +631,7 @@ function shade(A,k,ex,ey,ez,shadow){const i=k*3,x=A.P[i],y=A.P[i+1],z=A.P[i+2],n
   const f=12/(1+.75*D*D)*s,sp=nl>0?Math.max(0,(nx*hx+ny*hy+nz*hz)/hl)**48*.7*f:0,am=.05+.035*ny;
   sh[0]=A.C[i]*(am*.8+nl*f)+sp;sh[1]=A.C[i+1]*(am+nl*f*.84)+sp*.84;sh[2]=A.C[i+2]*(am*1.15+nl*f*.6)+sp*.6}
 const tone=v=>(v/(1+v*.8))**(1/2.2);
-let F=null,img=null;
+const ALL95=CH.map((_,i)=>i);let F=null,img=null;
 function light(){if(!G)return;const t0=performance.now(),{A,B,R,W,H,rows,n}=G;if(!F||F.length!==n*3)F=new Float32Array(n*3);
   for(let k=0;k<n;k++){const i=k*3;
     if(view==='Colour'){for(let c=0;c<3;c++)F[i+c]=A.C[i+c]**.6}
@@ -638,14 +640,14 @@ function light(){if(!G)return;const t0=performance.now(),{A,B,R,W,H,rows,n}=G;if
     else{shade(A,k,E[0],E[1],E[2],true);let r=sh[0],g=sh[1],b=sh[2];
       if(R[k]&&floor!=='Dry'){const m=floor==='Mirror';shade(B,k,A.P[i],A.P[i+1],A.P[i+2],m);const f=m?.97:Math.min(.85,R[k]*2.6);if(m)r=g=b=0;else{r*=.4;g*=.4;b*=.4}r+=sh[0]*f;g+=sh[1]*f;b+=sh[2]*f}
       F[i]=tone(r);F[i+1]=tone(g);F[i+2]=tone(b)}}
-  const {w,h,a,v,memo}=M;if(!img||img.width!==cv.width||img.height!==cv.height)img=cx.createImageData(cv.width,cv.height);
+  const {w,h,a,v,memo}=M,ink=i=>v[i].reduce((s,x)=>s+x,0),ramp=pool&&[...pool].sort((x,y)=>ink(x)-ink(y));if(!img||img.width!==cv.width||img.height!==cv.height)img=cx.createImageData(cv.width,cv.height);
   const px=img.data,S=new Float32Array(6);
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){let r=0,g=0,b=0,m=0,sum=0;
     for(let z=0;z<6;z++){const q=((j*3+(z>>1))*W+i*2+(z&1))*3,L=.3*F[q]+.59*F[q+1]+.11*F[q+2];r+=F[q];g+=F[q+1];b+=F[q+2];S[z]=L;sum+=L;if(L>m)m=L}
     r/=6;g/=6;b/=6;let best=0;
     if(shape){let key=0;for(let z=0;z<6;z++){S[z]=m?cl((S[z]/m)**2*m):0;key=key*8+Math.min(7,S[z]*8|0)}
-      best=memo[key];if(best<0){let bd=1e9;for(let s=0;s<95;s++){let d=0;for(let z=0;z<6;z++){const e=v[s][z]-S[z];d+=e*e}if(d<bd){bd=d;best=s}}memo[key]=best}}
-    else best=RAMP[Math.min(9,sum/6*10|0)].charCodeAt(0)-32;
+      best=memo[key];if(best<0){let bd=1e9;for(const s of pool||ALL95){let d=0;for(let z=0;z<6;z++){const e=v[s][z]-S[z];d+=e*e}if(d<bd){bd=d;best=s}}memo[key]=best}}
+    else if(pool)best=ramp[Math.min(ramp.length-1,sum/6*ramp.length|0)];else best=RAMP[Math.min(9,sum/6*10|0)].charCodeAt(0)-32;
     if(only){const mx=Math.max(r,g,b,.001),k=(.3+.7*mx)/mx;r*=k;g*=k;b*=k}const mk=a[best];for(let y=0;y<h;y++){let o=((j*h+y)*cv.width+i*w)*4;for(let x=0;x<w;x++,o+=4){const u=only?mk[y*w+x]/255:.42+mk[y*w+x]/255*.95;px[o]=r*u*255;px[o+1]=g*u*255;px[o+2]=b*u*255;px[o+3]=255}}}
   cx.putImageData(img,0,0);
   if(view==='Lit'&&floor==='Mirror'){ // the lamp's own reflection, where the straight line to its image is clear
@@ -658,13 +660,18 @@ const opt=()=>{const a=cv.width/cv.height;return[a,a<1.4?.5:.42]};
 function lampXY(y=lamp[1]){const[a,tf]=opt(),z=lamp[2]-E[2];return[((lamp[0]-E[0])/z/(a*tf)+1)/2*cv.width,(1-((y-E[1])/z+.14)/tf)/2*cv.height]}
 function drag(e){const b=cv.getBoundingClientRect(),[a,tf]=opt(),z=lamp[2]-E[2],x=(e.clientX-b.left)/b.width*2-1,y=1-(e.clientY-b.top)/b.height*2;
   lamp[0]=E[0]+x*a*tf*z;lamp[1]=Math.max(.12,E[1]+(y*tf-.14)*z);ask()}
+// The characters that may be used: a list of places in CH, from little ink to much.
+let pool=null;const SETS={'All 95':'','Dots':' .,:;\'`"o*','Lines':' /\\|-_=+<>^','Letters':' ABCDEFGHIJKLMNOPQRSTUVWXYZ','0 and 1':' 01'};
+function use(t){const k=[...new Set(' '+t)].map(c=>c.charCodeAt(0)-32).filter(i=>i>=0&&i<95);pool=k.length>1&&t?k:null;if(M)M.memo.fill(-1);light()}
 let q=0;const ask=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;light()})};
 cv.onpointerdown=e=>{held=true;down=true;cv.setPointerCapture(e.pointerId);drag(e)};let down=false,seen=true;
 cv.onpointermove=e=>{if(down)drag(e)};cv.onpointerup=cv.onpointercancel=()=>down=false;
 cv.addEventListener('touchmove',e=>{if(down)e.preventDefault()},{passive:false});
 const group=(id,items,cur,fn)=>{const r=$(id);items.forEach(t=>r.append(el('button',{textContent:t,ariaPressed:t===cur,onclick(){[...r.children].forEach(b=>{if(items.includes(b.textContent))b.ariaPressed=b===this});fn(t)}})))};
 group('views',['Lit','Colour','Normal','Depth'],'Lit',t=>{view=t;light()});
-{const a=el('div',{className:'row',id:'oa'}),b=el('div',{className:'row',id:'ob'});a.style.margin=b.style.margin='0';const c=el('div',{className:'row',id:'oc'});c.style.margin='0';const f=el('div',{className:'row',id:'of'});f.style.margin='0';f.append(el('span',{textContent:'Floor'}));$('opts').append(f,a,b,c)}
+{const a=el('div',{className:'row',id:'oa'}),b=el('div',{className:'row',id:'ob'});a.style.margin=b.style.margin='0';const c=el('div',{className:'row',id:'oc'});c.style.margin='0';const f=el('div',{className:'row',id:'of'});f.style.margin='0';f.append(el('span',{textContent:'Floor'}));$('opts').append(f,a,b,c);
+ const s=el('div',{className:'row',id:'os'}),own=el('input',{type:'text',id:'ownset',maxLength:60,autocapitalize:'off',autocomplete:'off',placeholder:'your own, such as #*+.',ariaLabel:'Your own characters'});s.style.margin='0';own.style.cssText='width:15em;max-width:100%';own.oninput=()=>{[...s.children].forEach(b=>{if(b.tagName==='BUTTON')b.ariaPressed=!own.value&&b.textContent==='All 95'});use(own.value)};
+ s.append(el('span',{textContent:'Characters'}));f.after(s);group('os',Object.keys(SETS),'All 95',t=>{own.value='';use(SETS[t])});s.append(own)}
 group('of',['Dry','Wet','Mirror'],'Wet',t=>{floor=t;light()});
 group('oa',['Match by shape','Match by brightness'],'Match by shape',t=>{shape=t==='Match by shape';light()});
 group('ob',['48 columns','80 columns','120 columns'],'80 columns',t=>{cols=parseInt(t);size()});
