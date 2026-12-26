@@ -190,7 +190,7 @@ function steps(id) {
   J?.stages.forEach(([k, t], i) => { const key = 'p' + (i + 1), at = order.indexOf(k); if (at < 0) throw new Error(`the project of ${id} names a step that doesn't exist: ${k}`); if (i && at < order.indexOf('p' + i)) throw new Error(`stage ${i + 1} of ${id} would come before stage ${i}`); let j = at + 1; while (/^p\d/.test(order[j])) j++; order.splice(j, 0, key); all.set(key, { title: `${J.name}, stage ${i + 1} of ${J.stages.length + last}: ${t}`, kind: 'project' }) });
   return cache[id] = order.map(k => ({ key: k, ...all.get(k) }));
 }
-const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what, dense]) => ({ id, name, what, dense, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
+const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what]) => ({ id, name, what, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
 const find = id => flat.find(x => x.id === id), after = id => { const i = flat.findIndex(x => x.id === id); return i < 0 ? null : flat[i + 1] };
 
 // The learner's own renderer: the 35 cases, with a button to the first one that isn't solved.
@@ -227,10 +227,10 @@ function paint(api) {
       el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Build the project as you go. ' }), 'Every module has one. Its stages stand between the lessons, and at the end it goes on your GitHub.')),
     el('p', { className: 'src' }, 'Your place is saved. You can stop after any step. ', el('b', { textContent: 'Course and renderer go together: ' }), 'begin with projects 1 and 2, then switch between the two as you like. Each case says which lesson it needs, and brings you back.'),
     el('h3', { textContent: 'All projects, in order' }),
-    ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
+    ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),
     el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
-    el('p', { className: 'src' }, 'There is more in the app that you don’t need now: ', el('a', { href: '#residency', textContent: 'all modules' }), ' (also Rust, C++, games and hardware) and ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+    el('p', { className: 'src' }, 'The first eight parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
 }
 
 // The five tabs. Older views belong to one of them, and get a second row of links.

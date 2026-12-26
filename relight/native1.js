@@ -467,7 +467,7 @@ ${tryit('And what is internal fragmentation?', 'What is lost inside a piece. You
 <h3>9. What Rust checks</h3>
 <p>In your C lab you can use a piece after giving it back, give it back twice, or keep it when the pool is gone. The checker finds some of this by trying. In the Rust lab, <code>alloc</code> gives you a box that <b>borrows</b> from the pool (R1). Giving back happens by itself when the box ends. Twice is impossible to write, using it afterwards isn’t compiled (E0382), and outliving the pool isn’t either (E0597). And all this costs no byte and no instruction.</p>
 <p>What Rust can’t do: make a full pool larger. But the type of the result says that it can be full, so you have to think about it.</p>
-${more(`${a('https://www.bunniestudios.com/blog/2014/fernvale-reverse-engineering-mt6260/', 'how two engineers found out what is inside the MT6260')}, a fascinating report.`)}
+${more(`${a('https://www.bunniestudios.com/blog/2014/from-gongkai-to-open-source/', 'how two engineers found out what is inside the MT6260')}, a fascinating report.`)}
 
 ${work([
  '<b>Wear out the heap.</b> Take pieces of random sizes and give them back at random, 100,000 times. Draw how large the largest hole is over time, with and without joining.',

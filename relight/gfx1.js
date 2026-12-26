@@ -568,7 +568,7 @@ for name, f in (('even', lambda t: t),
 
 <h3>Where the camera stands</h3>
 <p>From below, a figure looks powerful, and from far above, lost. If it runs to the right, it should also run to the right in the next shot. Otherwise one thinks that it has turned round. And here is the best test for a pose: fill it in completely black. Can one still see what it is doing? If not, change the pose and not the light.</p>
-${more(`${a('https://docs.blender.org/manual/en/latest/animation/armatures/index.html', 'Blender’s manual on skeletons')}, and ${a('https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_020_Skins.md', 'how glTF stores a skin')}, step by step.`)}
+${more(`${a('https://docs.blender.org/manual/en/latest/animation/armatures/index.html', 'Blender’s manual on skeletons')}, and ${a('https://github.khronos.org/glTF-Tutorials/gltfTutorial/gltfTutorial_020_Skins.html', 'how glTF stores a skin')}, step by step.`)}
 
 ${work([
  '<b>Weights of 0.45 and 0.45.</b> Put them into skin(), and look where the points go.',
