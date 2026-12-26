@@ -2,7 +2,7 @@ global.window={};global.document={};
 require(require('path').join(__dirname,'../relight/resplan.js'));
 const rd=f=>require('fs').readFileSync(require('path').join(__dirname,'../relight/'+f+'.js'),'utf8');
 // hardware.js adds modules to the plan, so both run in one context.
-const src=rd('resplan')+';'+rd('residency')+';'+rd('hardware')+';'+rd('projects')+';'+rd('build')+';'+rd('data')+';'+rd('algo3')+';'+rd('machine')+';'+rd('chance')+';'+rd('proof')+';'+rd('start')+';'+rd('first')+';'+rd('hood')+';'+rd('struct')+';'+rd('graphs')+';'+rd('deeper')+';'+rd('grow')+';'+rd('project');
+const src=rd('resplan')+';'+rd('residency')+';'+rd('hardware')+';'+rd('projects')+';'+rd('build')+';'+rd('data')+';'+rd('algo3')+';'+rd('machine')+';'+rd('chance')+';'+rd('proof')+';'+rd('start')+';'+rd('first')+';'+rd('hood')+';'+rd('struct')+';'+rd('graphs')+';'+rd('deeper')+';'+rd('grow')+';'+rd('tools1')+';'+rd('tools2')+';'+rd('tools3')+';'+rd('project');
 // evaluate residency in a sandbox without running tests
 const vm=require('vm');const ctx={window:{},console};vm.createContext(ctx);ctx.window=ctx;
 try{vm.runInContext(src+';this.RES=window.RES',ctx)}catch(e){console.log('eval err',e.message)}

@@ -4,6 +4,16 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0043 (2026-12-26, branch `cp-0047`, from main at the merge of PR #50)
+- **all seven modules of part 5 are rewritten completely**, from the first line to the last: N3, N4, N8 (`relight/tools1.js`), N5, N9 (`tools2.js`), N2, N1 (`tools3.js`). Each begins with something that the learner can type or run, has small programs, an exercise with its answer after nearly every section, experiments, homework and three interview questions. All facts and measurements of the earlier text are kept. Worked example, traps, labs, problem sets and vivas are unchanged. The sections keep their subject and number.
+- sources: the earlier lessons, which were written from the sources named in them. The sources weren't read again for this.
+- tests run this checkpoint: `snips.py` for the seven modules (41 programs run in the page, results compared with the text); `steps.py` at 390 and 1280 px (1,511 steps, no problem); `stages.py`. The shell examples of N3 were run in bash. Links seen in a search: Pro Git, Russ Cox, Crafting Interpreters, MDN; the others stood in the course before.
+- not tested: the labs weren't rerun with solutions (their files weren't changed). A real phone.
+- blockers: B1 and B9 open.
+- next contract: rewrite the text of the modules of part 6 (B2, B3, E1 to E4) to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0042 (2026-12-25, branch `cp-0046`, from main at the merge of PR #49)
 - **a project runs through every module of the path** (the user: "I should be building projects in each module"). `relight/project.js` holds one project for each of the 35, cut into stages (129 in all, and in the first eleven modules the exercise “For your GitHub” is the last one). A stage has something to build, a way to see that it works, and boxes to tick. The stages stand between the lessons (keys p1, p2, ... in path.js). In parts 5 to 8 a stage joins the parts from a lab to a tool of the learner's own.
 - the modules of parts 5 to 8 now alternate: some reading, a lab, a stage. Before, all labs came after all of the text.
