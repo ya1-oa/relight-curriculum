@@ -4,6 +4,22 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0034 (2026-12-25, branch `cp-0038`, from main at d1e7d0a, the merge of PR #41)
+- curriculum phase: the beginning of the course. 73 of 95 modules are written (77%), as before. **S2 now has a checked lab. B10 is closed:** the user said yes to building it.
+- new lab `lab/firstlab/`, three parts, 12 checks: values and decisions; text, lists and dictionaries; a command-line tool with options, messages and exit status. Key `fl` in sdbkit.js. Exercises S2-6 to S2-8, placed before the GitHub project S2-4.
+- S2-4 (tally) now asks for a version of the learner's own, written again from an empty file, since the lab builds the core.
+- sources: nothing new was read.
+- tests run this checkpoint:
+  - The solution passes 40 of 40 runs, the starter 0 of 12. 42 planted faults: 40 caught, the other two don't change what the program does.
+  - All three parts through the page, starter and solution, with startlab and the problem sets S1-4 and S2-1. All 23 small programs of S2. The pages of all modules and cases at 390 and 1280 px: no page errors, no overflow of the page.
+  - The solution was used as a real command: with a pipe, a missing file and a wrong option.
+- not run: the other labs and `tools/res2`, which didn't change.
+- artifact: version 1798254345-a699, private.
+- blockers: B1 and B9 open.
+- next contract: CS50 lecture 2 (arrays, strings, debugging). Then F1b, F3, F4 and F5 to the same standard, with 6.042J chapters 9 to 15, 20 and 21 for F3 and F4.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0033 (2026-12-25, branch `cp-0037`, from main at f2c4577, the merge of PR #40)
 - curriculum phase: the beginning of the course. The user asked for the way CS50 and Code in Place teach, from the start, with links, many things to run, work for his GitHub, and practice in explaining to an interviewer. **73 of 95 modules are written (77%).**
 - read in full: CS50 lectures 0 and 1 (transcripts, fall 2025), the Karel reader (chapters 1 to 9), the Python Reader of Code in Place 2020 (16 pages; a few lines are cut off on the web pages), RFC 3629 sections 1 to 3. **Not read:** CS50 lectures 2 to 10 and its notes. They are linked and not cited as sources.

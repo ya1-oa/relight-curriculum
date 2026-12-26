@@ -4,6 +4,8 @@
 const P = window.RESPLAN, R = window.RES;
 P.modules.splice(P.modules.findIndex(m => m.id === 'F1'), 0, { id: 'S2', level: 'L1', title: 'First programs: values, decisions, loops, functions, a tool', track: 'Foundations', hours: null, project: 'Foundations', own: true, refs: [] });
 
+const script = part => ({ file: 'check_firstlab.py', key: 'fl_check', starter: 'fl_starter', yours: 'firstlab.py', needs: 'Python 3.8 or later', web: true, run: `python3 check_firstlab.py ${part}` });
+
 R.S2 = {
 why: `You have written programs for years, so most of these words are familiar. The question here is if you can say exactly what they mean, predict what a program prints, and explain an error from its message. Interviews begin with this, and later modules build on it. The module follows the second lecture of CS50 and the Python Reader of Stanford’s Code in Place. At the end you have a small command-line tool that other people can use.`,
 lesson: `
@@ -284,6 +286,8 @@ unittest.main(exit=False)
 <p>Two words have the same length. Which one should it be? Nobody has said. The test has found a hole in the description, and that is worth as much as finding a mistake in the program. Decide, write the decision down, and make the program and the test agree.</p>
 <p class="more">More: <a href="https://clig.dev/">Command Line Interface Guidelines</a>, on how a good tool behaves. <a href="https://docs.python.org/3/library/unittest.html">unittest</a>. <a href="#res-F1">F1</a> explains streams and pipes in the shell.</p>
 
+<p><b>The lab.</b> <b>firstlab</b> below builds such a tool in three parts, in one Python file: values and decisions, text and lists, and the tool itself. Do the problem set and the six broken programs first.</p>
+
 <h3>13. Explain it to an interviewer</h3>
 <p>Again: aloud first, then open. How it works, an example, the cost, and when it fails.</p>
 <details class="ask"><summary>“What is the difference between compiled and interpreted languages?”</summary><p><b>A strong answer.</b> A compiler translates the program into machine code before it runs. An interpreter carries it out while reading. The first gives speed and finds many mistakes early. The second gives a short way from the change to the result, and the same file runs on different machines. Really it is a property of the implementation: Python compiles to bytecode first, and Java and JavaScript engines translate often-used parts into machine code while the program runs.</p><p><b>What they may ask next.</b> Why is a loop in Python slower than in C? (For each step the interpreter has to find out what the types are and what + means for them.)</p></details>
@@ -426,6 +430,14 @@ class Cents(unittest.TestCase):
 unittest.main(exit=False)
 </pre>
 <p>Edits in these small boxes aren’t stored. Copy your work into a file of your own.</p>`, done: ['Ten tests or more were written before the function, and each names the rule that it checks.', 'You put a mistake into the function on purpose, and a test noticed it. Three times, with three different mistakes.', 'You know what your function does with \'1,50\', \'-1\', \'5.\', \'.5\' and an empty text, and it is what the rules say.'], hints: ['Python’s int accepts more than you might want: try int(\'1_000\') and int(\' 5 \').', 'Divide the text at the point first. What does partition give if there is no point?'] },
+ { id: 'S2-6', title: 'firstlab part 1: values and decisions', task: 'Write four short functions: what a variable of fixed size holds, an amount in cents, the days of a month, and asking until the answer is good.', teach: `<p>For <code>store</code>, do 256, 200 and −1 with 8 bits on paper first. For <code>cents</code>, start with your function from S2-3. If the checker finds a text that your tests didn’t have, add it to your tests before you repair the function.</p>`, script: script(1), done: ['4 of 4 for part 1.', 'You can explain why 200 becomes −56 in 8 bits with a sign.', 'You wrote down which input the checker found that your own tests had missed, or that there was none.'], hints: ['store: what does the remainder of a division by 256 do to 256, 257 and −1?', 'days_in_month: try 1900, 2000, 2023 and 2024.', 'ask_until: how many questions are asked if tries is 0?'] },
+ { id: 'S2-7', title: 'firstlab part 2: text, lists and dictionaries', task: 'Count the lines, words and bytes of a text, find its words, choose the most frequent ones, and draw a bar chart from signs.', teach: `<p>In a terminal, <code>wc file.txt</code> shows the same three numbers as your <code>count_text</code>. Compare them for a file of your own.</p>`, script: script(2), done: ['4 of 4 for part 2.', 'You can say why top needs about n steps for the counting, and where the sorting comes in.', 'You can say what words does with an apostrophe at the beginning, in the middle and at the end.'], hints: ['words: collect letters until something comes that isn’t one. What has to happen after the last character of the text?', 'top: sort by a pair. How do you make the larger count come first and the smaller word first?', 'bars: what does count * width // largest give for 1 of 1,000?'] },
+ { id: 'S2-8', title: 'firstlab part 3: the tool around it', task: 'Read the options, put the parts together, and give the right message and exit status when something goes wrong.', teach: `<p><code>tally</code> is handed its input and output, and doesn’t open anything by itself. That is why the checker can test it without a terminal and without files. When it passes, save the file as <code>firstlab.py</code> on your computer and use it for real:</p><pre>
+echo "to be or not to be" |
+  python3 firstlab.py -n 2
+python3 firstlab.py nofile
+echo $?
+</pre><p><code>echo $?</code> shows the exit status of the command before it.</p>`, script: script(3), done: ['4 of 4 for part 3, and all three parts pass ten times in a row.', 'You ran it in a terminal with a file, with a pipe, with a missing file and with a wrong option.', 'You can explain why messages go to standard error.'], hints: ['options: go through the words with a counter and not with for, because an option takes the next word too.', 'If one file is missing, which other files still have to be counted?', 'A wrong call must read nothing. So what has to be finished first?'] },
  { id: 'S2-4', title: 'For your GitHub: tally, a word counter', task: 'Build a tool that shows the most frequent words of any text as a bar chart, with your own tests, and publish it.', teach: `
 <p>This is what it should do. (The numbers are invented.)</p>
 <pre>
@@ -436,7 +448,8 @@ and ############ 845
 </pre>
 <p><b>The rules.</b></p>
 <ul><li><code>tally.py [-n COUNT] [-w WIDTH] [FILE ...]</code>. Without options: 10 words, and 40 signs for the longest bar.</li><li>Several files are counted together. Without a file it reads standard input, so <code>cat book.txt | python3 tally.py</code> works.</li><li>Capital letters don’t matter. Words with the same count stand in alphabetical order.</li><li>A file that can’t be read gives a message on standard error. The others still count, and the exit status is 1. A wrong option gives a message and the status 2.</li></ul>
-<p><b>What the rules leave open.</b> Is “don’t” one word? What about “well-known”, 1984, or “café”? Decide, and write it in the README. There isn’t one right answer, but there must be one.</p>
+<p>firstlab gives you the core. For your own repository, write it again from an empty file, without looking. That shows you what you have really understood. Then the decisions are yours.</p>
+<p><b>What the rules leave open.</b> The lab has decided that “don’t” is one word. What about “well-known”, 1984, or a name like “C++”? Decide, and write it in the README. There isn’t one right answer, but there must be one.</p>
 <p><b>How to divide it.</b> Four functions that only calculate: the words of a text; the counts; the most frequent ones in order; the lines of the chart. And one <code>main</code> for arguments, files and output. Build and test them in this order, one commit for each.</p>
 <p><b>Let GitHub run your tests.</b> Put them into <code>test_tally.py</code>, and this into <code>.github/workflows/tests.yml</code>:</p>
 <pre>
@@ -458,6 +471,6 @@ jobs:
 ],
 viva: { q: 'An assistant wrote a function for you, and it passes the example. How do you find out if you can use it?', points: ['State the input, the output and the rules first, independently of the code', 'Read it line by line, and trace it for a small input', 'Try the empty input, one item, the border, a bad type and a very large input', 'Write tests from the rules, and not from what the code does', 'Ask what it costs for n items, and if it changes what it was given', 'Look for errors that are caught and hidden', 'If you can’t explain a line, find out or replace it'] },
 reads: ['cs50', 'pyreader'],
-gate: 'The problem set is right, or each mistake is explained. All six programs are repaired. tally is public, its tests run on GitHub, and somebody else has used it. You can explain types, scope, side effects and overflow aloud without notes.'
+gate: 'firstlab passes ten times in a row. The problem set is right, or each mistake is explained. All six programs are repaired. tally is public, its tests run on GitHub, and somebody else has used it. You can explain types, scope, side effects and overflow aloud without notes.'
 };
 }
