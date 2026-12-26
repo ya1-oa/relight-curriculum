@@ -4,6 +4,21 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0036 (2026-12-25, branch `cp-0040`, from main at d390726, the merge of PR #43)
+- curriculum phase: the way into the course. The user said that he had no idea where to start, and asked if the curriculum is project based. It was only in part: projects stood at the end of long pages, and four of the first eleven modules had none. 74 of 96 modules are written (77%), as before.
+- new Start page (`relight/path.js`, now the first view): one button to the next step, how it works, and 35 projects in 8 parts.
+- a module is now shown one step at a time, with Next, a list of the steps, and the place saved in the account. For S1 to S3, F1, F1b, F2a, F2 and F2b the labs stand right after the sections that they need. Other modules keep lesson, example, mistakes, exercises. The old view on one page is a button.
+- five tabs in place of eight: Start, Course (all modules), Engine, Practice, Progress. All old addresses still work.
+- new projects for the learner's GitHub, without checkers: F1b-7 (pipeview), F3-10 (dupes), F4-12 (route), F5-7 (roundtrip). So all of the first eleven projects end in something of his own. In parts 5 to 8 the lab is the project.
+- tests run this checkpoint: every step of all 74 modules (1,354) at 390 and 1280 px through the Next button: no page errors, no overflow, each step starts at the top. The place is kept after leaving and after a reload. Progress of the old version is recognised. A program runs inside a step, and a clue keeps the step. The labs of S1 and S3 on one page. The example picture of pipeview follows the rule that it states; it was worked out by hand.
+- not run: the labs inside the step view (they use the same code), except opening one. `tools/res2`.
+- sources: nothing new was read.
+- artifact: version 1798261706-5319, private.
+- blockers: B1 and B9 open.
+- next contract: F1b to the teaching standard, then F3, F4 and F5. The Start page says that their text is still harder to read.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0035 (2026-12-25, branch `cp-0039`, from main at d7fe418, the merge of PR #42)
 - curriculum phase: the beginning of the course. **74 of 96 modules are written (77%).**
 - read in full: CS50 lecture 2 (transcript, fall 2025, 27,700 words). Of its problem set: the text of Readability, and Caesar except its last hints. **Not read:** lectures 3 to 10 and the notes.

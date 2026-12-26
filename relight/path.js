@@ -1,0 +1,118 @@
+// The way through the course: projects in order, the order of the steps inside a module, and the Start page.
+// resview.js calls RPATH.paint(api) whenever progress changes. A module that isn't on the path keeps the default order.
+{
+// [part, what it is about, [[module, project, what it does]], note]
+const PARTS = [
+ ['Your first tools', 'Bits, search, functions, memory. Start here, even if you have programmed for years: this is what interviews begin with.', [
+  ['S1', 'peek', 'Shows the bytes inside any file.'],
+  ['S2', 'tally', 'Counts the words of a book and draws a chart.'],
+  ['S3', 'stepper', 'Shows a program running, line by line.']]],
+ ['Inside the machine', 'What happens below your program: the shell, Git, the processor, the caches.', [
+  ['F1', 'memspeed', 'Measures how fast your memory is, and shows the caches. In the labs: Git’s core, a shell and a small processor.'],
+  ['F1b', 'pipeview', 'Draws what a processor does in each clock tick.', 1]]],
+ ['Proof, numbers and chance', 'The mathematics that programmers use, from the beginning.', [
+  ['F2a', 'samecond', 'Finds out if two conditions mean the same.'],
+  ['F2', 'nearest', 'A small search engine for your own notes.'],
+  ['F2b', 'whatif', 'Simulates a busy service, and shows when it gets slow.']]],
+ ['Data structures and algorithms', 'The classic interview subject, built by hand.', [
+  ['F3', 'dupes', 'Finds duplicate files, quickly.', 1],
+  ['F4', 'route', 'Finds the best way through a map.', 1],
+  ['F5', 'roundtrip', 'Plans a short round through many stops.', 1]]],
+ ['Build the tools you use', 'Each lab here is a complete project: a small version of a famous program.', [
+  ['N3', 'A shell', 'Runs commands, pipes and scripts.', 1],
+  ['N4', 'Git’s object store', 'Stores history, and clones a real repository.', 1],
+  ['N8', 'grep', 'Searches text with your own pattern engine.', 1],
+  ['N5', 'An HTTP server', 'Answers a real browser.', 1],
+  ['N9', 'A DNS server', 'Turns names into addresses.', 1],
+  ['N2', 'A programming language', 'With classes and closures.', 1],
+  ['N1', 'A compiler', 'Makes programs that run in the browser.', 1]]],
+ ['Databases and distributed data', 'How data survives crashes, and stays right on many machines.', [
+  ['B2', 'A database, part 1', 'Pages, queries and a query planner.', 1],
+  ['B3', 'A database, part 2', 'Locks, commit and history.', 1],
+  ['E1', 'A storage engine', 'The kind inside LevelDB and Cassandra.', 1],
+  ['E2', 'Data formats', 'Like Protocol Buffers and Parquet.', 1],
+  ['E3', 'Copies that disagree', 'A store without a leader, like Dynamo.', 1],
+  ['E4', 'Time and order', 'A checker that finds wrong histories.', 1]]],
+ ['Services in production', 'Web services, security, the cloud, and what to do when they fail.', [
+  ['B1', 'A web service', 'HTTP, validation, and requests that may be repeated.', 1],
+  ['B5', 'A test runner', 'Finds a failing input and makes it small.', 1],
+  ['B6', 'Security', 'Passwords, tokens and who may do what.', 1],
+  ['C1', 'Containers', 'What Docker rests on.', 1],
+  ['C3', 'Queues', 'Work that is done once, even after a crash.', 1],
+  ['C4', 'A network', 'Routing, windows and congestion.', 1],
+  ['C5', 'Reliability', 'Budgets for errors, alerts and restores.', 1],
+  ['Z1', 'System design', 'Estimate, decide, and defend a design.', 1]]],
+ ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
+  ['A1', 'Retrieval', 'A search that cites its sources.', 1],
+  ['A2', 'An agent', 'With tools, limits and a safe restart.', 1],
+  ['A3', 'Measured quality', 'Is version B really better?', 1]]]
+];
+// Order inside a module: numbers are lesson sections, then exercises; x = the worked example, t = traps, v = the last check.
+// What isn't named comes before v, in its usual order.
+const FLOW = {
+ S1: '1 2 3 4 5 12 S1-1 6 7 S1-2 8 9 10 S1-3 x t S1-4 S1-5 11 S1-6 v',
+ S2: '1 2 3 4 5 6 7 8 S2-1 S2-2 x S2-3 S2-6 9 10 S2-7 11 12 S2-8 t S2-4 13 S2-5 v',
+ S3: '1 2 3 4 5 6 7 12 S3-1 x 8 9 10 S3-2 S3-3 t S3-4 S3-5 S3-6 11 S3-7 v',
+ F1: '1 2 F1-10 3 4 F1-9 5 F1-11 6 7 8 9 10 11 12 13 F1-4 F1-5 14 15 16 17 F1-6 x t F1-7 F1-12 18 F1-8 v',
+ F1b: '1 2 3 4 F1b-1 5 6 7 8 F1b-2 9 10 F1b-3 11 12 13 14 F1b-4 15 x t F1b-5 F1b-7 17 F1b-6 v',
+ F2a: '1 2 3 4 F2a-1 5 6 F2a-2 7 8 9 F2a-3 x t F2a-4 F2a-6 11 F2a-5 v',
+ F2: '1 2 3 4 5 F2-2 F2-4 F2-9 F2-10 6 7 F2-1 8 9 10 11 12 F2-5 13 F2-3 F2-6 x t F2-7 14 F2-8 v',
+ F2b: '1 2 3 4 5 F2b-1 6 7 F2b-2 8 9 10 11 F2b-3 x t F2b-4 F2b-6 13 F2b-5 v'
+};
+const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
+const cache = {};
+// The steps of a module: [{key, title, kind}]. Keys are stored with the learner's progress, so they must stay stable.
+function steps(id) {
+  if (cache[id]) return cache[id];
+  const r = window.RES[id]; if (!r) return [];
+  const all = new Map([['o', { title: 'What you will build', kind: 'overview' }]]);
+  [...r.lesson.matchAll(/<h3>(.*?)<\/h3>/g)].forEach((m, i) => all.set('l' + (i + 1), { title: plain(m[1]).replace(/^\d+\. /, ''), kind: 'read' }));
+  all.set('x', { title: 'Another problem, worked out', kind: 'read' }); all.set('t', { title: 'Common mistakes', kind: 'read' });
+  r.ex.forEach(e => all.set(e.id, { title: e.title, kind: /GitHub/.test(e.title) ? 'project' : e.script || e.code ? 'build' : 'practice' }));
+  all.set('v', { title: 'Before you go on', kind: 'check' });
+  const want = (FLOW[id] || '').split(' ').filter(Boolean).map(k => /^\d+$/.test(k) ? 'l' + k : k), bad = want.filter(k => !all.has(k));
+  if (bad.length) throw new Error(`the order of ${id} names steps that don't exist: ${bad}`);
+  const rest = [...all.keys()].filter(k => k !== 'o' && k !== 'v' && !want.includes(k));
+  const order = ['o', ...want.filter(k => k !== 'v'), ...rest, 'v'];
+  return cache[id] = order.map(k => ({ key: k, ...all.get(k) }));
+}
+const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what, dense]) => ({ id, name, what, dense, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
+const find = id => flat.find(x => x.id === id), after = id => { const i = flat.findIndex(x => x.id === id); return i < 0 ? null : flat[i + 1] };
+
+function paint(api) {
+  const box = document.getElementById('startbox'); if (!box) return;
+  const { el } = RB, S = api.state(), done = (id, k) => api.done(id, k), count = id => { const st = steps(id); return [st.filter(s => done(id, s.key)).length, st.length] };
+  const seenAll = id => steps(id).every(s => S.seen[id + '/' + s.key] || done(id, s.key));
+  const last = S.last && find(S.last) && !seenAll(S.last) ? S.last : null, cur = find(last || (flat.find(x => !seenAll(x.id)) || flat[0]).id);
+  const st = steps(cur.id), at = Math.max(0, st.findIndex(s => s.key === S.at[cur.id])), fresh = !Object.keys(S.seen).length && !S.last;
+  const bar = (a, b) => el('span', { className: 'pbar', role: 'img', ariaLabel: `${a} of ${b} steps done` }, Object.assign(el('i'), { style: `width:${Math.round(100 * a / b)}%` }));
+  const [a, b] = count(cur.id);
+  const item = x => { const [k, n] = count(x.id); return el('li', { className: x.id === cur.id ? 'now' : k === n ? 'fin' : '' }, el('a', { href: '#res-' + x.id }, el('b', { textContent: `${x.n}. ${x.name}` }), el('span', { textContent: x.what }), k ? bar(k, n) : '')) };
+  box.replaceChildren(
+    el('h1', { textContent: 'Learn computer science by building things' }),
+    el('p', { textContent: `One project after the other, ${flat.length} in all. Each is cut into short steps: you read a little, try it at once, and build one more piece.` }),
+    el('div', { className: 'next' }, el('p', { className: 'part', textContent: fresh ? 'Start here' : 'Go on here' }), el('h2', { textContent: `Project ${cur.n}: ${cur.name}` }), el('p', { textContent: cur.what }),
+      el('p', { className: 'src', textContent: `Step ${at + 1} of ${st.length}: ${st[at].title}` }), a ? bar(a, b) : '',
+      el('a', { className: 'gobig', href: '#res-' + cur.id, textContent: fresh ? 'Start' : 'Continue' })),
+    el('h3', { textContent: 'How it works' }),
+    el('ol', { className: 'how' }, el('li', {}, el('b', { textContent: 'Read one step. ' }), 'Most take a few minutes. Then press Next.'), el('li', {}, el('b', { textContent: 'Run the small programs. ' }), 'Say what you expect before you press Run. Change them. You can’t break anything.'),
+      el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Finish the project. ' }), 'In the first four parts you put it on your GitHub, and practise explaining it.')),
+    el('p', { className: 'src', textContent: 'Your place is saved. You can stop after any step.' }),
+    el('h3', { textContent: 'All projects, in order' }),
+    ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
+    el('h3', { textContent: 'Not sure where to begin?' }),
+    el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
+    el('p', { className: 'src' }, 'There is more in the app that you don’t need now: ', el('a', { href: '#residency', textContent: 'all modules' }), ' (also Rust, C++, games and hardware), the ', el('a', { href: '#home', textContent: 'game engine' }), ', and ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+}
+
+// The five tabs. Older views belong to one of them, and get a second row of links.
+const GROUPS = { start: /^(start)?$/, residency: /^res/, home: /^(home|cases|case-|workshop|cpp|people|lamp|source|books|publish|real)/, drills: /^(drills|reflex|mock|defence)/, progress: /^progress/ };
+const SUB = { home: [['home', 'Your picture'], ['cases', 'Cases'], ['workshop', 'Workshop']], drills: [['drills', 'Cards'], ['reflex', 'From memory'], ['mock', 'Mock interview']] };
+function nav() {
+  const v = location.hash.slice(1), g = find(v.replace(/^res-/, '')) ? 'start' : Object.keys(GROUPS).find(k => GROUPS[k].test(v)) || 'start', sub = document.getElementById('subnav');
+  document.querySelectorAll('#dock a').forEach(a => a.hash === '#' + g ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  sub.hidden = !SUB[g]; if (SUB[g]) sub.replaceChildren(...SUB[g].map(([h, t]) => RB.el('a', { href: '#' + h, textContent: t, ...(v === h ? { ariaCurrent: 'page' } : {}) })));
+}
+addEventListener('hashchange', () => setTimeout(nav, 0)); setTimeout(nav, 0);
+window.RPATH = { PARTS, FLOW, steps, flat, find, after, paint, nav };
+}
