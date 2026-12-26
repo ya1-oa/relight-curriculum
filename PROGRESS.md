@@ -4,6 +4,17 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0039 (2026-12-25, branch `cp-0043`, from main at the merge of PR #46)
+- F3 (data structures) and F4 (trees, graphs, dynamic programming) are rewritten to the teaching standard, in `relight/struct.js` and `relight/graphs.js`: each begins with a small case, 16 programs to run, an exercise with its answer after nearly every section, links, experiments, homework, and four interview questions each. The labs now stand between the sections that they need (FLOW in path.js). Exercises, traps and checks are unchanged. Still 74 of 96 modules.
+- sources: the 6.006 and 6.046J notes, read in full at CP-0021 and CP-0028, by way of the earlier lesson. They weren't read again. **Not read for this:** 6.042J chapters 9 to 15, 20 and 21, and CS50 lectures 3 to 5. Karatsuba, the dates of Dijkstra and AVL, and the notes beside the links rest on general knowledge.
+- tests run this checkpoint: all 16 programs through the page, and the text agrees with their output. One claim in the text was wrong and was found this way (the common subsequence of two words). All 1,363 steps at 390 px. The pages of all modules and cases at 390 and 1280 px: no page errors, no overflow. The hand-worked tables (radix sort, rising sequence, railway) were checked against programs or by hand.
+- links: all opened, except three to python/cpython on GitHub, which can't be reached from here.
+- not run: dslab, graphlab and treelab with their solutions (unchanged). The new pages at 1280 px were tested as whole pages, not step by step.
+- blockers: B1 and B9 open.
+- next contract: F1b and F5 to the teaching standard, then the modules from part 5 on. Their text is the old one.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0038 (2026-12-25, branch `cp-0042`, from main at the merge of PR #45)
 - the learner's renderer. The user asked to improve it, with goals, links, homework and experiments "until mastery", and to make everything flow.
 - a case is now shown one step at a time, like a module: goal, one step for each section, worked example, further reading, paper, code, experiments, homework, mastery. 513 steps in 35 cases. One page is still a button, and on a wide screen it is the old split view.
