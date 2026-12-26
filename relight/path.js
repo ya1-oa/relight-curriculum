@@ -79,8 +79,20 @@ function steps(id) {
 const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what, dense]) => ({ id, name, what, dense, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
 const find = id => flat.find(x => x.id === id), after = id => { const i = flat.findIndex(x => x.id === id); return i < 0 ? null : flat[i + 1] };
 
+// The learner's own renderer: the 35 cases, with a button to the first one that isn't solved.
+function renderer() {
+  const { el } = RB, S = RB.solvedSet ? RB.solvedSet() : new Set(), all = Array.from({ length: 35 }, (_, i) => i + 1).filter(n => n === 1 || RB.caseBy?.(n)), k = all.filter(n => S.has(n)).length, n = all.find(n => !S.has(n)) || all[0], t = n === 1 ? 'Screen coordinates' : RB.caseBy?.(n)?.t;
+  return el('div', { className: 'next mine' }, el('p', { className: 'part', textContent: 'Your own project' }), el('h2', { textContent: 'Your ASCII renderer' }),
+    el('p', { textContent: `Build TRIPLE BLACK in letters, from an empty screen: camera, light, reflections, people, sound. ${all.length} cases, and each adds a piece to your engine.` }),
+    el('p', { className: 'src', textContent: `${k} of ${all.length} cases solved. Next: case ${n}${t ? ', ' + t : ''}` }), el('span', { className: 'pbar', role: 'img', ariaLabel: `${k} of ${all.length} cases solved` }, Object.assign(el('i'), { style: `width:${Math.round(100 * k / all.length)}%` })),
+    el('a', { className: 'gobig', href: '#case-' + n, textContent: k ? 'Go on with the renderer' : 'Open the renderer' }),
+    el('p', {}, el('a', { href: '#home', textContent: 'See my picture' }), ' · ', el('a', { href: '#cases', textContent: 'All cases' }), ' · ', el('a', { href: '#workshop', textContent: 'Workshop' })));
+}
+
+let again = () => {};
 function paint(api) {
   const box = document.getElementById('startbox'); if (!box) return;
+  again = () => paint(api);
   const { el } = RB, S = api.state(), done = (id, k) => api.done(id, k), count = id => { const st = steps(id); return [st.filter(s => done(id, s.key)).length, st.length] };
   const seenAll = id => steps(id).every(s => S.seen[id + '/' + s.key] || done(id, s.key));
   const last = S.last && find(S.last) && !seenAll(S.last) ? S.last : null, cur = find(last || (flat.find(x => !seenAll(x.id)) || flat[0]).id);
@@ -94,6 +106,7 @@ function paint(api) {
     el('div', { className: 'next' }, el('p', { className: 'part', textContent: fresh ? 'Start here' : 'Go on here' }), el('h2', { textContent: `Project ${cur.n}: ${cur.name}` }), el('p', { textContent: cur.what }),
       el('p', { className: 'src', textContent: `Step ${at + 1} of ${st.length}: ${st[at].title}` }), a ? bar(a, b) : '',
       el('a', { className: 'gobig', href: '#res-' + cur.id, textContent: fresh ? 'Start' : 'Continue' })),
+    renderer(),
     el('h3', { textContent: 'How it works' }),
     el('ol', { className: 'how' }, el('li', {}, el('b', { textContent: 'Read one step. ' }), 'Most take a few minutes. Then press Next.'), el('li', {}, el('b', { textContent: 'Run the small programs. ' }), 'Say what you expect before you press Run. Change them. You can’t break anything.'),
       el('li', {}, el('b', { textContent: 'Build the lab. ' }), 'You write the code, here in the page, and checks tell you what is still wrong.'), el('li', {}, el('b', { textContent: 'Finish the project. ' }), 'In the first four parts you put it on your GitHub, and practise explaining it.')),
@@ -102,17 +115,17 @@ function paint(api) {
     ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), xs.some(x => x.dense) ? el('p', { className: 'src', textContent: xs.every(x => x.dense) ? 'The labs here work. The text is still harder to read than in the first parts, and will be rewritten.' : `The text of ${xs.filter(x => x.dense).map(x => x.name).join(' and ')} is still harder to read, and will be rewritten.` }) : '', el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),
     el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
-    el('p', { className: 'src' }, 'There is more in the app that you don’t need now: ', el('a', { href: '#residency', textContent: 'all modules' }), ' (also Rust, C++, games and hardware), the ', el('a', { href: '#home', textContent: 'game engine' }), ', and ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+    el('p', { className: 'src' }, 'There is more in the app that you don’t need now: ', el('a', { href: '#residency', textContent: 'all modules' }), ' (also Rust, C++, games and hardware) and ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
 }
 
 // The five tabs. Older views belong to one of them, and get a second row of links.
 const GROUPS = { start: /^(start)?$/, residency: /^res/, home: /^(home|cases|case-|workshop|cpp|people|lamp|source|books|publish|real)/, drills: /^(drills|reflex|mock|defence)/, progress: /^progress/ };
-const SUB = { home: [['home', 'Your picture'], ['cases', 'Cases'], ['workshop', 'Workshop']], drills: [['drills', 'Cards'], ['reflex', 'From memory'], ['mock', 'Mock interview']] };
+const SUB = { home: [['home', 'My picture'], ['cases', 'Cases'], ['workshop', 'Workshop']], drills: [['drills', 'Cards'], ['reflex', 'From memory'], ['mock', 'Mock interview']] };
 function nav() {
   const v = location.hash.slice(1), g = find(v.replace(/^res-/, '')) ? 'start' : Object.keys(GROUPS).find(k => GROUPS[k].test(v)) || 'start', sub = document.getElementById('subnav');
   document.querySelectorAll('#dock a').forEach(a => a.hash === '#' + g ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   sub.hidden = !SUB[g]; if (SUB[g]) sub.replaceChildren(...SUB[g].map(([h, t]) => RB.el('a', { href: '#' + h, textContent: t, ...(v === h ? { ariaCurrent: 'page' } : {}) })));
 }
 addEventListener('hashchange', () => setTimeout(nav, 0)); setTimeout(nav, 0);
-window.RPATH = { PARTS, FLOW, steps, flat, find, after, paint, nav };
+window.RPATH = { PARTS, FLOW, steps, flat, find, after, paint, nav, repaint: () => again() };
 }

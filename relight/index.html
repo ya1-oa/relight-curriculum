@@ -131,7 +131,7 @@ textarea.ed,#rxbox textarea{font:14px/1.55 var(--mono)!important;background:#040
 #steps li .won{font:12px var(--mono);color:var(--green);margin-left:8px}
 #steps li .src{font-family:var(--read);font-size:15px}
 .q{font:italic 18px/1.5 var(--read)!important;color:var(--amber)!important}
-@media (max-width:620px){body{font-size:16.5px;padding-bottom:84px}#dock{left:8px;right:8px;transform:none;max-width:none}#dock a{flex:1;padding:5px 2px;font-size:11.5px;letter-spacing:.03em}#dock a small{display:none}#hud .brand small{display:none}}
+@media (max-width:620px){body{font-size:16.5px;padding-bottom:84px}#dock{left:8px;right:8px;transform:none;max-width:none}#dock a{flex:1 1 auto;padding:5px 2px;font-size:11px;letter-spacing:.02em}#dock a small{display:none}#hud .brand small{display:none}}
 </style>
 </head><body>
 
@@ -142,12 +142,12 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 #meter{font:14px/1.5 var(--mono);color:var(--amber);min-height:3em;margin:8px 0}
 </style>
 <div id="hud"><a href="#start" class="brand">RELIGHT<small>field book</small></a><span id="where" class="mono"></span><span id="hudR"></span></div>
-<nav id="dock" aria-label="Sections"><a href="#start">START<small>your next step</small></a><a href="#residency">COURSE<small>all modules</small></a><a href="#home">ENGINE<small>cases</small></a><a href="#drills">PRACTICE<small>interview</small></a><a href="#progress">PROGRESS<small>backup</small></a></nav>
+<nav id="dock" aria-label="Sections"><a href="#start">START<small>your next step</small></a><a href="#residency">COURSE<small>all modules</small></a><a href="#home">RENDERER<small>your engine</small></a><a href="#drills">PRACTICE<small>interview</small></a><a href="#progress">PROGRESS<small>backup</small></a></nav>
 <div id="subnav" hidden></div>
 <style>
 a.gobig,a.gobig:hover{color:#022014!important}#respage{border-top:0!important;margin-top:0!important}
 #subnav{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(4vw,14px) 0;max-width:1100px;margin:auto}#subnav a{padding:9px 14px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px}#subnav a[aria-current]{border-color:var(--green);color:var(--green)}
-#startv h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:0 0 12px}#startv .next{border:1px solid var(--green);border-radius:8px;padding:18px;margin:22px 0 28px;background:rgba(57,255,160,.05);max-width:68ch}#startv .next h2{margin:2px 0 6px}#startv .next p{margin:6px 0}
+#startv h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:0 0 12px}#startv .next{border:1px solid var(--green);border-radius:8px;padding:18px;margin:22px 0 28px;background:rgba(57,255,160,.05);max-width:68ch}#startv .mine{border-color:var(--amber);background:rgba(255,178,36,.05)}#startv .mine .gobig{background:var(--amber)}#startv .mine .pbar i{background:var(--amber)}#startv .next h2{margin:2px 0 6px}#startv .next p{margin:6px 0}
 .gobig{display:block;text-align:center;background:var(--green);color:#022014;font:600 19px var(--ui);padding:15px 18px;border-radius:6px;border:0;text-decoration:none;margin-top:14px;width:100%;box-sizing:border-box;cursor:pointer}
 .how li{margin:9px 0}.pbar{display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 2px}.pbar i{display:block;height:100%;background:var(--green)}
 .ppart{border-top:1px solid var(--line);padding:4px 0;max-width:68ch}.ppart summary{padding:12px 0;cursor:pointer}.ppart summary small{color:var(--dim);font-size:14px}
@@ -156,7 +156,7 @@ a.gobig,a.gobig:hover{color:#022014!important}#respage{border-top:0!important;ma
 </style>
 <section class="band" id="startv"><div class="in" id="startbox"></div></section>
 <section class="band" id="home"><div class="in">
-<p class="part">The engine · your picture</p>
+<p class="part">Your ASCII renderer</p>
 <h1>TRIPLE BLACK, drawn by your engine</h1>
 <p>This picture is drawn by your own <code>frame(s)</code> from the workshop, with your functions from every case you have solved. Until you change it, the workshop’s short starter file is what runs. The list below names each part of the TRIPLE BLACK home page, and the case that teaches it.</p>
 <canvas id="hout" role="img" aria-label="Your home page, drawn in letters by your own code"></canvas>
@@ -817,7 +817,7 @@ Runs: ${S.runs}. Clues used: ${S.clues}. ${S.passed?'Passed '+S.passed+'.':'Stil
 
 window.RB={$,el,jump,sect,copy,num,today,day,keysRow,case1:()=>S,go:v=>location.hash=v};
 fill();drawLamp(new Array(48*18*2).fill(0));
-(async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/c001').get();const d=s.exists&&s.data();if(d&&d.updated>S.updated&&!touched){S={...blank,...JSON.parse(JSON.stringify(d))};fill();say('Loaded your saved work')}else if(S.updated)push()}catch{db=null}})();
+(async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.doc('notes/c001').get();const d=s.exists&&s.data();if(d&&d.updated>S.updated&&!touched){S={...blank,...JSON.parse(JSON.stringify(d))};fill();window.RPATH?.repaint();say('Loaded your saved work')}else if(S.updated)push()}catch{db=null}})();
 }</script>
 <script src="cases.js"></script>
 <script src="cases2.js"></script>

@@ -405,7 +405,7 @@ $('eps').append(...CASES.map(c=>el('li',{},el('b',{textContent:c.t+'. '}),c.q)))
 show(location.hash.slice(1)||'start');
 
 (async()=>{try{db=await window.claude?.use?.('db');if(!db)return;const s=await db.collection('notes').get();let ch=false;for(const d of s.docs){const id=d.id,v=d.data();if(id==='c001'||!v||!/^(c\d{3}|main)$/.test(id))continue;if((v.updated||0)>rec(id).updated&&!dirty.has(id)){Object.assign(rec(id),JSON.parse(JSON.stringify(v)));ch=true}}
-  if(ch){if(!Array.isArray(W.files)||!W.files.length)W.files=[{name:'main',code:W.code||MAIN}];tabs();if(open)renderCase(open);route();loaded();say('Loaded your saved work')}
+  if(ch){if(!Array.isArray(W.files)||!W.files.length)W.files=[{name:'main',code:W.code||MAIN}];tabs();if(open)renderCase(open);route();loaded();window.RPATH?.repaint();say('Loaded your saved work')}
   for(const id in REC)if(REC[id].updated&&!s.docs.some(d=>d.id===id&&(d.data().updated||0)>=REC[id].updated))push(id)}catch{db=null}})();
 }
 
