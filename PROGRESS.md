@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0048 (2026-12-29, branch `cp-0052`, from main at the merge of PR #55)
+- done: all 74 modules: new task text and a first step for 411 of the 428 exercises (the other 17 are recordings, GitHub tools and two in S2 that already explain themselves); the last question in plain words for most modules and what it takes to be finished as a list for all; 17 of the 41 problem sets begin with the words and formulas they need, and 48 questions that sent the reader to a lecture now contain everything themselves. Files `tasks1.js`, `tasks2.js`, `lastq.js`, `psq.js`. Contracts, checks, ids, answers and worked solutions unchanged.
+- tests: steps.py 1,779 steps at 390 and 1280 px, problems 0; stages.py 285 stages at 390 px, problems 0; flow, audit, stages.mjs, tag and heading checks clean; F1b lab run in the page.
+- not checked: a real phone; the reworded questions by a second person; worked solutions still name lectures in places.
+- blockers: B1 and B9 open.
+- next contract: read the longer explanations, hints and lists in the exercises, and the worked solutions of the problem sets, some of which still name lectures, and bring them to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0047 (2026-12-26, branch `cp-0051`, from main at the merge of PR #54)
 The worked examples and the lists of common mistakes of 52 modules are written anew: examples1.js (P1, P4, P3, P2, B4, C2, X3, Z1b, B2, B3, B1, B5, B6, C1, C3, C4, C5, Z1, A1 to A3) and examples2.js (the Rust modules, X1, X2, H1, H2, G1 to G5, T0, T1, K1, K4, J1 to J4, Z2, D0). Left as they were, since they already work an example by hand in plain steps: S1 to F5, N1 to N5, N8, N9 and E1 to E4. Unchanged everywhere: the exercise instructions, contracts, labs, problem sets and last questions. Checked: new programs run in the page or compiled here, 1,779 steps at 390 and 1280 px and 285 stages without a problem. Not checked: as at CP-0046.
 - blockers: B1 and B9 open.
