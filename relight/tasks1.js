@@ -1,7 +1,7 @@
 // The tasks of the exercises, written anew (CP-0048), parts 1 to 6: what you build, with an example, and how to begin.
 // X(id, task, first step). Contracts, checks, hints and solutions are elsewhere and stay as they are.
 {
-const X = window.TASK = (id, task, first) => { for (const m in window.RES) { const e = window.RES[m].ex.find(e => e.id === id); if (e) { e.task = task; if (first) e.first = first; return } } throw new Error('no exercise ' + id) };
+const X = window.TASK = (id, task, first) => { for (const m in window.RES) { const e = window.RES[m].ex.find(e => e.id === id); if (e) { if (e.rubric) e.given = e.task; e.task = task; if (first) e.first = first; return } } throw new Error('no exercise ' + id) };
 
 /* ---------- Part 1 ---------- */
 X('S1-1', `Look into a file with your own eyes. You write three small functions: one turns a number into another base (13 becomes <code>1101</code>), one turns a character into its bytes, and one prints bytes in neat rows, as a hex viewer does.`, `Open the lab and write only the first function. Try it with 13 and base 2. Then press Run part 1 and read what the first red line says.`);
