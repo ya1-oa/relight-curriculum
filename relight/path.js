@@ -172,6 +172,7 @@ const FLOW = {
 };
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
 const cache = {};
+Object.assign(window.PROJ || {}, window.PROJ_BOOK);
 // The steps of a module: [{key, title, kind}]. Keys are stored with the learner's progress, so they must stay stable.
 function steps(id) {
   if (cache[id]) return cache[id];
@@ -181,13 +182,14 @@ function steps(id) {
   all.set('x', { title: 'Another problem, worked out', kind: 'read' }); all.set('t', { title: 'Common mistakes', kind: 'read' });
   r.ex.forEach(e => all.set(e.id, { title: e.title, kind: /GitHub/.test(e.title) ? 'project' : e.script || e.code ? 'build' : 'practice' }));
   all.set('v', { title: 'Before you go on', kind: 'check' });
-  const want = (FLOW[id] || '').split(' ').filter(Boolean).map(k => /^\d+$/.test(k) ? 'l' + k : k), bad = want.filter(k => !all.has(k));
+  if (r.book) { all.delete('x'); all.delete('t') } // a module written as a book has no separate example or list of mistakes
+  const want = (r.order || FLOW[id] || '').split(' ').filter(Boolean).map(k => /^\d+$/.test(k) ? 'l' + k : k), bad = want.filter(k => !all.has(k));
   if (bad.length) throw new Error(`the order of ${id} names steps that don't exist: ${bad}`);
   const rest = [...all.keys()].filter(k => k !== 'o' && k !== 'v' && !want.includes(k));
   const order = ['o', ...want.filter(k => k !== 'v'), ...rest, 'v'];
   // The stages of the project (project.js) stand between the lessons. p1, p2, ... are their keys.
   const J = window.PROJ?.[id], last = all.size && [...all.values()].some(s => s.kind === 'project') ? 1 : 0;
-  J?.stages.forEach(([k, t], i) => { const key = 'p' + (i + 1), at = order.indexOf(k); if (at < 0) throw new Error(`the project of ${id} names a step that doesn't exist: ${k}`); if (i && at < order.indexOf('p' + i)) throw new Error(`stage ${i + 1} of ${id} would come before stage ${i}`); let j = at + 1; while (/^p\d/.test(order[j])) j++; order.splice(j, 0, key); all.set(key, { title: `${J.name}, stage ${i + 1} of ${J.stages.length + last}: ${t}`, kind: 'project' }) });
+  J?.stages.forEach(([k, t], i) => { const key = 'p' + (i + 1), at = order.indexOf(k); if (at < 0) throw new Error(`the project of ${id} names a step that doesn't exist: ${k}`); if (i && at < order.indexOf('p' + i)) throw new Error(`stage ${i + 1} of ${id} would come before stage ${i}`); let j = at + 1; while (/^p\d/.test(order[j])) j++; order.splice(j, 0, key); all.set(key, { title: r.book ? `${J.name}: ${t}` : `${J.name}, stage ${i + 1} of ${J.stages.length + last}: ${t}`, kind: 'project' }) });
   return cache[id] = order.map(k => ({ key: k, ...all.get(k) }));
 }
 const flat = PARTS.flatMap(([part, , items], p) => items.map(([id, name, what]) => ({ id, name, what, part, p }))).map((x, i) => ({ ...x, n: i + 1 }));
@@ -219,7 +221,7 @@ function paint(api) {
     el('h1', { textContent: 'Learn computer science by building things' }),
     el('p', { textContent: `One project after the other, ${flat.length} in all. Each is cut into short steps: you read a little, try it at once, and add one more piece to the project.` }),
     el('div', { className: 'next' }, el('p', { className: 'part', textContent: fresh ? 'Start here' : 'Go on here' }), el('h2', { textContent: `Project ${cur.n}: ${cur.name}` }), el('p', { textContent: cur.what }),
-      el('p', { className: 'src', textContent: `Step ${at + 1} of ${st.length}: ${st[at].title}` }), a ? bar(a, b) : '',
+      el('p', { className: 'src', textContent: `${window.RES[cur.id].book ? 'Page' : 'Step'} ${at + 1} of ${st.length}: ${st[at].title}` }), a ? bar(a, b) : '',
       el('a', { className: 'gobig', href: '#res-' + cur.id, textContent: fresh ? 'Start' : 'Continue' })),
     renderer(),
     el('h3', { textContent: 'How it works' }),

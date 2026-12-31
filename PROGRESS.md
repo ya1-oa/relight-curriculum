@@ -4,6 +4,16 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0049 (2026-12-31, branch `cp-0053`, from main at the merge of PR #56)
+- why: the user said that the course still reads like AI text and isn't a proper page-by-page course, and asked for his own prose and the textbooks as the model.
+- done: S1, S2 and S3 written from scratch as books: 35, 35 and 31 pages, each page going on where the last one stopped, with labs, problem sets and project stages as pages in the same text. Files `book1.js` to `book3.js`; `BOOK(id, …)` replaces why, lesson, order, tasks and project. A module with `book` has no separate worked example and list of mistakes; those are in the text. Labs, checks, problem-set questions, answers and exercise ids unchanged.
+- tests: all programs in the three modules run in the page; labs S1 to S3 with the starter (all parts fail) and the solution (all pass); their problem sets; steps.py 1,801 steps at 390 and 1280 px, problems 0; stages.py 285 stages, problems 0; audit, stages.mjs, flow, tags and headings clean. The Boeing directive, the UTF-8 letter, the Babington plot and the Dropbox article were looked up.
+- not checked: a real phone. Most links weren't opened again. The other 71 modules are still in the old voice.
+- blockers: B1 and B9 open.
+- next contract: rewrite F1 and F1b as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0048 (2026-12-29, branch `cp-0052`, from main at the merge of PR #55)
 - done: all 74 modules: new task text and a first step for 411 of the 428 exercises (the other 17 are recordings, GitHub tools and two in S2 that already explain themselves); the last question in plain words for most modules and what it takes to be finished as a list for all; 17 of the 41 problem sets begin with the words and formulas they need, and 48 questions that sent the reader to a lecture now contain everything themselves. Files `tasks1.js`, `tasks2.js`, `lastq.js`, `psq.js`. Contracts, checks, ids, answers and worked solutions unchanged.
 - tests: steps.py 1,779 steps at 390 and 1280 px, problems 0; stages.py 285 stages at 390 px, problems 0; flow, audit, stages.mjs, tag and heading checks clean; F1b lab run in the page.
