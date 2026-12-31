@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0050 (2026-12-31, branch `cp-0054`, from main at the merge of PR #57)
+- F1 (memspeed) and F1b (pipeview) rewritten as books: `relight/book4.js` (32 pages of text, 46 steps) and `relight/book5.js` (24 pages of text, 36 steps).
+- BOOKKIT has OLD, box, c and tab now; BOOK stops with an error if an exercise has no new text.
+- checks: all 19 programs run in the page; labs F1 and F1b fail with the starter and pass with the solutions (toollab was not run again, its code is unchanged); problem sets 21/21 and 22/22; page walk at 390 and 1280 px, 0 problems; stages, audit, terms clean.
+- blockers: B1 and B9 open.
+- next contract: rewrite F2a, F2 and F2b as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0049 (2026-12-31, branch `cp-0053`, from main at the merge of PR #56)
 - why: the user said that the course still reads like AI text and isn't a proper page-by-page course, and asked for his own prose and the textbooks as the model.
 - done: S1, S2 and S3 written from scratch as books: 35, 35 and 31 pages, each page going on where the last one stopped, with labs, problem sets and project stages as pages in the same text. Files `book1.js` to `book3.js`; `BOOK(id, …)` replaces why, lesson, order, tasks and project. A module with `book` has no separate worked example and list of mistakes; those are in the text. Labs, checks, problem-set questions, answers and exercise ids unchanged.

@@ -5,12 +5,20 @@ const run = (ask, code) => `<pre class="run" data-ask="${ask}">\n${code.trim()}\
 const more = t => `<p class="more">More: ${t}</p>`;
 const a = (u, t) => `<a href="${u}">${t}</a>`;
 const ask = (q, ans, next) => `<details class="ask"><summary>“${q}”</summary><p>${ans}</p><p><b>What they may ask next.</b> ${next}</p></details>`;
-window.BOOKKIT = { run, more, a, ask };
+// OLD(module) gives the programs and tables of the text that a book replaces, so that measured output is taken over unchanged.
+const OLD = id => { const h = window.RES[id].lesson, all = re => [...h.matchAll(re)].map(m => m[0]); return { pre: all(/<pre[\s\S]*?<\/pre>/g), tab: all(/<div class="scroll"><table[\s\S]*?<\/table><\/div>/g) } };
+const box = (sum, t) => `<details><summary>${sum}</summary><p>${t}</p></details>`;
+const c = t => `<pre>\n${t.trim()}\n</pre>`;
+const tab = (head, rows) => `<div class="scroll"><table class="tb">${head ? `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+window.BOOKKIT = { run, more, a, ask, OLD, box, c, tab };
 
 window.BOOK = (id, b) => {
+  const odd = window.RES[id].ex.filter(e => !b.tasks[e.id]).map(e => e.id); if (odd.length) throw new Error(id + ' has no new text for ' + odd);
+ 
   const r = window.RES[id]; r.book = true; r.why = b.why; r.lesson = b.lesson; r.order = b.order;
-  for (const [k, t] of Object.entries(b.tasks)) { const e = r.ex.find(e => e.id === k); if (!e) throw new Error('no exercise ' + k); e.first = ''; delete e.teach; Object.assign(e, t) }
+  for (const [k, t] of Object.entries(b.tasks)) { const e = r.ex.find(e => e.id === k); if (!e) throw new Error('no exercise ' + k); e.first = ''; delete e.teach; delete e.example; Object.assign(e, t) }
   window.PROJ_BOOK = { ...window.PROJ_BOOK, [id]: b.project };
+  if (b.viva) r.viva = { ...r.viva, q: b.viva };
 };
 
 BOOK('S1', {
