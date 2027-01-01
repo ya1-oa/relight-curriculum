@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0057 (2026-12-31, branch `cp-0061`, from main at the merge of PR #64)
+- parts 9 and 10 (A1 askmynotes, A2 careful agent, A3 judge; R0 wordcount, R1 framepeek, R6 skies, R7 purse, R2 lampd, R8 benchbook, R10 saferun, R11 wordcount 1.0, R3 notary, R5 pocketdb, R9 faster, R4 Diaspora) rewritten as books in book26.js to book29.js. book1.js has a helper, rust, for the Rust programs with their Playground links.
+- checks: all Python programs of the fifteen books ran in the page without errors; the Rust programs are the old ones, unchanged; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged).
+- not checked: a real phone; the Playground links were not opened.
+- blockers: B1 and B9 open.
+- next contract: rewrite X1, X2, H1 and H2 as books, then G1, G2, T1, T0, G3, G4 and G5, then K1, K4, J1 to J4, Z2 and D0, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0056 (2026-12-31, branch `cp-0060`, from main at the merge of PR #63)
 - part 8 (B1 chronoscope, B4 jobboard, B5 shrinker, B6 vault, C1 one command, C2 cloudplan, C3 jobs, C4 badline, C5 fire drill, Z1 design book, Z1b arcade backend) rewritten as books in book21.js to book25.js. Z1-1, C3-5 and Z1b-5 now carry their own situation in the task, since they had leaned on other modules.
 - checks: all programs of the eleven books ran in the page without errors; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged).
