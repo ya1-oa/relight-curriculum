@@ -57,7 +57,10 @@ const PARTS = [
   ['W3', 'onetable', 'One DynamoDB table, designed from its questions.'],
   ['W4', 'nightshift', 'Work in the background that nothing can make it lose.'],
   ['W5', 'blueprint', 'A small Terraform of your own.'],
-  ['W6', 'steward', 'A tiny Kubernetes that puts back what you kill.']]],
+  ['W6', 'steward', 'A tiny Kubernetes that puts back what you kill.'],
+  ['W7', 'lookout', 'A service that you can ask what’s wrong with it.'],
+  ['W8', 'evacuation', 'A zone, a customer and a region go missing, and you stay up.'],
+  ['W9', 'receipt', 'What your project costs before it runs, and where a bill comes from.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],
