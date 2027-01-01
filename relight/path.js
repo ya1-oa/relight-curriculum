@@ -51,6 +51,13 @@ const PARTS = [
   ['C5', 'Reliability', 'Budgets for errors, alerts and restores.'],
   ['Z1', 'System design', 'Estimate, decide, and defend a design.'],
   ['Z1b', 'arcade backend', 'A limiter, a leaderboard and a matchmaker.']]],
+ ['The cloud', 'AWS from the inside: what happens under load, where the data lives, how machines are described and watched, and what it all costs.', [
+  ['W1', 'frontdoor', 'A load balancer that survives a bad day.'],
+  ['W2', 'nearby', 'A cache that can be emptied, and can’t be made to lie.'],
+  ['W3', 'onetable', 'One DynamoDB table, designed from its questions.'],
+  ['W4', 'nightshift', 'Work in the background that nothing can make it lose.'],
+  ['W5', 'blueprint', 'A small Terraform of your own.'],
+  ['W6', 'steward', 'A tiny Kubernetes that puts back what you kill.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],
@@ -156,7 +163,7 @@ function paint(api) {
     ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),
     el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
-    el('p', { className: 'src' }, 'The first eight parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+    el('p', { className: 'src' }, 'The first nine parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
 }
 
 // The five tabs. Older views belong to one of them, and get a second row of links.

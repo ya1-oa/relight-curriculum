@@ -4,6 +4,17 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0059 (2027-01-01, branch `cp-0063`, from main at the merge of PR #66)
+- why: on 2027-01-01 the user asked for the best possible course with system and infrastructure design, AWS and distributed systems, with nothing unfinished. C2 was the only project on AWS.
+- done: a new part, The cloud, with six new modules, each a book with exercises that are checked in the page: W1 load balancing and overload (`book35.js`, which also has NEWMOD, for modules without an older text), W2 caching (`book36.js`), W3 DynamoDB (`book37.js`), W4 functions, queues and events (`book38.js`), W5 infrastructure as code (`book39.js`), W6 Kubernetes (`book40.js`). Level L15. 80 projects on the path.
+- read in full for them: Amazon Builders' Library on retries, load shedding and caching; most of its article on health checks; Google SRE chapters 20 to 22; Scaling Memcache at Facebook; the DynamoDB paper without its section on benchmarks. Read in part: the DynamoDB, Lambda, SQS and Elastic Load Balancing guides, RFC 9111, Terraform's developer documents, the Kubernetes pages on controllers, scheduling, probes, deployments and resources.
+- tests: every exercise with code has a reference solution (private/cl) that passes all checks, and the stub fails; every program in the text ran in the page; page walks; the full check.
+- not checked: nothing was deployed to AWS, and no Kubernetes cluster or Terraform was run; a real phone.
+- blockers: B1 and B9 open.
+- next contract: write W7 observability, W8 regions and failure, W9 the bill, E5 a store on Raft in shards, E6 batch and streams, and Z3 a casebook of system designs, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0058 (2026-12-31, branch `cp-0062`, from main at the merge of PR #65)
 - done: parts 11 to 14 written as books: X1, X2, H1, H2 (`book30.js`), G1, G2, T1, T0 (`book31.js`), G3, G4, G5 (`book32.js`), K1, K4, J1, J2 (`book33.js`), J3, J4, Z2, D0 (`book34.js`). With that, all 74 modules on the path are books. `BOOKKIT.cpp` shows a C++ program with its question and build line. FLOW is gone from path.js: each book carries its own order. Contracts, checks, labs, answers and exercise ids unchanged.
 - tests: every Python and JavaScript program of these 19 modules ran in the page without an error; the seven C++ programs were compiled with g++ and run as shown; page walk of all 19 modules; stage, audit and term checks; internal links; no page errors.
