@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0056 (2026-12-31, branch `cp-0060`, from main at the merge of PR #63)
+- part 8 (B1 chronoscope, B4 jobboard, B5 shrinker, B6 vault, C1 one command, C2 cloudplan, C3 jobs, C4 badline, C5 fire drill, Z1 design book, Z1b arcade backend) rewritten as books in book21.js to book25.js. Z1-1, C3-5 and Z1b-5 now carry their own situation in the task, since they had leaned on other modules.
+- checks: all programs of the eleven books ran in the page without errors; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged).
+- not checked: a real phone; the links were not reopened.
+- blockers: B1 and B9 open.
+- next contract: rewrite A1, A2 and A3 as books, then R0, R1, R6, R7, R2, R8, R10, R11, R3, R5, R9 and R4, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0055 (2026-12-31, branch `cp-0059`, from main at the merge of PR #62)
 - part 7 (B2 inspector, B3 ledger, E1 keepdb, E2 packrow, E3 cartstore, E4 historian) rewritten as books in book18.js, book19.js and book20.js.
 - checks: all 64 programs of the six books ran in the page without errors; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged; no solutions at hand for simpledb).
