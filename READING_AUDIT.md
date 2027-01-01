@@ -70,3 +70,24 @@ Fetch a source with curl and read its text to the last line. A file that the rea
 
 ## 6. Private solutions
 Saved in the claude.ai Project under `relight-private/`: treelab, the solutions and broken variants of all labs written since CP-0006, and second solutions for dslab, graphlab, mathlab, perflab and seclab. HANDOFF.md says that the first solutions of the nine labs from 2026-12-20 are there too, but the Project doesn’t list them. For simpledb, netlab, txlab, pbkv, xvthreads and xvkernel no solution is at hand, so their checkers can’t be tested again until one is written.
+
+## 7. The cloud and Large systems (W1 to W9, E5, E6, Z3; CP-0059 to CP-0061)
+
+| Source | Modules | Read |
+|---|---|---|
+| Amazon Builders' Library: retries; load shedding; caching; shuffle sharding | W1, W2, W8 | full |
+| Amazon Builders' Library: health checks; static stability | W1, W8 | partial (most of each) |
+| Google SRE book, chapters 6, 20, 21, 22 | W1, W7 | full |
+| SRE workbook, alerting on SLOs | W7 | partial |
+| Scaling Memcache at Facebook | W2 | full |
+| DynamoDB (ATC 2022) | W3 | full, without the benchmarks |
+| AWS guides: DynamoDB, Lambda, SQS, Elastic Load Balancing, disaster recovery, fault isolation, cells, S3 multipart upload | W1, W3, W4, W8, Z3 | partial |
+| AWS price files, US East (N. Virginia), December 2026 | W9 | the prices that are named |
+| Terraform's core documents; Kubernetes pages | W5, W6 | partial |
+| Prometheus on histograms; OpenTelemetry overview | W7 | partial |
+| Raft, extended version | E5 | sections 1 to 8 in full |
+| MIT 6.5840, lab 5 | E5 | full; labs 3 and 4 were only looked through |
+| MapReduce (2004) | E6 | sections 1 to 4 (4 in part) |
+| The Dataflow Model (2015) | E6 | sections 1 to 2.3 |
+| Kafka, design | E6 | the parts on consumers and delivery |
+| Discord's two articles; notes on Twitter's timelines; Stripe on Ledger and idempotency; RFC 8216; H3 overview | Z3 | partial |

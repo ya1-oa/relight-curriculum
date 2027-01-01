@@ -61,6 +61,10 @@ const PARTS = [
   ['W7', 'lookout', 'A service that you can ask what’s wrong with it.'],
   ['W8', 'evacuation', 'A zone, a customer and a region go missing, and you stay up.'],
   ['W9', 'receipt', 'What your project costs before it runs, and where a bill comes from.']]],
+ ['Large systems', 'Many machines that act like one: a store that survives its servers, results from data that never ends, and the designs that interviewers ask for.', [
+  ['E5', 'tidewater', 'Servers that agree, and pieces that move while people write.'],
+  ['E6', 'rivercount', 'The same number from a pile and from a river that never ends.'],
+  ['Z3', 'casebook', 'Chat, feed, tickets, rides, video and money: the hard place of each.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],
@@ -166,7 +170,7 @@ function paint(api) {
     ...PARTS.map(([t, d], p) => { const xs = flat.filter(x => x.p === p), box = el('details', { className: 'ppart', open: p === cur.p }, el('summary', {}, el('b', { textContent: `Part ${p + 1}. ${t}` }), el('small', { textContent: ` ${xs.length} projects` })), el('p', { textContent: d }), el('ol', { className: 'plist' }, ...xs.map(item))); return box }),
     el('h3', { textContent: 'Not sure where to begin?' }),
     el('p', {}, 'Begin with project 1. If you can already explain everything in it, take the ', el('a', { href: '#res-D0', textContent: '45-minute test' }), '. It shows what you can skip.'),
-    el('p', { className: 'src' }, 'The first nine parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
+    el('p', { className: 'src' }, 'The first ten parts are what most interviews ask for. After them you can choose: Rust, games or pictures can also come in another order. Looking for one subject? See ', el('a', { href: '#residency', textContent: 'all modules' }), '. And there is ', el('a', { href: '#drills', textContent: 'practice for interviews' }), '.'));
 }
 
 // The five tabs. Older views belong to one of them, and get a second row of links.

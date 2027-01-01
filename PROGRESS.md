@@ -4,6 +4,16 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0061 (2027-01-01, branch `cp-0065`, from main at the merge of PR #68)
+- why: the second new part that was promised on 2027-01-01.
+- done: a new part, Large systems: E5 a store on Raft, in shards (`book44.js`), E6 batch and streams (`book45.js`), Z3 a casebook of designs: chat, feed, tickets, rides, video, money (`book46.js`). The old plans of E5 and E6 are gone from `data.js` and `hardware.js`. 86 projects on the path, in 16 parts. READING_AUDIT.md, section 7, says what was read and how much of it.
+- tests: E5-1 runs 300 simulated nights with lost, doubled and late messages and crashes; five of six deliberately broken versions fail there, and the sixth fails at the check written for it. Every exercise with code has a reference solution that passes in the page's own runner, and the stub fails. All programs in the text ran; page walks; the full check; 390 pixels wide without sideways scrolling.
+- not checked: a real phone; real clusters.
+- blockers: B1 and B9 open.
+- next contract: write, if the user wants them, the modules that are still only plans, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0060 (2027-01-01, branch `cp-0064`, from main at the merge of PR #67)
 - why: the rest of the part on the cloud.
 - done: W7 metrics, traces, logs and alerts (`book41.js`), W8 zones, regions, cells and disasters (`book42.js`), W9 the bill (`book43.js`). 83 projects on the path.
