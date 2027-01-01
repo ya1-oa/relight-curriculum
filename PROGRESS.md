@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0058 (2026-12-31, branch `cp-0062`, from main at the merge of PR #65)
+- done: parts 11 to 14 written as books: X1, X2, H1, H2 (`book30.js`), G1, G2, T1, T0 (`book31.js`), G3, G4, G5 (`book32.js`), K1, K4, J1, J2 (`book33.js`), J3, J4, Z2, D0 (`book34.js`). With that, all 74 modules on the path are books. `BOOKKIT.cpp` shows a C++ program with its question and build line. FLOW is gone from path.js: each book carries its own order. Contracts, checks, labs, answers and exercise ids unchanged.
+- tests: every Python and JavaScript program of these 19 modules ran in the page without an error; the seven C++ programs were compiled with g++ and run as shown; page walk of all 19 modules; stage, audit and term checks; internal links; no page errors.
+- not checked: a real phone; external links not reopened; Unity, Unreal, Luau and Blender snippets weren't run; labs and problem sets not run again (unchanged).
+- blockers: B1 and B9 open.
+- next contract: read 6.042J chapters 6, 7, 9 to 15, 20 and 21 and compare F2, F3 and F4 with them, then reword the worked solutions that still name lectures, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0057 (2026-12-31, branch `cp-0061`, from main at the merge of PR #64)
 - parts 9 and 10 (A1 askmynotes, A2 careful agent, A3 judge; R0 wordcount, R1 framepeek, R6 skies, R7 purse, R2 lampd, R8 benchbook, R10 saferun, R11 wordcount 1.0, R3 notary, R5 pocketdb, R9 faster, R4 Diaspora) rewritten as books in book26.js to book29.js. book1.js has a helper, rust, for the Rust programs with their Playground links.
 - checks: all Python programs of the fifteen books ran in the page without errors; the Rust programs are the old ones, unchanged; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged).

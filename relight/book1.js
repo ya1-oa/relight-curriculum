@@ -13,7 +13,9 @@ const tab = (head, rows) => `<div class="scroll"><table class="tb">${head ? `<th
 const runjs = (ask, code) => run(ask, code).replace('data-ask', 'data-lang="js" data-ask');
 // rust(question, pre): an old Rust program with its question and a link that opens it in the Playground.
 const rust = (q, pre) => { const code = pre.replace(/^<pre[^>]*>\n?|<\/pre>$/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim() + '\n'; return `<p class="snip-ask"><b>Before you run it: </b>${q}</p>${pre}<p class="more"><a href="https://play.rust-lang.org/?version=stable&amp;mode=debug&amp;edition=2021&amp;code=${encodeURIComponent(code).replace(/'/g, '%27')}">Run it in the Rust Playground</a></p>` };
-window.BOOKKIT = { runjs, run, more, a, ask, OLD, box, c, tab, rust };
+// cpp(question, pre, extra flags): an old C++ program with its question and the line that builds it.
+const cpp = (q, pre, x = '') => `<p class="snip-ask"><b>Before you run it: </b>${q}</p>${pre}<p class="more">Save it as <code>try.cpp</code>, and then: <code>g++ -std=c++20 -Wall ${x}try.cpp -o try &amp;&amp; ./try</code></p>`;
+window.BOOKKIT = { runjs, run, more, a, ask, OLD, box, c, tab, rust, cpp };
 
 window.BOOK = (id, b) => {
   const odd = window.RES[id].ex.filter(e => !b.tasks[e.id]).map(e => e.id); if (odd.length) throw new Error(id + ' has no new text for ' + odd);
