@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0055 (2026-12-31, branch `cp-0059`, from main at the merge of PR #62)
+- part 7 (B2 inspector, B3 ledger, E1 keepdb, E2 packrow, E3 cartstore, E4 historian) rewritten as books in book18.js, book19.js and book20.js.
+- checks: all 64 programs of the six books ran in the page without errors; steps at 390 and 1280 px, stages, audit, flow, order, tags, look and terms clean. The labs and problem sets of these modules were not run again (contracts and checks unchanged; no solutions at hand for simpledb).
+- not checked: a real phone; the links were not reopened.
+- blockers: B1 and B9 open.
+- next contract: rewrite B1, B4, B5, B6, C1 to C5, Z1 and Z1b as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0054 (2026-12-31, branch `cp-0058`, from main at the merge of PR #61)
 - N3 (minish), N4 (tinygit), N8 (minigrep), N5 (tinyhttpd), N9 (tinydns), N2 (mylang), N1 (wasmc) and X3 (calc) rewritten as books: `relight/book14.js` to `book17.js` (118 pages of text).
 - checks: all programs run in the page; steps at 390 and 1280 px 0 problems; stages, audit clean. Labs, problem sets and answers are unchanged and were not run again.
