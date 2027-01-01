@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0054 (2026-12-31, branch `cp-0058`, from main at the merge of PR #61)
+- N3 (minish), N4 (tinygit), N8 (minigrep), N5 (tinyhttpd), N9 (tinydns), N2 (mylang), N1 (wasmc) and X3 (calc) rewritten as books: `relight/book14.js` to `book17.js` (118 pages of text).
+- checks: all programs run in the page; steps at 390 and 1280 px 0 problems; stages, audit clean. Labs, problem sets and answers are unchanged and were not run again.
+- blockers: B1 and B9 open.
+- next contract: rewrite B2, B3, E1, E2, E3 and E4 as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0053 (2026-12-31, branch `cp-0057`, from main at the merge of PR #60)
 - P1 (csvdoctor), P4 (remindme), P3 (livesearch) and P2 (fetchmany) rewritten as books: `relight/book12.js`, `book13.js` (14, 13, 13 and 14 pages of text).
 - Repaired: the change to be reviewed in P4-4 had lost its code, which stood in the list “You are done when”. It is back in the exercise.
