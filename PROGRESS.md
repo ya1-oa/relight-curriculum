@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0053 (2026-12-31, branch `cp-0057`, from main at the merge of PR #60)
+- P1 (csvdoctor), P4 (remindme), P3 (livesearch) and P2 (fetchmany) rewritten as books: `relight/book12.js`, `book13.js` (14, 13, 13 and 14 pages of text).
+- Repaired: the change to be reviewed in P4-4 had lost its code, which stood in the list “You are done when”. It is back in the exercise.
+- checks: all 28 programs run in the page; steps at 390 and 1280 px 0 problems; stages, audit clean. Contracts, checks and answers are unchanged.
+- blockers: B1 and B9 open.
+- next contract: rewrite N3, N4, N8, N5, N9, N2, N1 and X3 as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0052 (2026-12-31, branch `cp-0056`, from main at the merge of PR #59)
 - F3 (dupes), F4 (route) and F5 (roundtrip) rewritten as books: `relight/book9.js`, `book10.js`, `book11.js` (22, 28 and 24 pages of text).
 - checks: all 25 programs run in the page; problem sets F3-7, F4-7, F5-5 12/12 each; steps at 390 and 1280 px 0 problems; stages, audit clean. The labs are unchanged and were not run again.

@@ -10,7 +10,8 @@ const OLD = id => { const h = window.RES[id].lesson.replace(/(arb|eighb|ol|av)ou
 const box = (sum, t) => `<details><summary>${sum}</summary><p>${t}</p></details>`;
 const c = t => `<pre>\n${t.trim()}\n</pre>`;
 const tab = (head, rows) => `<div class="scroll"><table class="tb">${head ? `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-window.BOOKKIT = { run, more, a, ask, OLD, box, c, tab };
+const runjs = (ask, code) => run(ask, code).replace('data-ask', 'data-lang="js" data-ask');
+window.BOOKKIT = { runjs, run, more, a, ask, OLD, box, c, tab };
 
 window.BOOK = (id, b) => {
   const odd = window.RES[id].ex.filter(e => !b.tasks[e.id]).map(e => e.id); if (odd.length) throw new Error(id + ' has no new text for ' + odd);
