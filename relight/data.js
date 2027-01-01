@@ -25,15 +25,6 @@ P.modules.push({ id: 'E1', level: 'L14', title: 'A storage engine of sorted tabl
 P.modules.push({ id: 'E2', level: 'L14', title: 'Columns, and formats that can change', track: 'Distributed data', hours: null, project: 'Distributed data', own: true, refs: [] });
 P.modules.push({ id: 'E3', level: 'L14', title: 'Copies that disagree', track: 'Distributed data', hours: null, project: 'Distributed data', own: true, refs: [] });
 P.modules.push({ id: 'E4', level: 'L14', title: 'Time, order, and what “consistent” means', track: 'Distributed data', hours: null, project: 'Distributed data', own: true, refs: [] });
-const staged = (id, title, needs, source, build, check) => P.modules.push({ id, level: 'L14', title, track: 'Distributed data', project: 'Distributed data', hours: null, own: true, refs: [], staged: { needs, source, build, check } });
-const mit = 'MIT 6.5840, Distributed Systems, spring 2026: https://pdos.csail.mit.edu/6.824/schedule.html';
-staged('E5', 'A key-value store on Raft, in shards', `R4, E4`, `${mit} . Lectures 6, 7 and 10, and labs 3 to 5. The extended Raft paper: https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf . Partly read for R4.`,
-  [`Election and log replication, under a network that lies about nothing but loses much.`, `Saving state, snapshots, and members that come back.`, `A store on top in which a repeated request counts once.`, `Several groups, and moving a shard while requests go on.`],
-  `E4’s checker on thousands of simulated runs with crashes and split networks. MIT’s own tests are for Go and stay with the course.`);
-staged('E6', 'Batch and streams', `E1, C3`, `${mit} . Lecture 1 and lab 1 on MapReduce: https://pdos.csail.mit.edu/6.824/papers/mapreduce.pdf . Akidau and others, The Dataflow Model (VLDB 2015): https://research.google/pubs/pub43864/ . Not read yet.`,
-  [`MapReduce with workers that crash or are slow.`, `Joining two large inputs, by sorting and by hashing.`, `Windows by the time when something happened, and events that arrive late.`, `State that survives a crash, so that each event counts once.`],
-  `The same result for every order of arrival and every crash, compared with a simple program that sees all events at once.`);
-
 R.E1 = {
 why: `R5’s store kept every key in memory and appended to one log. That fails when the keys no longer fit, and it can’t list neighbours. This module removes both limits with sorted files that are merged in the background. The structure is called a log-structured merge tree, or <b>LSM tree</b>, and it is what LevelDB and RocksDB are built on. The lab follows LevelDB’s own description of its files.`,
 lesson: `
