@@ -4,6 +4,17 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0060 (2027-01-01, branch `cp-0064`, from main at the merge of PR #67)
+- why: the rest of the part on the cloud.
+- done: W7 metrics, traces, logs and alerts (`book41.js`), W8 zones, regions, cells and disasters (`book42.js`), W9 the bill (`book43.js`). 83 projects on the path.
+- read for them: in full chapter 6 of Google's SRE book and the article on shuffle sharding; in part the Prometheus page on histograms, the OpenTelemetry overview, the SRE workbook's chapter on alerting, the article on static stability, and AWS's papers on disaster recovery, fault isolation and cells. The prices in W9 were read from AWS's own price files (US East, N. Virginia, December 2026).
+- tests: reference solutions pass and stubs fail; all programs in the text ran, and the text agrees with what they print; page walks; the full check.
+- not checked: nothing was run on an AWS account; prices change.
+- blockers: B1 and B9 open.
+- next contract: write E5 a store on Raft in shards, E6 batch and streams, and Z3 a casebook of system designs, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0059 (2027-01-01, branch `cp-0063`, from main at the merge of PR #66)
 - why: on 2027-01-01 the user asked for the best possible course with system and infrastructure design, AWS and distributed systems, with nothing unfinished. C2 was the only project on AWS.
 - done: a new part, The cloud, with six new modules, each a book with exercises that are checked in the page: W1 load balancing and overload (`book35.js`, which also has NEWMOD, for modules without an older text), W2 caching (`book36.js`), W3 DynamoDB (`book37.js`), W4 functions, queues and events (`book38.js`), W5 infrastructure as code (`book39.js`), W6 Kubernetes (`book40.js`). Level L15. 80 projects on the path.
