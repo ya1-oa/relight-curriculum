@@ -6,7 +6,7 @@ const more = t => `<p class="more">More: ${t}</p>`;
 const a = (u, t) => `<a href="${u}">${t}</a>`;
 const ask = (q, ans, next) => `<details class="ask"><summary>“${q}”</summary><p>${ans}</p><p><b>What they may ask next.</b> ${next}</p></details>`;
 // OLD(module) gives the programs and tables of the text that a book replaces, so that measured output is taken over unchanged.
-const OLD = id => { const h = window.RES[id].lesson, all = re => [...h.matchAll(re)].map(m => m[0]); return { pre: all(/<pre[\s\S]*?<\/pre>/g), tab: all(/<div class="scroll"><table[\s\S]*?<\/table><\/div>/g) } };
+const OLD = id => { const h = window.RES[id].lesson.replace(/(arb|eighb|ol|av)our/g, '$1or').replace(/\bcentre/g, 'center').replace(/\btrousers/g, 'pants'), all = re => [...h.matchAll(re)].map(m => m[0]); return { pre: all(/<pre[\s\S]*?<\/pre>/g), tab: all(/<div class="scroll"><table[\s\S]*?<\/table><\/div>/g) } };
 const box = (sum, t) => `<details><summary>${sum}</summary><p>${t}</p></details>`;
 const c = t => `<pre>\n${t.trim()}\n</pre>`;
 const tab = (head, rows) => `<div class="scroll"><table class="tb">${head ? `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

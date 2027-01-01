@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0052 (2026-12-31, branch `cp-0056`, from main at the merge of PR #59)
+- F3 (dupes), F4 (route) and F5 (roundtrip) rewritten as books: `relight/book9.js`, `book10.js`, `book11.js` (22, 28 and 24 pages of text).
+- checks: all 25 programs run in the page; problem sets F3-7, F4-7, F5-5 12/12 each; steps at 390 and 1280 px 0 problems; stages, audit clean. The labs are unchanged and were not run again.
+- blockers: B1 and B9 open.
+- next contract: rewrite P1, P4, P3 and P2 as books, then the other modules in the order of PARTS, all to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0051 (2026-12-31, branch `cp-0055`, from main at the merge of PR #58)
 - F2a (samecond), F2 (nearest) and F2b (whatif) rewritten as books: `relight/book6.js`, `book7.js`, `book8.js` (18, 27 and 20 pages of text).
 - Repaired: since CP-0048 the written defences had lost the case that they are about (the ticket, the numbers of the test, the shop). `TASK` keeps the old text as `given` now, and the page shows it as “The case”; book modules have it in their task.
