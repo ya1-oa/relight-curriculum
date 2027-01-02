@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0068 (2027-01-01, branch `cp-0073`, from main at the merge of PR #76)
+- O7 (`relight/book53.js`), “groundwork”: 19 lesson pages, six exercises. O8 (`relight/book54.js`), “thirdchair”: 21 lesson pages, six exercises. Both with their AW pages. “On the job” is complete, O1 to O8.
+- Checks: reference solutions pass all checks, stubs fail; 365 stages, problems 0; page walks at 390 px without findings.
+- blockers: B1 and B9 open.
+- next contract: write the AW pages of the older modules, B1 to B6 first and then C, Z, A, sources first, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0067 (2027-01-01, branch `cp-0072`, from main at the merge of PR #75)
 - O6 (`relight/book52.js`), “deskmate”: 17 lesson pages, six exercises, its AW pages. The loop, tools, MCP, prompt injection, evals, judges, cost, running it, and working with coding agents.
 - The part “AI engineering” now comes before “On the job”, since O6 builds on A1 to A3.

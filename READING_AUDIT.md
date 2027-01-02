@@ -117,6 +117,10 @@ Commands on the At-work pages that come from general knowledge and not from thes
 | Kimball Group: dimensional modeling overview, grain, additive facts; Slowly Changing Dimensions, parts 1 and 2; dbt documentation: how we structure our projects (overview), incremental models overview, data tests, snapshots, metrics overview, about MetricFlow; PostgreSQL 19, 3.5 Window Functions | O5 | full |
 | Anthropic: Building effective agents, Demystifying evals for AI agents, Writing effective tools for agents, Effective context engineering, Contextual Retrieval; Claude Code documentation, Best practices | O6 | full |
 | Model Context Protocol, Architecture overview (2026-07-28) and the specification’s page on tools (2025-06-18); Willison, The lethal trifecta; OWASP, LLM Prompt Injection Prevention; Husain, Your AI product needs evals | O6 | full |
+| GOV.UK Service Manual: user needs, in-depth interviews, user stories; Singer, Shape Up, chapters 3 and 6; Ubl, Design docs at Google; Nygard on ADRs; Microsoft, Maintain an ADR | O7 | full |
+| Google SRE Book, Postmortem culture; Google, Technical writing one, Audience; Orosz and Cagan on forward deployed engineers; Graham, Do things that don’t scale | O7 | full |
+| Tech Interview Handbook: coding preparation, rubrics, behavioral; MIT Career Advising, STAR; Amazon, Leadership Principles; McKenzie, Salary negotiation; Qureshi, Ten rules and its second part | O8 | full |
+| California Labor Commissioner, Equal Pay Act and Pay Transparency FAQ (August 2026); IRS: self-employment tax, contractor or employee, estimated taxes | O8 | full |
 
 Measured here for O2, on PostgreSQL 19.0 with a table of five million rows: the time of each command, how long readers wait behind a blocked ALTER TABLE with and without `lock_timeout`, and filling a column in batches.
 
@@ -129,3 +133,5 @@ From general knowledge in O4: when gRPC is used, the meaning of the HTTP status 
 From general knowledge in O5: the names BigQuery, Snowflake, Airflow, and what retention and churn usually mean. Airflow’s best practices and BigQuery’s page on cost were not read and aren’t cited.
 
 From general knowledge in O6: the kit for TypeScript in the example, night rates, and the current prices, which are examples. The server of O6-2 is a simplified core of the protocol and says so.
+
+From general knowledge in O7 and O8: fixed price against hourly, pilots, handing over, take-home tasks, RSUs against options beyond what Qureshi says, and the 92.35 percent in the tax example. The first page of The Mom Test was seen, but not the book, and it isn’t cited. The advice on pay comes from 2012 and 2016, and the lesson says so.
