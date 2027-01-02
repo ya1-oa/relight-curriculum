@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab } = window.BOOKKIT;
 const o = OLD('J3');
 BOOK('J3', {
 why: `Part of your Roblox game runs on somebody else’s phone. He can open it up and change it, and there’s nothing that you can do about that. Most people won’t. But one’s enough, and he’ll tell his friends. Roblox says so quite openly in its own documentation: if a player can make something happen on the server, somebody’s going to abuse it. So who do you believe, and what? It’s the same question that every website has, and every bank, and there’s no nicer place to practice it, because here you can be the cheater yourself. In your own game. You’ll make a small one, for four people, with coins in it, and then you’ll try to steal them. It’s from Roblox’s pages about security and about storing data.`,
-order: '1 2 3 4 J3-1 5 6 J3-2 7 J3-3 8 9 J3-4 10 v',
+order: '1 2 3 4 J3-1 5 6 J3-2 7 J3-3 8 9 J3-4 10 11 v',
 lesson: `
 <h3>1. One box for everything</h3>
 <p>You’ll be writing in Luau. It’s a small language, and it’s related to Lua, and you’ll be reading it within an hour. There’s only one box to put things into, and it’s called a table. It’s a list, and it’s a dictionary, and it’s an object, all in one. And two names can mean the same table. You’ve known that since the clumsy programs.</p>
@@ -90,7 +90,7 @@ tasks: {
 const o = OLD('J4');
 BOOK('J4', {
 why: `You press a key and you run, right away. But the game isn’t really happening on your computer. It’s on a server, and that’s fifty milliseconds away, and it takes another fifty until it’s answered. So how come you’re running already? Somebody’s cheating, and it’s your own computer, and it’s doing it for your sake. In this module you build that trick, and a second one, for everybody else on the screen. And then there’s the sword that the dragon leaves behind, and nobody gets that twice, and if it says “1 percent”, it <i>is</i> one percent. You’ll prove it. The tricks with the time come from articles by Valve and by Gabriel Gambetta.`,
-order: '1 2 3 J4-1 4 J4-2 5 6 J4-3 7 J4-4 8 9 J4-5 10 v',
+order: '1 2 3 J4-1 4 J4-2 5 6 J4-3 7 J4-4 8 9 J4-5 10 11 v',
 lesson: `
 <h3>1. Through honey</h3>
 <p>You only send what you’ve pressed, and a number. “17: to the right.” The server works out the whole game, and twenty times a second it tells everybody where everything is. And if somebody sends “I’ve hit him for 9,000”? Nothing. There isn’t any message like that.</p>
@@ -272,7 +272,7 @@ tasks: {
 const o = OLD('D0');
 BOOK('D0', {
 why: `You’ve built a lot by now. And if you were sitting in a room with an empty file and a clock, and there was nobody that you could ask? What would be left? That’s what an interview is. So we’ll do one, here, before it counts. Forty-five minutes, and you’re honest with yourself, and you record it. And afterwards you’ll know exactly what’s missing, and you won’t have to go through “everything once more”, which is the kind of plan that one gives up on the second day. Do it now, and again in a few weeks. And if you’ve jumped here from the very first page, in order to see what you can skip, that’s fine, too. Do it anyway. In a year, you’ll want to know how you started.`,
-order: '1 2 D0-1 3 D0-2 4 D0-3 5 6 7 D0-4 8 v',
+order: '1 2 D0-1 3 D0-2 4 D0-3 5 6 7 D0-4 8 9 v',
 lesson: `
 <h3>1. You nodded</h3>
 <p>You read a solution and you nod. Yes, clear, I know that. And then there’s an empty file, and the cursor’s blinking, and nothing comes. There’s nothing wrong with you. It’s because those are different things:</p>

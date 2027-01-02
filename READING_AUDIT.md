@@ -177,9 +177,20 @@ From general knowledge in O7 and O8: fixed price against hourly, pilots, handing
 | Protocol Buffers, Proto Best Practices; Apache Parquet, Motivation and Configurations | E2 | full |
 | Apache Cassandra, Dynamo | E3 | full |
 | Cockroach Labs, Living without atomic clocks; Jepsen, Consistency (the front page) | E4 | full |
+| Rust API Guidelines, checklist | R6 | full; the checklist only, not the page behind each point |
+| Tokio, Graceful Shutdown | R2 | full |
+| Cargo, Continuous Integration; GitHub, Artifact attestations | R11 | full |
+| Stripe, Scaling your API with rate limiters | Z1b | full |
+| Glenn Fiedler, Fix Your Timestep! | G5 | full |
+| Unity manual, Order of execution for event functions | J1 | full |
+| Roblox, Best practices for data stores; Security tactics | J3 | full |
+| littlefs, README | H1, R5 | full |
+| Khronos glTF-Validator, README | G3 | full |
 
 Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6. In C1 to C5: the exit codes, the network commands of C4, the meaning of the ECS errors in C2, and the use of SKIP LOCKED in C3. All of Z1, the limits and the trace in A2, and the licenses' effects in Z2 beyond what the guide says. The incidents and their numbers are worked examples, not measurements.
 
 Also measured here (CP-0071): the tool in S2, the AddressSanitizer report in S3, the bisect run with 200 commits in F1, one lock against separate counters in F1b (two hardware threads), the repeated looking at an A/B test in F2b (600 simulated experiments), list against set in F3, the order of jobs in F4, and the round through 60 random stops in F5. From general knowledge: the Git workflow in F1, core dumps in S3, recursive SQL in F4, and the rest of F2, F2a and F3. The companies, customers and bills in the tickets are invented, and the text of a ticket says "let's say" or gives round numbers where something wasn't measured.
 
 Also measured here (CP-0072): three ways of waiting in asyncio in P2, the size of a repository after a deleted video in N4, a dangerous pattern against a safe one in N8, graying a picture in JavaScript and in WebAssembly in N1, and CSV against Parquet with DuckDB in E2. The fetching program in P2 was run against a server that fails on purpose. From general knowledge: all of X3, the rules named from Ruff, the leaked key in N4, `client_max_body_size` in N5, the mail records in N9, and the ten days for tombstones in E3.
+
+Also measured here (CP-0073): counting a million names with copied and with borrowed keys in R1, sorting against a heap for the five largest in R7 (release and debug build), the lost damage after a growing vector and its AddressSanitizer report in X1, and one array of structs against separate arrays and two loop orders in X2. Not readable: Valve's page on multiplayer networking (J4) and the Blender manual's glTF page (G3), so nothing is attributed to them. From general knowledge: all of R0, R3, R4, R8 to R10, H2, G1, G2, G4, J2, J4, K1, K4, T0, T1 and D0, the tools named in X1 and X2, and the save recipe in R5. The Rust, C++, Unity, Unreal and three.js fragments on these pages are illustrations and weren't compiled, apart from the measured ones. The companies, people and figures in the tickets are made up as practice cases.

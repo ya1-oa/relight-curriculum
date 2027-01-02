@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab, rust } = window.BOOKKIT;
 const o = OLD('R3');
 BOOK('R3', {
 why: `A friend sends you a saved game. “Look, 9,000 points!” Hm. How do you know that he didn’t open the file and type it in? And somewhere there’s a server with a million receipts, and it says that yours is among them. Can it prove that, without sending you all of them? There are two ideas that answer this, signatures and trees of hashes. Git stands on them, and the lock in your browser, and every blockchain. You’ll build both, and out of them comes a little notary: a book that anybody can write into, and nobody can change anything that’s in it. And then you’ll ask a friend to try and cheat.`,
-order: '1 2 R3-1 3 4 R3-2 5 6 R3-3 7 R3-4 8 v',
+order: '1 2 R3-1 3 4 R3-2 5 6 R3-3 7 R3-4 8 9 v',
 lesson: `
 <h3>1. Ab, c and a, bc</h3>
 <p>You want to seal a message. But a seal goes on <i>bytes</i>. It doesn’t know what they mean. So before you can seal anything, there’s something dull that has to be settled:</p>
@@ -82,7 +82,7 @@ tasks: {
 const o = OLD('R5');
 BOOK('R5', {
 why: `Pull the plug while it’s writing. What’s in the file? If you’re building a database, you have to be able to answer that exactly, for every single byte. So you’re going to build one that keeps its promises, in a few hundred lines of Rust, in the way of Bitcask from 2010. And then you’ll pull the plug on it ten thousand times. You’ve met the parts of this before, with the store in Python and with the bank. This time you go down to the last byte. And in the second half you’ll look at how the large ones do it, those that change things in place and have to be able to take back what was half done, with MIT’s 6.830, lectures 7, 12 and 13.`,
-order: '1 2 R5-1 3 4 R5-2 5 R5-3 6 R5-4 7 8 9 R5-5 10 R5-6 R5-7 11 v',
+order: '1 2 R5-1 3 4 R5-2 5 R5-3 6 R5-4 7 8 9 R5-5 10 R5-6 R5-7 11 12 v',
 lesson: `
 <h3>1. Only ever at the end</h3>
 <p>The safest way to keep something is never to change anything. Just write at the end. Then a crash can only hurt the last thing that you wrote. But how do you find anything in there? You remember in memory where the newest one is, for each key:</p>
@@ -190,7 +190,7 @@ tasks: {
 const o = OLD('R9');
 BOOK('R9', {
 why: `“I’ve made it twenty percent faster!” Have you? Or was the computer just less busy the second time? It’s surprisingly hard to measure speed honestly, and a good half of what people write about it on the internet isn’t worth anything, because nobody checked. You’re going to take one of your own programs, your renderer maybe, and make it faster. And then you’ll write a report that somebody who doesn’t believe you will have to believe. First measure. Then find out where the time goes. Change <i>one</i> thing. Measure again. That’s the whole method, and it’s astonishing how few people do it. There are a few tricks at the end, too. It goes with MIT’s 6.172, lectures 2, 3, 10 and 11.`,
-order: '1 2 3 R9-1 4 5 R9-2 6 7 8 9 R9-5 10 11 R9-3 R9-4 R9-6 R9-7 12 v',
+order: '1 2 3 R9-1 4 5 R9-2 6 7 8 9 R9-5 10 11 R9-3 R9-4 R9-6 R9-7 12 13 v',
 lesson: `
 <h3>1. Seven times the same</h3>
 ${rust('Up at the top you can choose between Debug and Release. Try both. How far apart are they?', o.pre[0])}

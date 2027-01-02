@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab, rust } = window.BOOKKIT;
 const o = OLD('R0');
 BOOK('R0', {
 why: `You’ve written a good many programs by now, in Python mostly, and here and there in C. So why another language? Because this one won’t let you be vague. Who does this memory belong to? What if there’s nothing there? What if it goes wrong? In other languages you think about those things when you’re in the mood. Rust doesn’t compile until you’ve answered. For the first two weeks that’s maddening, and after that you don’t want to go back. It’s as fast as C, and a whole family of bugs just isn’t there. You’ll begin with something small and honest, a copy of a program that’s been on every Unix machine for fifty years. You don’t have to install anything to try the examples. There’s a link under each of them that opens it in your browser. This goes with the first chapters of the official book.`,
-order: '1 2 3 4 5 R0-1 6 7 8 R0-2 9 R0-3 10 v',
+order: '1 2 3 4 5 R0-1 6 7 8 R0-2 9 R0-3 10 11 v',
 lesson: `
 <h3>1. It won’t even start</h3>
 ${rust('What does it print? And what does the compiler say if you leave out <code>mut</code>?', o.pre[1])}
@@ -96,7 +96,7 @@ pub fn run(paths: &amp;[String], out: &amp;mut dyn std::io::Write, err: &amp;mut
 const o = OLD('R1');
 BOOK('R1', {
 why: `In C you clean up the memory yourself, and one day you clean it up twice. In Python somebody runs along behind you and cleans up, and that takes time. Rust does neither. It finds out while it’s compiling where each thing isn’t needed any more, and puts the cleaning up there. For that it has three rules. They aren’t hard, and you’ll fight with them for about a week, and everyone does. In this module I’ll show you what they’re protecting you from, so that you at least know what you’re fighting for. And you’ll build a tool that takes a recorded stream of messages apart without copying a single byte, and that nobody can crash, whatever he sends. It goes with chapters 4, 8 and 10 of the book.`,
-order: '1 2 3 4 R1-1 5 6 R1-2 7 R1-3 8 R1-4 9 v',
+order: '1 2 3 4 R1-1 5 6 R1-2 7 R1-3 8 R1-4 9 10 v',
 lesson: `
 <h3>1. The apple</h3>
 ${rust('There’s one line that’s commented out. What happens if you take the slashes away?', o.pre[0])}
@@ -192,7 +192,7 @@ pub fn decode(buf: &amp;[u8]) -&gt; Result&lt;(Msg, usize), DecodeError&gt;</pre
 const o = OLD('R6');
 BOOK('R6', {
 why: `Your game needs weather. Today it’s always foggy, because you only want to see if the fog looks right. Tomorrow it comes out of a table, and next week out of a random number. The rest of the game shouldn’t have to know. Rust has three ways to say “something that can do this, and I don’t care what it is”, and people who’ve worked with it for a while know what each of them costs. So you’ll build your weather with all three, and then somebody adds one more, and you’ll see which of them you’d rather have taken. It goes with chapters 10, 13 and 18 of the book.`,
-order: '1 2 R6-2 3 R6-4 4 5 R6-3 6 R6-1 7 v',
+order: '1 2 R6-2 3 R6-4 4 5 R6-3 6 R6-1 7 8 v',
 lesson: `
 <h3>1. The largest of anything</h3>
 <p>You write a function that finds the largest number in a list. Next week you need it for words. And then for dates. Are you going to write it three times?</p>
