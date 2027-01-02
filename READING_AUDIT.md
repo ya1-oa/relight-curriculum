@@ -71,23 +71,29 @@ Fetch a source with curl and read its text to the last line. A file that the rea
 ## 6. Private solutions
 Saved in the claude.ai Project under `relight-private/`: treelab, the solutions and broken variants of all labs written since CP-0006, and second solutions for dslab, graphlab, mathlab, perflab and seclab. HANDOFF.md says that the first solutions of the nine labs from 2026-12-20 are there too, but the Project doesn’t list them. For simpledb, netlab, txlab, pbkv, xvthreads and xvkernel no solution is at hand, so their checkers can’t be tested again until one is written.
 
-## 7. The cloud and Large systems (W1 to W9, E5, E6, Z3; CP-0059 to CP-0061)
+## 7. The cloud and Large systems (W1 to W9, E5, E6, Z3; CP-0059 to CP-0062)
+
+Read again from the first line to the last for CP-0062. “Full” leaves out only lists of references, menus and footers.
 
 | Source | Modules | Read |
 |---|---|---|
-| Amazon Builders' Library: retries; load shedding; caching; shuffle sharding | W1, W2, W8 | full |
-| Amazon Builders' Library: health checks; static stability | W1, W8 | partial (most of each) |
-| Google SRE book, chapters 6, 20, 21, 22 | W1, W7 | full |
-| SRE workbook, alerting on SLOs | W7 | partial |
-| Scaling Memcache at Facebook | W2 | full |
-| DynamoDB (ATC 2022) | W3 | full, without the benchmarks |
-| AWS guides: DynamoDB, Lambda, SQS, Elastic Load Balancing, disaster recovery, fault isolation, cells, S3 multipart upload | W1, W3, W4, W8, Z3 | partial |
+| Amazon Builders' Library: retries; load shedding; caching; shuffle sharding; health checks; static stability | W1, W2, W8 | full |
+| Elastic Load Balancing: health checks, target group attributes; EC2 target tracking | W1 | full |
+| Google SRE book, chapters 6, 20, 21, 22; SRE workbook, alerting on SLOs | W1, W7 | full |
+| Scaling Memcache at Facebook; RFC 9111; RFC 5861; CloudFront expiration and cache key; Redis eviction | W2 | full |
+| DynamoDB (ATC 2022) | W3 | full |
+| DynamoDB guide: core components, capacity, partition keys, sharding, burst and adaptive capacity, secondary indexes, version numbers, transactions, adjacency lists | W3 | full |
+| Lambda guide: environment, scaling, asynchronous calls, SQS (4 pages), best practices; SQS guide (4 pages); SNS fanout; EventBridge overview; Step Functions errors | W4 | full |
+| Terraform: architecture, planning, resource lifecycle, destroying, state, locking, S3 backend, plan command | W5 | full (lifecycle arguments: as a digest) |
+| Kubernetes: controllers, scheduler, probes, Deployments, resources, Pods, lifecycle, termination, Services, architecture, HPA | W6 | full |
+| Prometheus: histograms, naming; OpenTelemetry overview | W7 | full |
+| AWS: disaster recovery paper, fault isolation, cells, multi-Region fundamentals 2 | W8 | full |
 | AWS price files, US East (N. Virginia), December 2026 | W9 | the prices that are named |
-| Terraform's core documents; Kubernetes pages | W5, W6 | partial |
-| Prometheus on histograms; OpenTelemetry overview | W7 | partial |
-| Raft, extended version | E5 | sections 1 to 8 in full |
-| MIT 6.5840, lab 5 | E5 | full; labs 3 and 4 were only looked through |
-| MapReduce (2004) | E6 | sections 1 to 4 (4 in part) |
-| The Dataflow Model (2015) | E6 | sections 1 to 2.3 |
-| Kafka, design | E6 | the parts on consumers and delivery |
-| Discord's two articles; notes on Twitter's timelines; Stripe on Ledger and idempotency; RFC 8216; H3 overview | Z3 | partial |
+| AWS: gateway endpoints, NAT pricing, data transfer, Savings Plans (2), Spot (2), S3 lifecycle transitions, Budgets | W9 | full |
+| Raft, extended version; MIT 6.5840, labs 3, 4 and 5; etcd FAQ and maintenance | E5 | full |
+| MapReduce (2004); The Dataflow Model (2015); Kafka 4.2, design | E6 | full |
+| Discord's two articles; notes on Twitter's timelines; Stripe on Ledger and idempotency; RFC 8216; H3 overview and README; S3 multipart upload | Z3 | full |
+
+What the second reading changed: W2 (s-maxage forbids stale answers in shared caches), W3 (items under one key can be separated, a single item can't; canceled transactions are paid for), W5 (prevent_destroy goes away with the block; tainted resources), W6 (containers are restarted in place; the HPA measures against the request), W7 (histograms without fixed edges), W9 (a budget alert comes hours late), E5 (term, vote and log are saved before answering), Z3 (a finished playlist needs EXT-X-ENDLIST).
+
+Commands on the At-work pages that come from general knowledge and not from these sources: the PromQL names of the metrics, the OpenTelemetry installer for Python, `aws ce`, and the Kafka command line.
