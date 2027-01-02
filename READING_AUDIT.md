@@ -114,7 +114,9 @@ Commands on the At-work pages that come from general knowledge and not from thes
 | PostgreSQL 19, 5.10 Row Security Policies; Kubernetes, RBAC good practices; OpenFGA, Concepts | O3 | full |
 | graphql.org, Learn: queries, schemas, execution, response, mutations, pagination, schema design, performance, security, authorization, serving over HTTP | O4 | full |
 | DataLoader, README; RFC 9457; Google AIP-158 and AIP-180; Stripe on versioning; OpenAPI, Introduction | O4 | full |
-| O5 | Kimball Group: dimensional modeling overview, grain, additive facts; Slowly Changing Dimensions, parts 1 and 2; dbt documentation: how we structure our projects (overview), incremental models overview, data tests, snapshots, metrics overview, about MetricFlow; PostgreSQL 19, 3.5 Window Functions | in full |
+| Kimball Group: dimensional modeling overview, grain, additive facts; Slowly Changing Dimensions, parts 1 and 2; dbt documentation: how we structure our projects (overview), incremental models overview, data tests, snapshots, metrics overview, about MetricFlow; PostgreSQL 19, 3.5 Window Functions | O5 | full |
+| Anthropic: Building effective agents, Demystifying evals for AI agents, Writing effective tools for agents, Effective context engineering, Contextual Retrieval; Claude Code documentation, Best practices | O6 | full |
+| Model Context Protocol, Architecture overview (2026-07-28) and the specification’s page on tools (2025-06-18); Willison, The lethal trifecta; OWASP, LLM Prompt Injection Prevention; Husain, Your AI product needs evals | O6 | full |
 
 Measured here for O2, on PostgreSQL 19.0 with a table of five million rows: the time of each command, how long readers wait behind a blocked ALTER TABLE with and without `lock_timeout`, and filling a column in batches.
 
@@ -125,3 +127,5 @@ Run here for O3, on PostgreSQL 19.0: a policy by tenant with a normal role and w
 From general knowledge in O4: when gRPC is used, the meaning of the HTTP status codes, and that GraphQL began at Facebook in 2012. The introspection, federation and subscriptions pages of graphql.org were not read.
 
 From general knowledge in O5: the names BigQuery, Snowflake, Airflow, and what retention and churn usually mean. Airflow’s best practices and BigQuery’s page on cost were not read and aren’t cited.
+
+From general knowledge in O6: the kit for TypeScript in the example, night rates, and the current prices, which are examples. The server of O6-2 is a simplified core of the protocol and says so.

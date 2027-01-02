@@ -65,16 +65,17 @@ const PARTS = [
   ['E5', 'tidewater', 'Servers that agree, and pieces that move while people write.'],
   ['E6', 'rivercount', 'The same number from a pile and from a river that never ends.'],
   ['Z3', 'casebook', 'Chat, feed, tickets, rides, video and money: the hard place of each.']]],
+ ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
+  ['A1', 'Retrieval', 'A search that cites its sources.'],
+  ['A2', 'An agent', 'With tools, limits and a safe restart.'],
+  ['A3', 'Measured quality', 'Is version B really better?']]],
  ['On the job', 'What a position asks for beyond your own programs. Old code, releases, rights, business numbers, customers, and the interview itself.', [
   ['O1', 'inherited', 'A safe change in code that nobody understands.'],
   ['O2', 'friday', 'A release that’s boring, and a way back.'],
   ['O3', 'doorman', 'Two customers in one database, and neither sees the other.'],
   ['O4', 'counter', 'An API that a stranger can use, and that keeps its promises.'],
-  ['O5', 'onenumber', 'One number that the whole company believes, to the cent.']]],
- ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
-  ['A1', 'Retrieval', 'A search that cites its sources.'],
-  ['A2', 'An agent', 'With tools, limits and a safe restart.'],
-  ['A3', 'Measured quality', 'Is version B really better?']]],
+  ['O5', 'onenumber', 'One number that the whole company believes, to the cent.'],
+  ['O6', 'deskmate', 'An assistant that does real work, can’t break anything, and can be measured.']]],
  ['Rust', 'A language that rules out whole kinds of bugs. At the end stand a store, a network service and machines that agree.', [
   ['R0', 'wordcount', 'An honest copy of wc: your first program in Rust.'],
   ['R1', 'framepeek', 'Takes a stream of messages apart without copying.'],
