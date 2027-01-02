@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0065 (2027-01-01, branch `cp-0070`, from main at the merge of PR #73)
+- On the job, O4: APIs that others build on. GraphQL from the executor up (shape, resolvers, partial answers, null climbing), N+1 and a batch loader, limits, when not to use it; plain HTTP APIs, cursor pagination, problem details, compatible changes, versions.
+- 4 exercises with checks, a problem set and a design with a rubric; 16 employer terms, 1 ticket.
+- Checks: chk.sh clean; all reference solutions pass and the stubs fail; page walk at 390 px clean.
+- blockers: B1 and B9 open.
+- next contract: go on with “On the job”, O5 to O8, sources first, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0064 (2027-01-01, branch `cp-0069`, from main at the merge of PR #72)
 - On the job, O3: who may do what. Object-level checks, deny by default, roles, attributes, relationships, how IAM decides, short-lived keys, tenants, row-level security, the setting that stays in a pooled connection, audit logs with a hash chain.
 - 4 exercises with checks, a problem set and a design with a rubric; 17 employer terms, 1 ticket.
