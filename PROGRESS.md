@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0074 (2027-01-02, branch `cp-0080`, from main at the merge of PR #83)
+- done: 6.042J's textbook, chapters 9 to 12, read in full with their problems. New module F4b (`book55.js`): clashes and timetables, pairs, stable pairs, plans with helpers, bridges and separate ways, networks, drawing without crossings. 20 pages, two work pages, five exercises with 26 checks, a problem set, a written design, a project in five stages.
+- checks: the solutions pass and the stubs fail; 14 broken variants are all caught; full check clean (370 stages); page walk at 390 px without errors; the five small programs run in the page.
+- blockers: B1 and B9 open.
+- next contract: read the remaining sources of the older modules in READING_AUDIT order: 6.042J chapters 13 to 15 and 21 (sums, counting, recurrences; most of it is missing from F3, so perhaps a book of its own as with F4b), 20 (random walks, for F2b), then 6 and 7, then the rest of 6.858, 6.828, 6.172 and the official documentation, to the teaching standard below. F4b (`book55.js`) came out of chapters 9 to 12. The AW pages are finished for all 95 written books. After that, the 20 planned modules (N6, N7, N10 to N19, H3 to H7, K2, K3, K5). The text of the book: unpack the `.part` files of 6.042J in `mit/ocw-archive` and run `pdftotext -layout` on `mit6_042js15_textbook.pdf`.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0073 (2027-01-02, branch `cp-0079`, from main at the merge of PR #82)
 - done: the pages "In an employer's words" and "At work" for R0 to R11, X1, X2 (`atwork10.js`) and H1, H2, G1 to G5, K1, K4, J1 to J4, T0, T1, D0, Z1b (`atwork11.js`). All 94 written books have them now. The order of 23 books was completed with their last page.
 - checks: full check clean (365 stages, 0 problems), page walks of all 31 modules at 390 px without errors.
