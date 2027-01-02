@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab } = window.BOOKKIT;
 const o = OLD('B1');
 BOOK('B1', {
 why: `Behind every app on your phone there’s a program somewhere that answers it. “Here’s a temperature, keep it for me.” “Show me number 17.” It’s called a <b>web service</b>, and you’re going to build one that you’d dare to let strangers use. Strangers send nonsense. They send the same thing twice, because the train went into a tunnel. They send things that they made up at night to see what happens. By the end of this module yours has an answer for all of it, and the next few modules will build on it. It starts with the rules of HTTP (RFC 9112), it looks at input the way MIT’s 6.005 does, and it ends with a real service in FastAPI.`,
-order: '1 2 3 B1-1 4 5 6 B1-2 7 B1-3 8 9 10 B1-4 11 B1-5 12 v',
+order: '1 2 3 B1-1 4 5 6 B1-2 7 B1-3 8 9 10 B1-4 11 B1-5 12 13 v',
 lesson: `
 <h3>1. Before there’s any code</h3>
 <p>There’s a sensor on a roof, and it measures the temperature. It wants to hand that over to somebody. And sometimes a person looks at the numbers, and says, no, that can’t be right, there was a pigeon on it, and corrects one.</p>
@@ -126,7 +126,7 @@ tasks: {
 const o = OLD('B4');
 BOOK('B4', {
 why: `You’re building a page that shows some jobs running on a server. One’s at 40 percent, one’s just failed, one’s waiting. It changes while you’re looking at it. And it should work for somebody who can’t see it, and for somebody who can’t use a mouse. That sounds like three or four different problems, and there are a thousand pages out there that got each of them wrong: a number that’s out of date, a list with the wrong answers in it, a button that you can’t reach. They nearly all come from the same few mistakes. We’ll look at them with React, the library that most people use, and we’ll begin by building a tiny one ourselves. The rules about who can use it are those of WCAG 2.2.`,
-order: '1 2 3 4 5 B4-1 6 B4-2 7 8 B4-3 9 10 B4-4 11 v',
+order: '1 2 3 4 5 B4-1 6 B4-2 7 8 B4-3 9 10 B4-4 11 12 v',
 lesson: `
 <h3>1. Describe it, don’t change it</h3>
 <p>In your live search you changed the page yourself. The answer came, and you went and put it in. With one list that’s fine. With a list, a counter, a message, three buttons and a dialog, you’ll forget one of them, and the counter says 4 and there are five.</p>
