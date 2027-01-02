@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0067 (2027-01-01, branch `cp-0072`, from main at the merge of PR #75)
+- O6 (`relight/book52.js`), “deskmate”: 17 lesson pages, six exercises, its AW pages. The loop, tools, MCP, prompt injection, evals, judges, cost, running it, and working with coding agents.
+- The part “AI engineering” now comes before “On the job”, since O6 builds on A1 to A3.
+- Checks: reference solutions pass all checks, stubs fail; 357 stages, problems 0; page walk at 390 px without findings.
+- blockers: B1 and B9 open.
+- next contract: go on with “On the job”, O7 and O8, sources first, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0066 (2027-01-01, branch `cp-0071`, from main at the merge of PR #74)
 - O5 (`relight/book51.js`), “onenumber”: 17 lesson pages, five exercises, its AW pages. Star schema, slowly changing dimensions, incremental loads, tests on data, reconciliation, additive facts, metrics by name, window functions.
 - Checks: reference solutions pass all checks, stubs fail; 353 stages, problems 0; page walk at 390 px without findings.
