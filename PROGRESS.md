@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0069 (2027-01-01, branch `cp-0074`, from main at the merge of PR #77)
+- AW pages (“In an employer’s words”, “At work”) for B1 to B6 in `relight/atwork6.js`; 30 of 94 written books have them. B1 and B4 now name their last page in `order`.
+- Checks: 365 stages, problems 0; page walks of B1 to B6 at 390 px without findings.
+- blockers: B1 and B9 open.
+- next contract: write the AW pages of the older modules (B1 to B6 are done, `atwork6.js`): C1 to C5, Z1, Z2, A1 to A3, then F, S, P, N, E, R, X, H, G, J, K, sources first, to the teaching standard below. After that, the sources in READING_AUDIT order and the 20 planned modules.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0068 (2027-01-01, branch `cp-0073`, from main at the merge of PR #76)
 - O7 (`relight/book53.js`), “groundwork”: 19 lesson pages, six exercises. O8 (`relight/book54.js`), “thirdchair”: 21 lesson pages, six exercises. Both with their AW pages. “On the job” is complete, O1 to O8.
 - Checks: reference solutions pass all checks, stubs fail; 365 stages, problems 0; page walks at 390 px without findings.

@@ -135,3 +135,16 @@ From general knowledge in O5: the names BigQuery, Snowflake, Airflow, and what r
 From general knowledge in O6: the kit for TypeScript in the example, night rates, and the current prices, which are examples. The server of O6-2 is a simplified core of the protocol and says so.
 
 From general knowledge in O7 and O8: fixed price against hourly, pilots, handing over, take-home tasks, RSUs against options beyond what Qureshi says, and the 92.35 percent in the tax example. The first page of The Mom Test was seen, but not the book, and it isn’t cited. The advice on pay comes from 2012 and 2016, and the lesson says so.
+
+## 9. The AW pages of the older modules (from CP-0069)
+
+| Source | Modules | Read |
+|---|---|---|
+| OWASP, REST Security Cheat Sheet | B1 | full |
+| PostgreSQL 19: 14.1 Using EXPLAIN; F.34 pg_stat_statements; 13.2 Transaction Isolation | B2, B3 | full |
+| web.dev, Web Vitals | B4 | full |
+| Playwright, Best Practices | B5 | full |
+| OWASP, Session Management Cheat Sheet | B6 | full |
+| OWASP Top 10:2025 | B6 | the page with the list only, not the ten chapters |
+
+Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6.
