@@ -17,6 +17,7 @@ const PARTS = [
  ['Data structures and algorithms', 'The classic interview subject, built by hand.', [
   ['F3', 'dupes', 'Finds duplicate files, quickly.'],
   ['F4', 'route', 'Finds the best way through a map.'],
+  ['F4b', 'eventplan', 'Plans an event, or says why it can’t be done.'],
   ['F5', 'roundtrip', 'Plans a short round through many stops.']]],
  ['Better programs', 'What your languages really do, and how to divide a program so that it can be tested and changed.', [
   ['P1', 'csvdoctor', 'Finds what is wrong in a table.'],

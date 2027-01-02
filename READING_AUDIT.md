@@ -15,7 +15,7 @@ Word counts come from the text extraction, so they are approximate. Transcripts 
 | 6.033 Systems | C3, C4, R4, Z1, Z1b | lectures 1–26, design projects, critiques | the 2009 textbook (in `mit/6.033/resources/`, never opened); the assigned papers |
 | **6.006 Algorithms** | F3, F4 | **all 20 lectures and all 19 recitations** (66,500 words; finished at CP-0021) | problem sets, problem sessions, quizzes (about 100,000 words); transcripts |
 | **6.046J Algorithms** | F3, F4, F5 | **all 24 lectures and all 11 recitations** (about 56,000 words; CP-0028) | problem sets, quizzes, the final (about 50,000 words); transcripts |
-| 6.042J Mathematics | F2a, F2, F2b | textbook chapters 1–5, 8 and 16–19 with their problems (CP-0030, CP-0031) | chapters 6, 7, 9–15, 20, 21; the slides of 35 sessions (143,000 words) |
+| 6.042J Mathematics | F2a, F2, F2b, F4b | textbook chapters 1–5, 8 and 16–19 (CP-0030, CP-0031) and 9–12 (CP-0074), with their problems | chapters 6, 7, 13–15, 20, 21; the slides of 35 sessions (143,000 words) |
 | **6.004 Computation** | F1, F1b, H1 | **all 21 lectures (transcripts, 173,000 words) and all 17 worksheets with answers** (CP-0029) | the figures on the slides |
 | CS50 (Harvard, not in `mit/`) | S1, S2, S3 | transcripts of lectures 0, 1 and 2, fall 2025 (81,000 words, from cdn.cs50.net) (CP-0033, CP-0035); of problem set 2, Readability and most of Caesar | lectures 3–10, the written notes, the other problems |
 | Code in Place (Stanford, not in `mit/`) | S1, S2 | the Karel reader, chapters 1–9; the Python Reader of 2020, 16 pages (a few lines are cut off on the web pages) (CP-0033) | the videos and the current course site |
@@ -64,7 +64,7 @@ Fetch a source with curl and read its text to the last line. A file that the rea
 
 ## 5. Order of work
 1. Done: E3, E4, N9, N5 and N8 on their sources.
-2. The rest of 6.042J: chapters 9–15, 20 and 21 for F3 and F4, then 6 and 7, then the sessions. What F2 needs is read. 6.004 is done for F1; H1 hasn’t been compared with it again. Then the problem sets and quizzes of 6.046J and 6.006, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), the 6.033 textbook.
+2. The rest of 6.042J: chapters 13–15, 20 and 21 for F3, then 6 and 7 (9–12 are done and became F4b), then the sessions. What F2 needs is read. 6.004 is done for F1; H1 hasn’t been compared with it again. Then the problem sets and quizzes of 6.046J and 6.006, 6.858 (B6), 6.828 (P2, C1), 6.172 (R9, X2, H1), the 6.033 textbook.
 3. The rest of table 3.
 4. New modules (E5 and on) only from sources read in full.
 
@@ -194,3 +194,5 @@ Also measured here (CP-0071): the tool in S2, the AddressSanitizer report in S3,
 Also measured here (CP-0072): three ways of waiting in asyncio in P2, the size of a repository after a deleted video in N4, a dangerous pattern against a safe one in N8, graying a picture in JavaScript and in WebAssembly in N1, and CSV against Parquet with DuckDB in E2. The fetching program in P2 was run against a server that fails on purpose. From general knowledge: all of X3, the rules named from Ruff, the leaked key in N4, `client_max_body_size` in N5, the mail records in N9, and the ten days for tombstones in E3.
 
 Also measured here (CP-0073): counting a million names with copied and with borrowed keys in R1, sorting against a heap for the five largest in R7 (release and debug build), the lost damage after a growing vector and its AddressSanitizer report in X1, and one array of structs against separate arrays and two loop orders in X2. Not readable: Valve's page on multiplayer networking (J4) and the Blender manual's glTF page (G3), so nothing is attributed to them. From general knowledge: all of R0, R3, R4, R8 to R10, H2, G1, G2, G4, J2, J4, K1, K4, T0, T1 and D0, the tools named in X1 and X2, and the save recipe in R5. The Rust, C++, Unity, Unreal and three.js fragments on these pages are illustrations and weren't compiled, apart from the measured ones. The companies, people and figures in the tickets are made up as practice cases.
+
+F4b (CP-0074) rests on chapters 9 to 12 of 6.042J's textbook. The figures aren't in the text layer. Measured here: 2,000 orders of 60 exams, first come against the best pairs (1,000 cases), 200 stable pairings of 100, the plans for the shop and Graham's nine tasks. From general knowledge: Graham's name and decade, leaf and spine, the walk with the smallest numbers for bridges, and the At-work pages; the `networkx` example was run with version 3.7.
