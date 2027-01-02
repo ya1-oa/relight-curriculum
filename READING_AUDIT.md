@@ -163,7 +163,23 @@ From general knowledge in O7 and O8: fixed price against hourly, pilots, handing
 | Evan Miller, How Not To Run an A/B Test | F2b | full |
 | Python, graphlib | F4 | full |
 | Google OR-Tools, Routing Options | F5 | full; the guides to the routing problems themselves weren't read |
+| Python, csv | P1 | full |
+| Ham Vocke, The Practical Test Pyramid | P4 | full |
+| W3C ARIA Authoring Practices, Combobox; MDN, AbortController | P3 | full |
+| Python, asyncio: Coroutines and tasks | P2 | full |
+| crontab(5) manual page | N3 | full |
+| OWASP, Regular expression Denial of Service | N8 | full |
+| nginx, Beginner's Guide | N5 | full |
+| Amazon Route 53, Making Route 53 the DNS service for a domain that's in use | N9 | full |
+| CEL overview | N2 | full |
+| MDN, WebAssembly concepts | N1 | full |
+| RocksDB Overview | E1 | full |
+| Protocol Buffers, Proto Best Practices; Apache Parquet, Motivation and Configurations | E2 | full |
+| Apache Cassandra, Dynamo | E3 | full |
+| Cockroach Labs, Living without atomic clocks; Jepsen, Consistency (the front page) | E4 | full |
 
 Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6. In C1 to C5: the exit codes, the network commands of C4, the meaning of the ECS errors in C2, and the use of SKIP LOCKED in C3. All of Z1, the limits and the trace in A2, and the licenses' effects in Z2 beyond what the guide says. The incidents and their numbers are worked examples, not measurements.
 
 Also measured here (CP-0071): the tool in S2, the AddressSanitizer report in S3, the bisect run with 200 commits in F1, one lock against separate counters in F1b (two hardware threads), the repeated looking at an A/B test in F2b (600 simulated experiments), list against set in F3, the order of jobs in F4, and the round through 60 random stops in F5. From general knowledge: the Git workflow in F1, core dumps in S3, recursive SQL in F4, and the rest of F2, F2a and F3. The companies, customers and bills in the tickets are invented, and the text of a ticket says "let's say" or gives round numbers where something wasn't measured.
+
+Also measured here (CP-0072): three ways of waiting in asyncio in P2, the size of a repository after a deleted video in N4, a dangerous pattern against a safe one in N8, graying a picture in JavaScript and in WebAssembly in N1, and CSV against Parquet with DuckDB in E2. The fetching program in P2 was run against a server that fails on purpose. From general knowledge: all of X3, the rules named from Ruff, the leaked key in N4, `client_max_body_size` in N5, the mail records in N9, and the ten days for tombstones in E3.
