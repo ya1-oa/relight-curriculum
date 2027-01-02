@@ -181,7 +181,7 @@ tasks: {
 const o = OLD('Z2');
 BOOK('Z2', {
 why: `Nearly everything that’s running on your computer was written by people that you’ve never met. And you’re using it, every day, and you’ve never paid most of them anything. Are you even allowed to? And how does one say thank you? There’s a very good way. You repair something for them. It can be tiny. A sentence in the instructions that had you stuck for an hour. And it’s one of the best things that you can show an employer, because somebody who doesn’t know you has looked at your work and said, “yes, we’ll take that”. I’m not a lawyer, and this isn’t legal advice. It’s only what every programmer ought to know.`,
-order: '1 2 3 Z2-1 4 Z2-2 5 6 Z2-3 7 Z2-4 8 9 Z2-5 10 v',
+order: '1 2 3 Z2-1 4 Z2-2 5 6 Z2-3 7 Z2-4 8 9 Z2-5 10 11 v',
 lesson: `
 <h3>1. It’s lying there in the open</h3>
 <p>You find some code on GitHub, and it does exactly what you need. Everybody can see it. May you take it?</p>

@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab } = window.BOOKKIT;
 const o = OLD('A1');
 BOOK('A1', {
 why: `You’ve got years of notes, and you know that the answer’s in there somewhere. So you’d like to just ask. “Why’s my circle stretched?” Lots of companies sell that now, and they’re all built in the same way. First a search looks for passages that might fit. Then a language model makes an answer out of them. And when the answer’s wrong, it’s very often because the right passage was never found. So the search is what matters, and you’re going to build it. And before you build it you’ll write an exam for it, because otherwise you’ll never know if it’s any good. The geometry comes from MIT’s 18.06, the formula for words from Robertson and Zaragoza, and the ways to measure it from the textbook by Manning, Raghavan and Schütze.`,
-order: '1 2 A1-1 3 4 A1-2 5 6 A1-3 7 8 A1-4 9 A1-5 10 v',
+order: '1 2 A1-1 3 4 A1-2 5 6 A1-3 7 8 A1-4 9 A1-5 10 11 v',
 lesson: `
 <h3>1. Thirty questions</h3>
 <p>You want to build a search. So you start with the search, obviously. You try three questions, and it looks quite good. You change something, try the three again, and it looks better. Is it?</p>
@@ -103,7 +103,7 @@ tasks: {
 const o = OLD('A2');
 BOOK('A2', {
 why: `You ask a language model something and it writes you an answer. Now let it <i>do</i> something. Read a file, look something up, send a mail. That’s what people call an agent, and behind the word there’s a loop that you could write in ten minutes. The model says what it’d like. Your program does it and shows it what came out. And again, until it’s done. The model isn’t the difficult part. What may it do? What if a web page gives it orders? What if the computer crashes after the mail’s gone out? When does it stop? You’ve learned all the tools for that already. You won’t even need a real model. We’ll make one out of paper.`,
-order: '1 2 A2-1 3 4 A2-5 5 6 A2-2 7 A2-3 8 A2-4 9 v',
+order: '1 2 A2-1 3 4 A2-5 5 6 A2-2 7 A2-3 8 A2-4 9 10 v',
 lesson: `
 <h3>1. A model made of paper</h3>
 <p>Here’s an agent. The model’s only a list of answers that I’ve written down. It doesn’t cost anything, and it says the same thing every time, and that’s a lot more than you can say of a real one.</p>
@@ -207,7 +207,7 @@ tasks: {
 const o = OLD('A3');
 BOOK('A3', {
 why: `A model looks at a photo of a receipt and tells you the total. Usually it’s right. What does “usually” mean? Nine out of ten, or ninety-nine out of a hundred? Can you catch the others before somebody pays them? And then there’s a new version, and it’s better, they say. Is it, or were they lucky? That’s what this module’s about. It doesn’t need any knowledge of how those models work. It needs somebody who counts carefully, and who’s willing to hear that he can’t tell yet. You’ll build a judge that says just that. The statistics come from your simulations and from MIT’s 6.172.`,
-order: '1 2 3 A3-2 4 5 A3-1 6 7 A3-3 8 v',
+order: '1 2 3 A3-2 4 5 A3-1 6 7 A3-3 8 9 v',
 lesson: `
 <h3>1. A hundred receipts</h3>
 <p>Take something that a program can do, but not always. Reading the total off a receipt. Sorting mails. Your own search. And then collect a hundred cases, and write down what’s right for each. By hand. Yourself.</p>
