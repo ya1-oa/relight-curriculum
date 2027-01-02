@@ -69,7 +69,8 @@ const PARTS = [
   ['O1', 'inherited', 'A safe change in code that nobody understands.'],
   ['O2', 'friday', 'A release that’s boring, and a way back.'],
   ['O3', 'doorman', 'Two customers in one database, and neither sees the other.'],
-  ['O4', 'counter', 'An API that a stranger can use, and that keeps its promises.']]],
+  ['O4', 'counter', 'An API that a stranger can use, and that keeps its promises.'],
+  ['O5', 'onenumber', 'One number that the whole company believes, to the cent.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],

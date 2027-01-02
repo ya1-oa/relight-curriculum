@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0066 (2027-01-01, branch `cp-0071`, from main at the merge of PR #74)
+- O5 (`relight/book51.js`), “onenumber”: 17 lesson pages, five exercises, its AW pages. Star schema, slowly changing dimensions, incremental loads, tests on data, reconciliation, additive facts, metrics by name, window functions.
+- Checks: reference solutions pass all checks, stubs fail; 353 stages, problems 0; page walk at 390 px without findings.
+- blockers: B1 and B9 open.
+- next contract: go on with “On the job”, O6 to O8, sources first, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0065 (2027-01-01, branch `cp-0070`, from main at the merge of PR #73)
 - On the job, O4: APIs that others build on. GraphQL from the executor up (shape, resolvers, partial answers, null climbing), N+1 and a batch loader, limits, when not to use it; plain HTTP APIs, cursor pagination, problem details, compatible changes, versions.
 - 4 exercises with checks, a problem set and a design with a rubric; 16 employer terms, 1 ticket.
