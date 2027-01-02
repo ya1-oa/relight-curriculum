@@ -112,9 +112,13 @@ Commands on the At-work pages that come from general knowledge and not from thes
 | AWS IAM: Policy evaluation logic (two pages); Security best practices | O3 | full |
 | OWASP cheat sheets: Authorization, Multi-Tenant Security, Logging | O3 | full |
 | PostgreSQL 19, 5.10 Row Security Policies; Kubernetes, RBAC good practices; OpenFGA, Concepts | O3 | full |
+| graphql.org, Learn: queries, schemas, execution, response, mutations, pagination, schema design, performance, security, authorization, serving over HTTP | O4 | full |
+| DataLoader, README; RFC 9457; Google AIP-158 and AIP-180; Stripe on versioning; OpenAPI, Introduction | O4 | full |
 
 Measured here for O2, on PostgreSQL 19.0 with a table of five million rows: the time of each command, how long readers wait behind a blocked ALTER TABLE with and without `lock_timeout`, and filling a column in batches.
 
 From general knowledge, not from these sources: the other Git and `gh` commands, the words stub, fake, mock and spy, mutation testing, `npm ci`, `lock_timeout` and `pg_stat_activity`, and that an old flag was part of the accident at Knight Capital (the article only names the sum).
 
 Run here for O3, on PostgreSQL 19.0: a policy by tenant with a normal role and with a superuser, a pool with one connection, `SET` against `set_config(…, true)`. From general knowledge: SOC 2, 404 against 403, and the `aws` and `kubectl` commands.
+
+From general knowledge in O4: when gRPC is used, the meaning of the HTTP status codes, and that GraphQL began at Facebook in 2012. The introspection, federation and subscriptions pages of graphql.org were not read.
