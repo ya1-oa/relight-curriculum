@@ -4,6 +4,16 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0071 (2027-01-02, branch `cp-0077`, from main at the merge of PR #80)
+- At-work pages for S1 to S3, F1, F1b, F2a, F2, F2b and F3 to F5 (`relight/atwork8.js`). 47 of 94 written books have them now.
+- Nine pages of documentation and guides read to the last line first (READING_AUDIT.md, section 9). Nine small programs run here for the numbers in the pages.
+- `tools/terms.mjs` leaves the two at-work pages out, because bold words there aren't explanations.
+- Checks: chk.sh clean (365 stages); page walks of the eleven modules at 390 px without errors.
+- blockers: B1 and B9 open.
+- next contract: at-work pages for P1 to P4, N1 to N5, N8, N9, X3 and E1 to E4, then R, X1, X2, H, G, J, K
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0070 (2027-01-02, branch `cp-0076`, from main at the merge of PR #79)
 - At-work pages for C1 to C5, Z1, Z2 and A1 to A3 (`relight/atwork7.js`): the words of job ads with the page that explains each, real commands and files, and a ticket with an answer. 36 of 94 written books have them now.
 - Fourteen pages of official documentation and two chapters of the SRE book read to the last line first; the list is in READING_AUDIT.md, section 9, with what comes from general knowledge.
