@@ -97,3 +97,19 @@ Read again from the first line to the last for CP-0062. “Full” leaves out on
 What the second reading changed: W2 (s-maxage forbids stale answers in shared caches), W3 (items under one key can be separated, a single item can't; canceled transactions are paid for), W5 (prevent_destroy goes away with the block; tainted resources), W6 (containers are restarted in place; the HPA measures against the request), W7 (histograms without fixed edges), W9 (a budget alert comes hours late), E5 (term, vote and log are saved before answering), Z3 (a finished playlist needs EXT-X-ENDLIST).
 
 Commands on the At-work pages that come from general knowledge and not from these sources: the PromQL names of the metrics, the OpenTelemetry installer for Python, `aws ce`, and the Kafka command line.
+
+## 8. On the job (O1 to O8; from CP-0063)
+
+| Source | Modules | Read |
+|---|---|---|
+| Google, Engineering Practices: all eleven pages on code review | O1 | full |
+| Feathers, Characterization Testing; Fowler, Legacy Seam, Strangler Fig, Branch by Abstraction; Nygard, Documenting Architecture Decisions | O1 | full |
+| Git 2.56, manual page of git bisect | O1 | full |
+| GitHub Docs: Understanding GitHub Actions; Secure use reference; OpenID Connect | O2 | full |
+| Hodgson, Feature Toggles; Sato, Parallel Change; The Twelve-Factor App, V | O2 | full |
+| Google, SRE Workbook, chapter 16 | O2 | full |
+| PostgreSQL 19: ALTER TABLE; CREATE INDEX; 13.3 Explicit Locking | O2 | full |
+
+Measured here for O2, on PostgreSQL 19.0 with a table of five million rows: the time of each command, how long readers wait behind a blocked ALTER TABLE with and without `lock_timeout`, and filling a column in batches.
+
+From general knowledge, not from these sources: the other Git and `gh` commands, the words stub, fake, mock and spy, mutation testing, `npm ci`, `lock_timeout` and `pg_stat_activity`, and that an old flag was part of the accident at Knight Capital (the article only names the sum).

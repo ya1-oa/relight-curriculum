@@ -65,6 +65,9 @@ const PARTS = [
   ['E5', 'tidewater', 'Servers that agree, and pieces that move while people write.'],
   ['E6', 'rivercount', 'The same number from a pile and from a river that never ends.'],
   ['Z3', 'casebook', 'Chat, feed, tickets, rides, video and money: the hard place of each.']]],
+ ['On the job', 'What a position asks for beyond your own programs. Old code, releases, rights, business numbers, customers, and the interview itself.', [
+  ['O1', 'inherited', 'A safe change in code that nobody understands.'],
+  ['O2', 'friday', 'A release that’s boring, and a way back.']]],
  ['AI engineering', 'Search with embeddings, agents, and how to measure if they are good.', [
   ['A1', 'Retrieval', 'A search that cites its sources.'],
   ['A2', 'An agent', 'With tools, limits and a safe restart.'],
