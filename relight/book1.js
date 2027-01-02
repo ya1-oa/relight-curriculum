@@ -20,7 +20,7 @@ window.BOOKKIT = { runjs, run, more, a, ask, OLD, box, c, tab, rust, cpp };
 window.BOOK = (id, b) => {
   const odd = window.RES[id].ex.filter(e => !b.tasks[e.id]).map(e => e.id); if (odd.length) throw new Error(id + ' has no new text for ' + odd);
  
-  const r = window.RES[id]; r.book = true; r.why = b.why; r.lesson = b.lesson; r.order = b.order;
+  const r = window.RES[id]; const w = window.AW_ADD(id, b.lesson, b.order); r.book = true; r.why = b.why; r.lesson = w.lesson; r.order = w.order;
   for (const [k, t] of Object.entries(b.tasks)) { const e = r.ex.find(e => e.id === k); if (!e) throw new Error('no exercise ' + k); e.first = ''; delete e.given; delete e.teach; delete e.example; Object.assign(e, t) }
   window.PROJ_BOOK = { ...window.PROJ_BOOK, [id]: b.project };
   if (b.viva) r.viva = { ...r.viva, q: b.viva };
