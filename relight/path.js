@@ -75,7 +75,9 @@ const PARTS = [
   ['O3', 'doorman', 'Two customers in one database, and neither sees the other.'],
   ['O4', 'counter', 'An API that a stranger can use, and that keeps its promises.'],
   ['O5', 'onenumber', 'One number that the whole company believes, to the cent.'],
-  ['O6', 'deskmate', 'An assistant that does real work, can’t break anything, and can be measured.']]],
+  ['O6', 'deskmate', 'An assistant that does real work, can’t break anything, and can be measured.'],
+  ['O7', 'groundwork', 'What somebody really needs, on one page, and in use after four weeks.'],
+  ['O8', 'thirdchair', 'Show a tired person with a form what you can do, and then talk about money.']]],
  ['Rust', 'A language that rules out whole kinds of bugs. At the end stand a store, a network service and machines that agree.', [
   ['R0', 'wordcount', 'An honest copy of wc: your first program in Rust.'],
   ['R1', 'framepeek', 'Takes a stream of messages apart without copying.'],
