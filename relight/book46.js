@@ -158,12 +158,14 @@ for top in (1, 10, 100, 1000):
 <h3>12. Video: in small bites</h3>
 <p>And how do you watch it? You don’t download the film. You get a small text file, and it says in there, “first this piece, then that one”. Each is a few seconds long, and it’s a plain file:</p>
 ${c(`#EXTM3U
+#EXT-X-VERSION:3
 #EXT-X-TARGETDURATION:6
 #EXTINF:6.0,
 piece-0001.ts
-#EXTINF:6.0,
-piece-0002.ts`)}
-<p>That’s all there is to it. It’s called HLS, and your phone’s doing it right now if something’s playing. And it’s so clever, because there are five such lists, for the five versions. If your connection gets worse, the player simply takes the next piece from a smaller one. You don’t notice anything, it just gets a little blurry.</p>
+#EXTINF:4.2,
+piece-0002.ts
+#EXT-X-ENDLIST`)}
+<p>The last line says that it’s finished. If that’s missing, the player thinks that it’s a live broadcast, and comes back every few seconds to ask for more. That’s how a soccer game’s done. That’s all there is to it. It’s called HLS, and your phone’s doing it right now if something’s playing. And it’s so clever, because there are five such lists, for the five versions. If your connection gets worse, the player simply takes the next piece from a smaller one. You don’t notice anything, it just gets a little blurry.</p>
 <p>And there’s no special server for it anywhere. They’re files. Everything that can hand out a file can do this, and above all, a CDN can. And so the millionth viewer costs your own machines nothing.</p>
 <p>So where does it hurt, with video? It’s the bill. Work out the bytes that go out, and you’ll see that everything else doesn’t matter. So ask how many of the films are ever watched by more than three people. And whether those really need five versions.</p>
 

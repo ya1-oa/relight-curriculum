@@ -120,7 +120,7 @@ ${tab(['Text', 'Notebook', 'What it does', 'Sign'], [['there', 'not there', 'mak
 <p>And that’s why it’s so dangerous to get used to it. There are forty lines, and they’re all harmless, and you type “yes”. And in line 31 there’s a little sign, minus and plus.</p>
 <p>Some things can’t be changed while they exist. You can’t move a database to another network. You can’t give it another name. So it’s deleted, and a new one’s made. It has all the right settings. And there’s nothing in it.</p>
 <p>It did say so. It says <code>forces replacement</code>, right beside the line that’s to blame.</p>
-<p>So always look at the last line first. “2 to add, 2 to change, <b>2 to destroy</b>.” If there’s anything behind “destroy”, find out what, each and every one. And on the things that hold your data you can put a lock: <code>prevent_destroy</code>. Then it refuses, even if you’ve typed “yes”.</p>
+<p>So always look at the last line first. “2 to add, 2 to change, <b>2 to destroy</b>.” If there’s anything behind “destroy”, find out what, each and every one. And on the things that hold your data you can put a lock: <code>prevent_destroy</code>. Then it refuses, even if you’ve typed “yes”. But the lock’s in your text, too. If you take the whole thing out of the text, you’ve taken out the lock with it, and then it’s deleted after all. So for a database, switch on AWS’s own protection as well.</p>
 
 <h3>7. First the new one, or first the old one?</h3>
 <p>If something has to be replaced, there are two ways. Take the old one away and put up the new one. That’s what it does if you don’t say anything. And in between, there’s nothing there, and your visitors are looking at an error.</p>
@@ -144,7 +144,7 @@ ${c(`moved {
 
 <h3>10. It breaks off</h3>
 <p>Forty things, and at number 23 it says, “Error: you’ve reached your limit.” And now? Is it all rolled back? No. There’s no such thing here. Twenty-two are there, and the others aren’t.</p>
-<p>That sounds bad, and it’s quite harmless, and now you know why. After <i>each</i> one, it’s written into the notebook. So you find out what was wrong, and start it again. Twenty-two are there already, and it goes on with number 23.</p>
+<p>That sounds bad, and it’s quite harmless, and now you know why. After <i>each</i> one, it’s written into the notebook. So you find out what was wrong, and start it again. Twenty-two are there already, and it goes on with number 23. And if number 23 was half done? Then it’s marked as <b>tainted</b>, and the next time it’s taken away and made anew, because nobody can say what state it’s in.</p>
 <p>There’s only one little gap. It’s been made out there, and before it’s in the notebook the power goes. So now there’s one that nobody knows about, and it costs money every month. You know that gap. It was there with the coins, and with the emails, and in the diary. It’s always the same one.</p>
 
 <h3>11. Somebody clicked</h3>

@@ -144,7 +144,7 @@ for load in (1, 10, 100):
 <p>And now stop. It’s fun, and you can lose yourself in it.</p>
 <p>If you save forty-five dollars a month, and it’s taken you three days, then the company’s paid more for it than it’ll ever get back. And while you were at it you’ve built something that’s harder to understand, and the next one will lose another day. That’s not saving.</p>
 <p>So always take the largest line, and then the easiest step. Often there are two or three things that make up most of it, and you’ll find them in an afternoon. Everything else, leave alone. And never save where you’ve bought safety. The second database looks like pure waste. Every month, until that one day.</p>
-<p>And set an alarm, today, before you create anything else. On your own account. Ten dollars. You’ll get an email. Because it’s so easy to try something on a Sunday, and forget it, and it goes on running.</p>
+<p>And set an alarm, today, before you create anything else. On your own account. Ten dollars. You’ll get an email. It comes half a day late, because they only count a few times a day, so it’s a smoke alarm and not a fuse. But it’s so easy to try something on a Sunday, and forget it, and it goes on running.</p>
 ${more(`${a('https://calculator.aws/', 'AWS’s own calculator')}, if you don’t want to do it by hand, ${a('https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html', 'how to set that alarm')}, and ${a('https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html', 'the shortcut to S3')}.`)}
 
 <h3>13. Saying it out loud</h3>

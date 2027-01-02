@@ -80,6 +80,7 @@ print('quicker than average:',
 <p>So take a few drawers. Up to 10 milliseconds, up to 30, up to 100, up to 300, up to a second, up to three, and one for the rest. And for each request, put a line on the right one. That’s seven numbers, and it’ll always be seven, no matter how many requests there are. It’s called a <b>histogram</b>.</p>
 <p>And where’s the p99? Count through the drawers until you’ve got 99 percent. So it’s in the one from 300 to 1,000, say. Where exactly in there? Nobody knows that any more. You pretend that they’re lying in there evenly, and take the right place. So it’s a guess, and it can be off by as much as the drawer’s wide. That’s why you put an edge exactly where it matters to you. If you’ve promised 300 milliseconds, then there has to be an edge at 300.</p>
 <p>And the edges grow, each about three times the one before. At 10 milliseconds, 5 more are a lot. At 3 seconds, nobody cares.</p>
+<p>There’s a newer kind where you don’t choose the edges at all. You only say how fine it should be, and it makes the drawers that it needs, and each is about ten percent wider than the one before. If your tools can do that, take it. Then you can change your promise next year without touching the program. You’ll still meet the old kind everywhere.</p>
 
 <h3>4. You can’t average those</h3>
 <p>There are two servers. One says, “my p99’s about 95 milliseconds”. The other one says, “mine’s 1,800”. So what’s the p99 of both together?</p>

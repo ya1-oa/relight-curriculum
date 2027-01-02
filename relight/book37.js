@@ -118,7 +118,7 @@ for x in query('ORDER#91'): print(x)
 
 <h3>8. Everybody at one drawer</h3>
 <p>A partition can do 1,000 writes a second, and 3,000 reads. And if there’s more, it’s split into two, and each gets half of the drawers. That works by itself. You won’t notice anything.</p>
-<p>But one <i>drawer</i> can’t be split. And now a concert goes on sale, and there’s one item, “tickets sold”, and nine thousand people a second want to add one to it.</p>
+<p>Even a single drawer can be cut in two, if it’s big and busy, somewhere between two of its sort keys. But one <i>thing</i> in a drawer can’t be. And now a concert goes on sale, and there’s one item, “tickets sold”, and nine thousand people a second want to add one to it.</p>
 ${run('9,000 a second, and each part can take 1,000. How many get through with 1, 9, 20 or 40 parts, if each picks one at random?', `
 import random
 rng = random.Random(3)
@@ -134,7 +134,7 @@ for parts in (1, 9, 20, 40):
     print(f'{parts:5}{ok:8}{m:11}')
 `)}
 <p>So make it into twenty: <code>SOLD#1</code>, <code>SOLD#2</code>, up to <code>SOLD#20</code>. Each one picks any of them and adds one. And whoever would like to know how many there are has to read all twenty and add them up. He’s got a little more work, so that nine thousand people have none.</p>
-<p>And there’s one that you’ll walk into without noticing. “I’ll take today’s date for the drawer.” All year long it’s beautifully spread out. And at every single moment, everybody’s writing into the same one.</p>
+<p>And there’s one that you’ll walk into without noticing. “I’ll take today’s date for the drawer.” All year long it’s beautifully spread out. And at every single moment, everybody’s writing into the same one. And cutting that one in two wouldn’t help either, because the new things always go in at the end.</p>
 
 <h3>9. Ten years of trouble</h3>
 <p>In the paper they tell you how they got this wrong themselves, and I like them for that.</p>
@@ -149,12 +149,12 @@ ${c(`read:   seat 14C, free, version 4
 write:  seat 14C, sold to Ana, version 5
         only if version = 4`)}
 <p>Ben had read version 4 as well. He’s a little late, and he’s told no. So he reads it again, and sees that it’s gone, and then he’s sad, but the seat’s only been sold once.</p>
-<p>And if you get no answer to your write? Just do it again. If it had worked the first time, then the version’s 5 now, and you’ll be told no, and nothing bad can happen.</p>
+<p>And if you get no answer to your write? Just do it again. If it had worked the first time, then the version’s 5 now, and you’ll be told no, and nothing bad can happen. Only don’t tell Ana that it’s gone! Look at who has it. It may be her.</p>
 
 <h3>11. Two at once</h3>
 <p>No two people may have the same email address. In SQL you write <code>UNIQUE</code> behind it. Here only the name of an item is unique. So how would you do it?</p>
 <p>Make an item whose <i>name</i> is the address. <code>EMAIL#ana@x.org</code>, and in it there’s only the number of the user. And then you put in both, the user and the address, and for both of them you say, “only if it isn’t there yet”. And they have to go in <i>together</i>. If one of them doesn’t work, neither may be there.</p>
-<p>That’s a transaction, and it can do that now, for up to a hundred items. It costs twice as much, because it’s done in two rounds. “Could you all do this?” “Yes.” “Then do it!” You’ve been to a wedding like that.</p>
+<p>That’s a transaction, and it can do that now, for up to a hundred items. It costs twice as much, because it’s done in two rounds, and you pay for it even if the answer’s no. “Could you all do this?” “Yes.” “Then do it!” You’ve been to a wedding like that.</p>
 <p>So take it when you need it, and not because it feels safer.</p>
 
 <h3>12. Tell somebody</h3>
@@ -171,7 +171,7 @@ ${more(`${a('https://www.usenix.org/system/files/atc22-elhemali.pdf', 'The paper
 
 <h3>14. Saying it out loud</h3>
 ${ask('How do you design a DynamoDB table?', 'From the access patterns. I list the questions with their rates, and choose a partition key that’s known in each of them and spreads the load, and a sort key that puts together what’s read together, often with a prefix for the type and then a date. What doesn’t fit gets a global secondary index, sparse if it can be. Then I check each question: one get or one query. And I look for hot keys and for items that are too big.', 'A new question comes up in half a year. What do you do?')}
-${ask('What happens when one key gets too much traffic?', 'The table splits partitions, but all items with one partition key and the same sort key can’t be split, and a partition takes 1,000 write units and 3,000 read units a second. So I get throttled, although the table as a whole has room. For writes I spread the key with a suffix and add up when reading. For reads I put a cache in front. And keys like today’s date are avoided from the start.', 'How do you choose the suffix so that you can still find a single item?')}
+${ask('What happens when one key gets too much traffic?', 'The table splits partitions, and even the items under one partition key can be separated, but a single item can’t be split, and a partition takes 1,000 write units and 3,000 read units a second. So I get throttled, although the table as a whole has room. For writes I spread the key with a suffix and add up when reading. For reads I put a cache in front. And keys like today’s date are avoided from the start.', 'How do you choose the suffix so that you can still find a single item?')}
 ${ask('How do you prevent two people from booking the same seat?', 'The seat is an item, and selling is a conditional write: only if it’s free, or only if the version’s the one I’ve read. The second one fails and is told. If the order has to be created too, it’s a transaction with both conditions. A hold carries the time at which it ends, and the condition accepts a seat whose hold is over. I don’t rely on automatic deletion for that, since it may come much later.', 'The client gets a timeout on that write. What does it do?')}`,
 project: { name: 'onetable', goal: 'One table for a booking service, in which every question is a single request and no seat is sold twice.', stages: [
  ['l3', 'the list', '<p>Take something where people book something. A cinema, a doctor, a court for tennis. Write down ten questions that your service will ask, and how often. And only then draw the wall, with real items in it, at least three of each kind.</p>', ['Beside each question is the request that answers it.', 'None of them reads the whole table.']],

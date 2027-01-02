@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0062 (2027-01-01, branch `cp-0067`, from main at the merge of PR #70)
+- All sources behind W1 to W9, E5, E6 and Z3 were read to the last line; eight lessons corrected (READING_AUDIT.md, section 7).
+- New in each of the 12 books: 'In an employer’s words' (211 terms in all, each with its page) and 'At work' (real commands and configuration, and a ticket with a worked answer), from relight/atwork*.js.
+- Checks: chk.sh clean; reference solutions of the changed modules pass; page walks at 390 px clean.
+- blockers: B1 and B9 open.
+- next contract: read the sources for the new part “On the job” in full, then write it, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0061 (2027-01-01, branch `cp-0065`, from main at the merge of PR #68)
 - why: the second new part that was promised on 2027-01-01.
 - done: a new part, Large systems: E5 a store on Raft, in shards (`book44.js`), E6 batch and streams (`book45.js`), Z3 a casebook of designs: chat, feed, tickets, rides, video, money (`book46.js`). The old plans of E5 and E6 are gone from `data.js` and `hardware.js`. 86 projects on the path, in 16 parts. READING_AUDIT.md, section 7, says what was read and how much of it.

@@ -119,6 +119,7 @@ for name, list_ in arrived.items():
 <p>How do you notice that he’s dead? You don’t hear from him. He sends something every few milliseconds, even if there’s nothing new, just so that they know he’s there. And if somebody hasn’t heard anything for a while, he raises the number, votes for himself, and asks the others, “Who’s for me?”</p>
 <p>Everybody has <i>one</i> vote in each term, and the first one who asks gets it. And whoever has more than half of all of them is the boss. Not more than half of those who answered. Of <i>all</i>.</p>
 <p>Why more than half? Take five people, and pick three of them. And now pick three again, any way you like. At least one of them’s in both groups. Try it. And he’d have had to vote twice. So there can’t be two bosses in one term, ever.</p>
+<p>As long as nobody forgets whom he’s voted for! If he’s switched off and on again and asks himself, “did I vote already?”, and doesn’t know, he’ll vote a second time. So three things go onto the disk before he answers anybody: the term, his vote, and his list. Everything else he may forget.</p>
 <p>And if two ask at the same moment, nobody may get enough, and then it starts all over again. So each of them waits for a different time, and it’s rolled with dice, every time anew. In the paper it’s something between 150 and 300 milliseconds. Then one of them’s nearly always first, and he’s done before the others have even woken up.</p>
 
 <h3>4. When’s it certain?</h3>
