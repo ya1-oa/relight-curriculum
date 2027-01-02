@@ -146,5 +146,14 @@ From general knowledge in O7 and O8: fixed price against hourly, pilots, handing
 | Playwright, Best Practices | B5 | full |
 | OWASP, Session Management Cheat Sheet | B6 | full |
 | OWASP Top 10:2025 | B6 | the page with the list only, not the ten chapters |
+| Docker: Building best practices; Multi-stage builds; Resource constraints | C1 | full |
+| Amazon ECS: deployment circuit breaker; task execution IAM role; stopped tasks error messages | C2 | full; of the error messages only the overview, not the page for each one |
+| microservices.io: Transactional outbox; Saga | C3 | full |
+| MDN, HTTP caching | C4 | full |
+| Google SRE book: Monitoring Distributed Systems; Being On-Call | C5 | full |
+| GitHub, About READMEs; Open Source Guides, The Legal Side of Open Source | Z2 | full |
+| pgvector 1.0, README | A1 | full |
+| LangGraph, Persistence | A2 | full |
+| scikit-learn, Common pitfalls and recommended practices | A3 | full |
 
-Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6.
+Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6. In C1 to C5: the exit codes, the network commands of C4, the meaning of the ECS errors in C2, and the use of SKIP LOCKED in C3. All of Z1, the limits and the trace in A2, and the licenses' effects in Z2 beyond what the guide says. The incidents and their numbers are worked examples, not measurements.
