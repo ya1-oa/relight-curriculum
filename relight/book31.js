@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab, cpp } = window.BOOKKIT;
 const o = OLD('G1');
 BOOK('G1', {
 why: `How does a computer draw a ball? You’ve done it, in your renderer. But could you do it again, in an hour, with an empty file and nobody to ask? In interviews for anything with pictures, that’s a question they really like, because it fits on one page and you can’t bluff. So that’s what this module’s for. You’ll work out the two answers that matter, for the ball and for the box, on paper, and in the end there’s a ball with light on it in your terminal, with a shadow and a mirror, and you’ll have written it from memory. The math is the one from the module about arrows, and the camera’s David Eberly’s, chapter 2.`,
-order: '1 2 3 4 5 G1-1 6 7 8 G1-2 9 v',
+order: '1 2 3 4 5 G1-1 6 7 8 G1-2 9 10 v',
 lesson: `
 <h3>1. An egg</h3>
 ${run('A ball in ten lines. Why’s y multiplied by 2? Try it without.', `
@@ -94,7 +94,7 @@ tasks: {
 const o = OLD('G2');
 BOOK('G2', {
 why: `Every game that you’ve ever played is made of triangles. Millions of them, with pictures stretched over them. So you’re going to build a small graphics card, in software. It draws one triangle, and then it draws it with a picture on it, and the picture lies there as it should and doesn’t swim. Then a cube, and then a whole model. Then you’ll build a tree that finds one thing among ten thousand with about thirty questions. And at the end you do the same on the real card, and put the pictures next to each other. It’s from Eberly’s book, sections 2.2 to 2.6 and 3.1, and from your own trees and graphs.`,
-order: '1 2 3 4 G2-1 5 6 G2-2 7 8 G2-3 9 G2-4 G2-5 10 v',
+order: '1 2 3 4 G2-1 5 6 G2-2 7 8 G2-3 9 G2-4 G2-5 10 11 v',
 lesson: `
 <h3>1. How much of a corner are you?</h3>
 <p>A triangle has three corners, and each has a color. What color’s the middle? And close to one of the corners? For each place inside, there are three numbers that say how much each corner gets to say. They add up to one. And they’re just areas:</p>
@@ -183,7 +183,7 @@ tasks: {
 const o = OLD('T1');
 BOOK('T1', {
 why: `There’s an engine on your website, and it works. And a good part of it you didn’t write by hand. So somebody asks you how it works, and you say, “well …”. That’s exactly what’s waiting for you in every job. Here’s some code, somebody else wrote it, he’s gone, please make it faster and don’t break anything. There’s an order in which one goes about that. Read it. Work out one part of it yourself. Measure. And then change <i>one</i> thing. At the end of this module you’ll be able to explain that engine, line by line, and then it’s yours, whoever typed it.`,
-order: '1 2 T1-1 3 T1-2 4 5 T1-3 6 7 T1-4 8 9 T1-5 v',
+order: '1 2 T1-1 3 T1-2 4 5 T1-3 6 7 T1-4 8 9 T1-5 10 v',
 lesson: `
 <h3>1. Don’t start at the top</h3>
 <p>You open <code>js/tb/engine3d.mjs</code>, and you start to read. Line 1. Line 2. At line 60 you’ve forgotten line 20, and at line 200 you go and make some tea.</p>
@@ -264,7 +264,7 @@ tasks: {
 const o = OLD('T0');
 BOOK('T0', {
 why: `This is the big one. Your renderer, once more, in C++, and at the end there’s a game, and it runs in a real terminal window. There’s no engine and no library. There’s you, and 52 cases, one after the other. You’ve got nearly everything for it. You’ve made the pictures before. You know the language. You know how to let four people draw without getting in each other’s way. So there isn’t much to read in this module. There are a few rules that hold it all together, and a reason for each. The one about the clock’s from Jason Gregory’s book, chapter 8. Take your time. It’s a few weeks, and it’s the thing that people will ask you about.`,
-order: '1 2 T0-1 3 4 T0-2 5 T0-3 6 T0-4 7 T0-5 8 T0-6 9 v',
+order: '1 2 T0-1 3 4 T0-2 5 T0-3 6 T0-4 7 T0-5 8 T0-6 9 10 v',
 lesson: `
 <h3>1. Fifty-two</h3>
 <p>There’s a folder, <code>hall-cpp</code>. In it there’s a header with all the contracts, and a file for each case, and they’re empty. And a program that tests everything.</p>

@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab, rust } = window.BOOKKIT;
 const o = OLD('R2');
 BOOK('R2', {
 why: `There’s a street with a thousand lamps, and each of them says “I’m here” once a second. If one of them goes quiet, you want to know within three seconds. That’s your next project. A thread for every lamp would be a lot of threads, and nearly all of them would be asleep. You’ve met the other way: one worker who turns to somebody else whenever he has to wait. Here you do it in Rust, with a library called Tokio, and the compiler’s watching what the workers share. And at the end there are two things that even people who’ve done this for years get wrong: what really happens when you cancel something, and how you test a waiting time of thirty seconds without waiting.`,
-order: '1 2 3 4 R2-1 5 6 7 8 R2-3 9 R2-2 10 R2-4 11 v',
+order: '1 2 3 4 R2-1 5 6 7 8 R2-3 9 R2-2 10 R2-4 11 12 v',
 lesson: `
 <h3>1. Nothing has happened yet</h3>
 ${rust('In which order do the lines come? Which one surprises you?', o.pre[0])}
@@ -97,7 +97,7 @@ tasks: {
 const o = OLD('R8');
 BOOK('R8', {
 why: `There’s a workshop with benches, and people book them by the hour. And it’s a bad day when two people turn up for the same bench at ten. You’re going to build the service that looks after that, in Rust, and it’ll never happen. You’ve built a web service before, in Python, and nothing that you learned there is wrong here: check what comes in, one place for the errors, and it mustn’t matter if somebody asks twice. So you’ll see what the language changes and what it doesn’t. And at the end you put the two next to each other, under the same load, and you may be surprised.`,
-order: '1 2 3 R8-1 4 5 R8-2 6 R8-3 7 R8-4 8 v',
+order: '1 2 3 R8-1 4 5 R8-2 6 R8-3 7 R8-4 8 9 v',
 lesson: `
 <h3>1. It’s never called</h3>
 <p>Here’s a service with two addresses, in a library called axum. Read only the first lines of the two functions:</p>
@@ -257,7 +257,7 @@ tasks: {
 const o = OLD('R11');
 BOOK('R11', {
 why: `There’s a big difference between “it works on my machine” and a program that a stranger finds, installs and trusts. It’s a craft of its own. Nobody teaches it, and people who hire notice within a minute who knows it. So you take your wordcount, that small honest thing, and bring it out into the world properly. With a version number. With somebody who checks each change while you’re asleep. With something that proves that it really comes from you. And then you’ll explain it in three minutes, and write the heart of it again, from an empty file. It goes with the Cargo book and chapter 14 of the Rust book.`,
-order: '1 2 R11-1 3 4 R11-2 5 6 R11-3 7 8 R11-4 9 v',
+order: '1 2 R11-1 3 4 R11-2 5 6 R11-3 7 8 R11-4 9 10 v',
 lesson: `
 <h3>1. Today and tomorrow</h3>
 <p>You build it today. Somebody else builds it tomorrow. In between, one of your libraries has brought out a new version. Have you both got the same program?</p>

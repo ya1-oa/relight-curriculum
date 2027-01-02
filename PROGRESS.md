@@ -4,6 +4,14 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0073 (2027-01-02, branch `cp-0079`, from main at the merge of PR #82)
+- done: the pages "In an employer's words" and "At work" for R0 to R11, X1, X2 (`atwork10.js`) and H1, H2, G1 to G5, K1, K4, J1 to J4, T0, T1, D0, Z1b (`atwork11.js`). All 94 written books have them now. The order of 23 books was completed with their last page.
+- checks: full check clean (365 stages, 0 problems), page walks of all 31 modules at 390 px without errors.
+- blockers: B1 and B9 open.
+- next contract: read the remaining sources of the older modules in READING_AUDIT order (6.042J ch. 6, 7, 9 to 15, 20, 21 first, then the rest of 6.858, 6.828, 6.172 and the official documentation), and correct or deepen the lessons from them, to the teaching standard below. The AW pages are finished for all 94 written books (`atwork*.js`). After that, the 20 planned modules (N6, N7, N10 to N19, H3 to H7, K2, K3, K5). Every new book gets its `AW` entry as well.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0072 (2027-01-02, branch `cp-0078`, from main at the merge of PR #81)
 - At-work pages for P1 to P4, N1 to N5, N8, N9, X3 and E1 to E4 (`relight/atwork9.js`). 63 of 94 written books have them now.
 - Eighteen pages of documentation and articles read to the last line first (READING_AUDIT.md, section 9). Six programs run here for the numbers in the pages.

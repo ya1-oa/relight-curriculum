@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab } = window.BOOKKIT;
 const o = OLD('K1');
 BOOK('K1', {
 why: `There’s a quest in your Minecraft world that says “You have spoken with Bramble!”, and there’s no Bramble anywhere. You’re standing in an empty field. Where does that come from? Usually the program’s believed a little note, “is present: yes”, and never looked up. So you’re going to build a quest system that looks. It’ll find the places where a player would get stuck, before he’s even started playing. And it’ll give him his reward, once, even if the server goes down at the worst possible moment. We’ll do that as a simulation in JavaScript. We haven’t looked into the code of the game itself, so what’s really the matter with Bramble is something that you’ll have to find out. The ideas are from MIT’s 6.042J, chapter 5, and 6.033, lectures 15 and 16.`,
-order: '1 2 3 K1-1 4 5 K1-2 6 7 K1-3 8 K1-4 9 v',
+order: '1 2 3 K1-1 4 5 K1-2 6 7 K1-3 8 K1-4 9 10 v',
 lesson: `
 <h3>1. Three sage</h3>
 <p>Find the herbalist. Bring her three sage. Done. That’s a quest, and you know what that is, from the traffic light. There are a few states, and you go from one to the next when something happens.</p>
@@ -168,7 +168,7 @@ tasks: {
 const o = OLD('J1');
 BOOK('J1', {
 why: `Unity gives you the picture, and the physics, and the sound. You only have to write what’s supposed to happen. That sounds wonderful. And then, three months later, there are eighty scripts, and if you touch the lamp, the jumping breaks. It’s hardly ever about Unity. It’s the same few questions each time. Does this belong into every picture, or into every step? Whose job is it? Is it code, or is it a number that somebody would like to change? So we’ll take those questions one by one, and at the end there’s a small game. One room, one person, three things that he can do. And it’s <i>finished</i>. It follows Jason Gregory’s book, 8.5 and 16.2, and for where to click there are Unity’s own lessons, because the buttons move with every version.`,
-order: '1 2 3 J1-2 4 5 J1-1 6 7 J1-3 8 J1-4 9 v',
+order: '1 2 3 J1-2 4 5 J1-1 6 7 J1-3 8 J1-4 9 10 v',
 lesson: `
 <h3>1. Two clocks</h3>
 <p>Unity calls your script at two different speeds. There’s <code>Update</code>, and that’s once for each picture. Thirty times a second, or a hundred and forty-four, whatever the computer can do. And there’s <code>FixedUpdate</code>, and that’s always in steps of the same length, fifty a second if you don’t change anything. You’ve built that yourself, with the jar.</p>
@@ -252,7 +252,7 @@ tasks: {
 const o = OLD('J2');
 BOOK('J2', {
 why: `There are three people in a room, and one of them opens the door. Two of them see it open. And the third one, whose computer the whole game’s running on, sees a closed door, and his friends walk through it. That’s a real bug, and lots of people have had it. You’re going to build that door in Unreal, and at the end it works for everybody, also for somebody who comes in ten minutes late. Unreal’s written in C++, and you know that. But it has its own rules on top, three of them mostly, and if nobody’s told you about them, you’ll be looking for the strangest things for days. They’re from Epic’s documentation, and that changes with the version, so there are links.`,
-order: '1 2 J2-1 3 4 5 6 J2-3 7 J2-2 8 J2-4 9 v',
+order: '1 2 J2-1 3 4 5 6 J2-3 7 J2-2 8 J2-4 9 10 v',
 lesson: `
 <h3>1. How does it know?</h3>
 <p>You write a lamp, in C++, and it has a number for how bright it is. And then you look into the editor, and there’s a slider for it. How does the editor know about that? C++ doesn’t tell anybody what’s inside of a class, once it’s running.</p>

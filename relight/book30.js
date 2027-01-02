@@ -5,7 +5,7 @@ const { run, runjs, more, a, ask, OLD, box, c, tab, cpp } = window.BOOKKIT;
 const o = OLD('X1');
 BOOK('X1', {
 why: `Most of the big games are written in C++, and so’s the browser that you’re reading this in. It lets you decide exactly when something’s made, where it is, and when it’s gone. And if you get that wrong, nobody tells you. You’ve just come from Rust, where somebody was watching your every step. Here he’s gone home. So you’ll recognize everything, and you’ll miss him. We’ll do it the modern way, in which most of the old traps don’t even come up. And you’ll build a small world in which things appear and disappear a million times, and nobody ever holds on to an address that isn’t good any more. It follows the C++ Core Guidelines. You need a compiler, g++ or clang++, and on Windows the easiest way is WSL.`,
-order: '1 2 3 4 5 X1-2 6 7 X1-3 8 9 X1-4 10 X1-1 X1-5 11 v',
+order: '1 2 3 4 5 X1-2 6 7 X1-3 8 9 X1-4 10 X1-1 X1-5 11 12 v',
 lesson: `
 <h3>1. Three or thirty?</h3>
 ${cpp('What does it print, 3 or 30?', o.pre[0])}
@@ -122,7 +122,7 @@ add_test(NAME frame COMMAND frame_tests)</pre>
 const o = OLD('X2');
 BOOK('X2', {
 why: `Here are two programs, and they do exactly the same sums. One takes nine milliseconds and the other takes four. Nobody’s written anything clever. In the second one things only lie in a different order. And then somebody uses four threads, and it gets <i>slower</i>. You’re going to take one calculation and make it as fast as your computer can do it, and at each step you’ll say beforehand what it’ll bring, and why. You can work that out, by counting. And at the end there’s something about two threads and one memory that is hard to believe until you’ve seen it. It goes with MIT’s 6.172, lectures 7 and 14 to 17. Many of the programs here are little models in Python, so that you can run them right away.`,
-order: '1 X2-1b 2 X2-1 3 4 X2-3 5 X2-2 6 7 X2-4 8 9 10 X2-5 X2-6 X2-7 11 v',
+order: '1 X2-1b 2 X2-1 3 4 X2-3 5 X2-2 6 7 X2-4 8 9 10 X2-5 X2-6 X2-7 11 12 v',
 lesson: `
 <h3>1. Count the lines</h3>
 <p>There are two million particles in a game. For each of them there’s a place and a speed, six numbers with four bytes each, and whether it’s alive, that’s one, and 39 bytes of this and that. In each picture, every one of them moves a little.</p>
@@ -242,7 +242,7 @@ tasks: {
 const o = OLD('H1');
 BOOK('H1', {
 why: `In the year 2000 there was a phone with 128 kilobytes of memory. That’s the Nokia 3310. A single photo from your phone today would fill that thirty times. And it had a menu, and messages, and a phone book, and a snake. How do you live in so little room? You learn to count. On something that small you can understand <i>all</i> of it, down to each byte, and there aren’t many places left where you can say that. So you’re going to make the whole memory plan for such a phone, and you’ll write three different ways of handing out memory, in C and in Rust, and then you’ll let them run for three months, in ten seconds, until they break. It’s from MIT’s 6.172 and 6.004, and from the public papers of three phones.`,
-order: '1 2 3 H1-2 4 5 H1-1 6 H1-3 7 8 H1-4 9 H1-5 10 H1-6 H1-7 H1-8 11 v',
+order: '1 2 3 H1-2 4 5 H1-1 6 H1-3 7 8 H1-4 9 H1-5 10 H1-6 H1-7 H1-8 11 12 v',
 lesson: `
 <h3>1. Megabit isn’t megabyte</h3>
 <p>Here are three phones:</p>
@@ -354,7 +354,7 @@ tasks: {
 const o = OLD('H2');
 BOOK('H2', {
 why: `The screen of that old Nokia has 84 by 48 dots, and each of them’s on or off. That’s all there is. It’s so little that you can follow each step, from the drawing to the glass. And you can still buy it for a few dollars. Look for “Nokia 5110 display”. You’re going to write the program that drives it, in C, and at the end it only sends what’s really changed. You don’t need the real thing, we’ll build one in the terminal. But you’ve got this very same problem in your renderer, you know. How do you show somebody a picture without sending him all of it, sixty times a second?`,
-order: '1 2 H2-1 3 4 H2-2 5 6 H2-3 7 H2-4 H2-5 8 v',
+order: '1 2 H2-1 3 4 H2-2 5 6 H2-3 7 H2-4 H2-5 8 9 v',
 lesson: `
 <h3>1. Lying on their sides</h3>
 <p>84 by 48, and one bit for each. That’s 504 bytes. And how are they laid out? Eight dots next to each other, in one byte. That’s what you’d have thought, isn’t it?</p>
