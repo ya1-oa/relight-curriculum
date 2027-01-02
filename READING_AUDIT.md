@@ -155,5 +155,15 @@ From general knowledge in O7 and O8: fixed price against hourly, pilots, handing
 | pgvector 1.0, README | A1 | full |
 | LangGraph, Persistence | A2 | full |
 | scikit-learn, Common pitfalls and recommended practices | A3 | full |
+| Python, Unicode guide | S1 | full |
+| Command Line Interface Guidelines (clig.dev) | S2 | full |
+| Clang, AddressSanitizer | S3 | full |
+| git-bisect manual page; Google Shell Style Guide | F1 | full |
+| perf-stat manual page | F1b | full |
+| Evan Miller, How Not To Run an A/B Test | F2b | full |
+| Python, graphlib | F4 | full |
+| Google OR-Tools, Routing Options | F5 | full; the guides to the routing problems themselves weren't read |
 
 Measured here on PostgreSQL 19.0, with two million orders: the plans and times in B2, and the sizes of the table and its index. From general knowledge: the numbering of invoices in B3, TanStack Query in B4, fast-check in B5, and the 72 hours of the GDPR in B6. In C1 to C5: the exit codes, the network commands of C4, the meaning of the ECS errors in C2, and the use of SKIP LOCKED in C3. All of Z1, the limits and the trace in A2, and the licenses' effects in Z2 beyond what the guide says. The incidents and their numbers are worked examples, not measurements.
+
+Also measured here (CP-0071): the tool in S2, the AddressSanitizer report in S3, the bisect run with 200 commits in F1, one lock against separate counters in F1b (two hardware threads), the repeated looking at an A/B test in F2b (600 simulated experiments), list against set in F3, the order of jobs in F4, and the round through 60 random stops in F5. From general knowledge: the Git workflow in F1, core dumps in S3, recursive SQL in F4, and the rest of F2, F2a and F3. The companies, customers and bills in the tickets are invented, and the text of a ticket says "let's say" or gives round numbers where something wasn't measured.
