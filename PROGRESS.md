@@ -4,6 +4,15 @@ Newest first. Each receipt claims only what ran. A new session reads the latest 
 
 ## RELIGHT PROGRESS RECEIPT
 
+- checkpoint: CP-0064 (2027-01-01, branch `cp-0069`, from main at the merge of PR #72)
+- On the job, O3: who may do what. Object-level checks, deny by default, roles, attributes, relationships, how IAM decides, short-lived keys, tenants, row-level security, the setting that stays in a pooled connection, audit logs with a hash chain.
+- 4 exercises with checks, a problem set and a design with a rubric; 17 employer terms, 1 ticket.
+- Checks: chk.sh clean; all reference solutions pass and the stubs fail; page walk at 390 px clean.
+- blockers: B1 and B9 open.
+- next contract: go on with “On the job”, O4 to O8, sources first, to the teaching standard below.
+
+## RELIGHT PROGRESS RECEIPT (superseded)
+
 - checkpoint: CP-0063 (2027-01-01, branch `cp-0068`, from main at the merge of PR #71)
 - New part “On the job”, the first two books. O1: old code that nobody understands, a net of characterization tests, seams, git bisect, replacing in pieces, decision records, code review from both sides. O2: pipelines, one build, flaky tests, short-lived keys, feature flags, canaries, going back, renaming a column with two versions running, locks, which ALTER TABLE is quick.
 - 8 exercises with checks in the page, 2 problem sets, 2 reviews with a rubric; 36 employer terms, 2 tickets.

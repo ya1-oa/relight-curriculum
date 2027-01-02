@@ -109,7 +109,12 @@ Commands on the At-work pages that come from general knowledge and not from thes
 | Hodgson, Feature Toggles; Sato, Parallel Change; The Twelve-Factor App, V | O2 | full |
 | Google, SRE Workbook, chapter 16 | O2 | full |
 | PostgreSQL 19: ALTER TABLE; CREATE INDEX; 13.3 Explicit Locking | O2 | full |
+| AWS IAM: Policy evaluation logic (two pages); Security best practices | O3 | full |
+| OWASP cheat sheets: Authorization, Multi-Tenant Security, Logging | O3 | full |
+| PostgreSQL 19, 5.10 Row Security Policies; Kubernetes, RBAC good practices; OpenFGA, Concepts | O3 | full |
 
 Measured here for O2, on PostgreSQL 19.0 with a table of five million rows: the time of each command, how long readers wait behind a blocked ALTER TABLE with and without `lock_timeout`, and filling a column in batches.
 
 From general knowledge, not from these sources: the other Git and `gh` commands, the words stub, fake, mock and spy, mutation testing, `npm ci`, `lock_timeout` and `pg_stat_activity`, and that an old flag was part of the accident at Knight Capital (the article only names the sum).
+
+Run here for O3, on PostgreSQL 19.0: a policy by tenant with a normal role and with a superuser, a pool with one connection, `SET` against `set_config(…, true)`. From general knowledge: SOC 2, 404 against 403, and the `aws` and `kubectl` commands.
